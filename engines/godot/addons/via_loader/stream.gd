@@ -325,7 +325,7 @@ func _made(n: int, wanted: Array) -> Dictionary:
 		var m = loader.make_mesh(_meshes[i])
 		if m != null:
 			made[i] = m
-	return {"chunk": loader.make_chunk(n), "meshes": made}
+	return {"chunk": loader.make_chunk(n, true), "meshes": made}
 
 
 func _finish() -> void:
@@ -337,6 +337,7 @@ func _finish() -> void:
 
 
 func _attach(n: int, res: Dictionary) -> void:
+	loader.attach_chunk_scenes(res.chunk, n)
 	root.add_child(res.chunk)
 	loaded[n] = res.chunk
 	_far_mark(n, true)
@@ -393,6 +394,8 @@ func reload(new_loader, new_root: Node3D) -> Dictionary:
 		var m: int = new_index.get(at, -1)
 		var d = old_list[n].get("digest")
 		var same: bool = same_frame and m >= 0 and d is String and d != "" and new_list[m].get("digest") == d
+		if same:
+			same = loader.chunk_scene_paths(n) == new_loader.chunk_scene_paths(m)
 		root.remove_child(node)
 		if same:
 			keep[m] = node
@@ -455,4 +458,3 @@ func reload(new_loader, new_root: Node3D) -> Dictionary:
 	for k in ["kept", "made", "dropped", "meshes_kept"]:
 		report[k].sort()
 	return report
-

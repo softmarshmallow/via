@@ -1,0 +1,25 @@
+# The coast shares its existing paints and parapet with the starter pack.
+root = "../.."
+
+[include.starter]
+pack = "../../lib/packs/starter.toml"
+
+[taxon."rock/cavern"]
+
+[asset.cavern_shell]
+taxon = "rock/cavern"
+file = "examples/coast/assets/cavern.glb"
+front = "-z"
+up = "+y"
+pivot = "origin"
+solidity = "none"
+collision = "mesh"
+
+[asset.cavern_ramp]
+taxon = "rock/cavern"
+file = "examples/coast/assets/cavern_ramp.glb"
+front = "-z"
+up = "+y"
+pivot = "origin"
+solidity = "none"
+collision = "mesh"

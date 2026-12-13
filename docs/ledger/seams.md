@@ -19,7 +19,7 @@ Delivery.
 |---|---|---|---|---|
 | biome to biome | a straight edge between two lands | Meeting | core | none |
 | ground material to ground material | a hard or smeared border | Meeting | core, loader | partly: `lib/land/ground.md` |
-| cliff into terrain | a hard line where rock mesh meets ground | Meeting | lib | partly: `land.sheer_cliff` |
+| cliff into terrain | a hard line where rock mesh meets ground | Meeting | lib | partly: `land.sheer_cliff`, `lib/land/rock.py` |
 | cliff foot and cliff top | no scree below, grass hanging over the edge above | Meeting | lib | partly: `examples/example` |
 | cave mesh to height field | a gap at the mouth | Meeting | core | partly: `land.cave`, `cut` |
 | surface to underground | a mouth where light, map and loading disagree | Meeting | core | none |
@@ -64,7 +64,7 @@ Delivery.
 |---|---|---|---|---|
 | building on terrain | a corner in the air, a door below ground | Meeting | core | shown: `land.pad`, `ground` |
 | door to ground | a threshold with no step, or steps into the air | Meeting | lib | partly: `examples/college` |
-| building to sidewalk on a slope | exposed foundation, a stepped plinth missing | Meeting | lib | partly: `examples/market` |
+| building to sidewalk on a slope | exposed foundation, a stepped plinth missing | Meeting | lib | partly: `examples/market`, `lib/land/contact.py` |
 | building beside building | gaps, overlaps or steps along a row | Meeting | lib | partly: `lib/town/kit.py` |
 | unequal neighbours | a taller building's blank side wall exposed | Meeting | lib, pack | none |
 | alley gap, building backs | a view between buildings to nothing | Meeting | lib | none |
@@ -73,7 +73,7 @@ Delivery.
 | kit piece lighting | neighbouring pieces lit differently along the join | Runtime | pack | none |
 | repeated facade or prop | the same piece visibly side by side | Measure | lib | none |
 | district to district | style or street width changing on a hard line | Meeting | lib | none |
-| terrain under the city | ground poking through road, basement or tunnel | Meeting | core | partly: `cut` |
+| terrain under the city | ground poking through road, basement or tunnel | Meeting | core, lib | partly: `cut`, `lib/review/reach.py` |
 | inside to outside | a view through a door that does not match; light jumping | Meeting | core, lib | partly: `building.doorway` |
 | window to interior | a faked room that is not the real one | Meeting | lib, loader | none |
 | instance door to world | entrance and interior differing in size or facing | Meeting | core, lib | partly: `composition.md 13` |

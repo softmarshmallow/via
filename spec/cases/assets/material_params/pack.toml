@@ -1,0 +1,11 @@
+[material.plain]
+colour = [0.5, 0.5, 0.5]
+
+[material.deck]
+colour = [0.5, 0.5, 0.5]
+params = { contact = "wood", detail = { enabled = true, levels = [9007199254740993, 0.12345678901234566] } }
+
+[asset.marker]
+primitive = "box"
+size = [1, 1, 1]
+params = { caption = "Review ✓", flags = [false, true], priority = -9007199254740993 }

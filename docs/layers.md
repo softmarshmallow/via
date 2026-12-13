@@ -53,9 +53,14 @@ Four kinds of thing stand beside the rings and are not depended on by them:
 All maths goes through one substrate crate, `via-num` (`xtask`, maths-deps).
 
 Libraries are ordered among themselves, from the ground up: land, terrain, water, vegetation,
-ways, town, building, and last the two that read the rest, map and review. A library may name
+ways, town, building, masonry, and last the two that read the rest, map and review. A library may name
 the kinds of those above it in the table below, never of one below it
 (`tools/layers_check.py`).
+
+The masonry library also ships a Python authoring package, `masonry.curve`.
+An authoring tool imports it to prepare geometry before a Via build. The
+recursive library import check applies to the package. The step ledger
+counts the workers that worlds can declare through the protocol.
 
 ## Where everything sits
 
@@ -81,10 +86,11 @@ source cites it most (counted 2026-11-18).
 | `lib/terrain` | concepts | library | The land settled under a few stated facts |
 | `crates/via-terrain` | concepts | library | `lib/terrain`'s program: the erosion model |
 | `lib/water` | concepts | library | Running and standing water |
-| `lib/vegetation` | concepts | library | Where things grow, by cause |
+| `lib/vegetation` | concepts | library | Growth, placement and optional baked plant appearance |
 | `lib/ways` | concepts | library | Lanes, roads and where they cross water or each other |
 | `lib/town` | concepts | library | Streets, blocks, lots and houses |
 | `lib/building` | concepts | library | A building as storeys, rooms, doorways and flights |
+| `lib/masonry` | concepts | library | Fixed spans from mixed pitches and cuttable courses along a path |
 | `lib/map` | concepts | library | What a game reads from the world that changes no field |
 | `lib/review` | concepts | library | Where a build is judged from, and the measures beside the eye |
 | `lib/packs` | worlds | world | The starter and primitive packs: imported assets with their facts |
@@ -96,10 +102,16 @@ source cites it most (counted 2026-11-18).
 | `spec/formulas.md` | mechanisms | contract | Formulas; read mostly by `via-expr` |
 | `spec/geometry.md` | mechanisms | contract | Geometry; read mostly by `via-model` and `via-geom` |
 | `spec/fields.md` | mechanisms | contract | Fields; read mostly by `via-raster` and `via-model` |
+| `spec/dunes.md` | concepts | contract | Sand cover and crest shape under a directional wind |
+| `spec/caverns.md` | concepts | contract | Cave layouts, host placement, walking connections and fitted entrances |
+| `spec/rock-surface.md` | concepts | contract | Optional surface authoring over fitted land profiles |
 | `spec/graph.md` | mechanisms | contract | The build graph; read mostly by `via-cli` and `via-model` |
 | `spec/authority.md` | mechanisms | contract | Kinds and authority; read mostly by `via-model` |
 | `spec/rules.md` | mechanisms | contract | Placement and the three core rules; read mostly by `via-model` |
+| `spec/linear-spans.md` | concepts | contract | Members fitted or hung between named mounts and delivered to engine readers |
+| `spec/masonry.md` | mechanisms | contract | Fixed spans and course layout through the step protocol |
 | `spec/surfaces.md` | mechanisms | contract | Surfaces; read mostly by `via-model` |
+| `spec/vegetation.md` | concepts | contract | Plant growth axes, attachment, passage and baked broadleaf appearance |
 | `spec/identity.md` | mechanisms | contract | Names and identity; read mostly by `via-model` |
 | `spec/derived.md` | mechanisms | contract | Derived results; read mostly by `via-cli` and `via-model` |
 | `spec/composition.md` | mechanisms | contract | Composition; read mostly by `via-model` |
@@ -109,6 +121,10 @@ source cites it most (counted 2026-11-18).
 | `spec/conformance.md` | - | proof | What a conformance case is |
 | `spec/cases` | - | proof | The conformance cases |
 | `spec/vectors` | - | proof | Test vectors |
+| `tools/install` | - | command | Source installer, update and removal |
+| `tools/caverns` | concepts | world | Authoring command for the cavern library |
+| `tools/check_python.py` | - | proof | Isolated SDK, library and example test suites |
+| `tools/ivy_snapshot.py` | - | loader | Standalone ivy tool and atlas packaging |
 | `tools/conformance` | - | proof | The conformance runner |
 | `tools/packgen` | - | proof | The pack generator for cases |
 | `tools/ledger_check.py` | - | proof | The ledger's check and counts |
@@ -138,7 +154,7 @@ a row, and every name in backticks exists.
 | Network | `[network.<id>]`; a way stated by its ends with `starts_at`, `ends_at` and `route` | `geometry.md 8`, `derived.md 3` |
 | Area partition | `[cells.<id>]`; the areas a network encloses | `geometry.md 8` |
 | Placement | `[instance.<id>]`, placed at a spot, or on or along another thing with an offset and a facing | `rules.md 2`, `rules.md 3` |
-| Linear placement | `[run.<id>]` | `rules.md 5` |
+| Linear placement | `[run.<id>]` lays stations. Library steps lay fixed courses or fit members between named mounts. | `rules.md 5`, `masonry.md 2`, `spec/linear-spans.md` |
 | Scatter | `[scatter.<id>]` | `rules.md 7` |
 | Recipe | `[set.<id>]`; a library form that lowers to plain rules | `rules.md 4`, `rules.md 10` |
 | Grammar | None in the engine. A library's step does it (`lib/building/lay.py`) | `protocol.md 1` |
@@ -157,38 +173,38 @@ Each archetype followed through the layers, and the holes that shows. Written by
 
 <!-- shows: begin -->
 
-Counted over 865 ledger rows, 58 kinds, 20 steps, 31 example worlds and 1014 conformance cases.
+Counted over 867 ledger rows, 68 kinds, 31 steps, 38 example worlds and 1024 conformance cases.
 
 | Archetype | Ledger rows that are ours: shown, partly, none | Chapters, with their cases | Kinds | Steps | Examples that use it |
 |---|---|---|---|---|---|
-| Field | 13, 5, 19 | fields 58, formulas 52 | 0 | 1 | 31 |
-| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 31 |
-| Asset | 13, 6, 28 | assets 91 | 0 | 0 | 21 |
-| Derivation | 10, 9, 28 | formulas 52, derived 33 | 2 | 1 | 20 |
-| Simulation | 4, 1, 12 | derived 33, protocol 88 | 3 | 2 | 2 |
-| Profile | 14, 11, 10 | authority 57 | 19 | 0 | 22 |
+| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 36 |
+| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 35 |
+| Asset | 16, 4, 27 | assets 93 | 0 | 0 | 25 |
+| Derivation | 10, 12, 25 | formulas 52, derived 33 | 2 | 1 | 22 |
+| Simulation | 4, 2, 12 | derived 33, protocol 89 | 3 | 2 | 2 |
+| Profile | 14, 11, 10 | authority 58 | 22 | 4 | 23 |
 | Network | 8, 3, 12 | geometry 85, derived 33 | 5 | 1 | 21 |
 | Area partition | 7, 13, 18 | geometry 85 | 6 | 0 | 3 |
-| Placement | 3, 0, 7 | rules 68 | 0 | 0 | 15 |
-| Linear placement | 6, 5, 13 | rules 68 | 3 | 4 | 12 |
-| Scatter | 10, 13, 18 | rules 68 | 0 | 1 | 12 |
-| Recipe | 3, 7, 10 | rules 68 | 0 | 1 | 4 |
-| Grammar | 2, 5, 10 | protocol 88 | 10 | 4 | 11 |
-| Representation switch | 5, 2, 11 | surfaces 92 | 11 | 0 | 8 |
-| Meeting | 22, 36, 38 | authority 57, surfaces 92, composition 87 | 14 | 1 | 15 |
-| Overlay | 5, 3, 6 | documents 76, identity 57 | 0 | 0 | 31 |
+| Placement | 3, 0, 7 | rules 71 | 0 | 0 | 18 |
+| Linear placement | 7, 4, 13 | rules 71, masonry 1 | 4 | 6 | 13 |
+| Scatter | 10, 13, 18 | rules 71 | 0 | 1 | 12 |
+| Recipe | 3, 7, 10 | rules 71 | 0 | 1 | 4 |
+| Grammar | 2, 6, 10 | protocol 89 | 11 | 5 | 12 |
+| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 9 |
+| Meeting | 22, 36, 38 | authority 58, surfaces 94, composition 87 | 17 | 2 | 17 |
+| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 1 | 36 |
 | Guidance | 1, 2, 61 | build 60 | 0 | 0 | 0 |
-| Measure | 7, 5, 18 | protocol 88, build 60 | 0 | 6 | 17 |
-| Markup | 3, 2, 7 | documents 76, build 60 | 4 | 0 | 31 |
-| Delivery | 5, 6, 23 | build 60 | 0 | 1 | 1 |
+| Measure | 7, 5, 18 | protocol 89, build 60 | 0 | 13 | 18 |
+| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 33 |
+| Delivery | 5, 6, 23 | build 60 | 0 | 2 | 2 |
 
 **Archetypes with no form in the engine:** Grammar, Guidance.
 
-**Kinds no example writes (11):** `building.footing`, `building.pipe_leg`, `building.platform`, `building.roof`, `building.yard`, `land.firm_pad`, `terrain.terrain_course`, `vegetation.clearing`, `vegetation.green`, `vegetation.wood`, `water.weir`.
+**Kinds no example writes (16):** `building.pipe_leg`, `building.platform`, `building.roof`, `building.yard`, `land.cavern_recipe_aperture`, `land.cavern_recipe_floor`, `land.cavern_recipe_ramp`, `land.cavern_recipe_shelf`, `land.cavern_recipe_view`, `land.firm_pad`, `masonry.masonry_layout`, `terrain.terrain_course`, `vegetation.clearing`, `vegetation.green`, `vegetation.wood`, `water.weir`.
 
-**Steps that do in code what the engine has a form for:** `lib/building/row.py` (Linear placement, Grammar, 632 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
+**Steps that do in code what the engine has a form for:** `lib/building/row.py` (Linear placement, Grammar, 833 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/dunes.py` (Field, 294 lines); `lib/land/dune_ridge.py` (Profile, Field, 266 lines); `lib/land/wind_ripples.py` (Field, 146 lines); `lib/land/rock.py` (Profile, Measure, 554 lines); `lib/land/rock_surface.py` (Profile, Measure, 836 lines); `lib/land/rockfall.py` (Profile, Measure, 375 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/masonry/lay.py` (Linear placement, Grammar, Measure, 446 lines); `lib/masonry/loss.py` (Overlay, Measure, 439 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/linear_spans.py` (Linear placement, Meeting, Delivery, 371 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
 
-**Concepts as data and as code:** 1849 lines of kinds, 14113 lines of steps (tests left out).
+**Concepts as data and as code:** 1923 lines of kinds, 18498 lines of steps (tests left out).
 
 **One library naming another's kinds:** `building` names `town.terrace`; `review` names `town.main_street`; `review` names `town.street`; `review` names `town.waterfront`; `review` names `ways.crossing`; `review` names `ways.trail`; `ways` names `water.beck`.
 

@@ -403,7 +403,10 @@ impl<'a> CliPlan<'a> {
                 ("trusted".to_string(), l.trusted.to_string()),
                 (
                     "sdk".to_string(),
-                    ctx.sdk_digest.map(Digest::hex).unwrap_or_default(),
+                    ctx.sdk_digest
+                        .copied()
+                        .unwrap_or_else(steps::carried_sdk_digest)
+                        .hex(),
                 ),
                 ("seed".to_string(), ctx.seed.to_string()),
             ];
@@ -725,8 +728,8 @@ impl<'a> CliPlan<'a> {
                     NodeId::parse(DIAGNOSTICS).expect("an id"),
                 ));
                 for r in self.model.ids() {
-                    if r.family() == "source" {
-                        edges.push((format!("source {}", &r.as_str()[7..]), r));
+                    if matches!(r.family(), "source" | "input") {
+                        edges.push((r.as_str().replacen(':', " ", 1), r));
                     }
                 }
                 for r in self.defs.keys() {
@@ -1206,7 +1209,7 @@ impl<'a> CliPlan<'a> {
                 return Output::of(Val {
                     bytes: Arc::new(Vec::new()),
                     diags: Arc::new(vec![d.clone()]),
-                })
+                });
             }
         };
         let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -1243,7 +1246,7 @@ impl<'a> CliPlan<'a> {
                 return Output::of(Val {
                     bytes: Arc::new(Vec::new()),
                     diags: Arc::new(vec![d]),
-                })
+                });
             }
         }
         let bytes = manifest_bytes(head, &files, &reports, &self.ctx);

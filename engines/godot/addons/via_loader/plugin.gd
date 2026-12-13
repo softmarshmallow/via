@@ -5,12 +5,17 @@ extends EditorPlugin
 ## the sheet tool at start (build.md 15.1). Diagnostics go to the editor's output.
 
 const Loader := preload("res://addons/via_loader/loader.gd")
+const SceneImport := preload("res://addons/via_loader/scene_import.gd")
+const BINDINGS := "via_loader/scene_bindings"
 const MENU := "Load via build..."
 
 var _dialog: EditorFileDialog
 
 
 func _enter_tree() -> void:
+	if not ProjectSettings.has_setting(BINDINGS):
+		ProjectSettings.set_setting(BINDINGS, {})
+	ProjectSettings.set_initial_value(BINDINGS, {})
 	add_tool_menu_item(MENU, _pick)
 
 
@@ -33,25 +38,27 @@ func _pick() -> void:
 
 func _load(dir: String) -> void:
 	var loader := Loader.new()
-	var root := loader.load_build(dir, {"water": "tag:water_level", "features": true})
+	var bindings = ProjectSettings.get_setting(BINDINGS, {})
+	if not bindings is Dictionary:
+		push_error("via loader: %s must map asset ids to Godot scene paths" % BINDINGS)
+		return
+	loader.scene_bindings = bindings
+	var root := loader.load_editor_build(dir)
 	if root == null:
 		push_error("via loader: nothing loaded from %s %s" % [dir, loader.option_error])
 		return
-	_own(root, root)
-	var scene := PackedScene.new()
-	var err := scene.pack(root)
 	var path := "res://%s.tscn" % root.name
-	if err == OK:
-		err = ResourceSaver.save(scene, path)
+	if path in EditorInterface.get_unsaved_scenes():
+		push_error("via loader: save the edits to %s before re-importing" % path)
+		root.free()
+		return
+	var err := SceneImport.save_scene(root, path)
 	root.free()
 	if err != OK:
 		push_error("via loader: cannot save %s (%s)" % [path, error_string(err)])
 		return
 	EditorInterface.get_resource_filesystem().scan()
-	EditorInterface.open_scene_from_path(path)
-
-
-func _own(node: Node, owner: Node) -> void:
-	for child in node.get_children():
-		child.owner = owner
-		_own(child, owner)
+	if path in EditorInterface.get_open_scenes():
+		EditorInterface.reload_scene_from_path(path)
+	else:
+		EditorInterface.open_scene_from_path(path)

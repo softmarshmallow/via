@@ -1,0 +1,14 @@
+[step.check_fit]
+when = "lint"
+checks = ["fit"]
+worker = true
+command = ["python", "-m", "viasdk", "lib:masonry/lay.py"]
+
+[step.check_fit.params]
+lines_feature = "layout#lines"
+producer = "fit"
+
+[change.clear_course.clear.rail_end]
+at = [2.359, 8.271]
+radius = 0.1
+by = ["fit"]

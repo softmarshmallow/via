@@ -124,26 +124,26 @@ loader, or whose Tool mark is not "nothing".
 
 <!-- counts: begin -->
 
-865 term rows: 741 in sections 1 to 19, 124 in sections 21 to 24.
+867 term rows: 743 in sections 1 to 19, 124 in sections 21 to 24.
 
 | Archetype | Rows | Ours | Ours, shown | Ours, partly | Ours, none |
 |---|---|---|---|---|---|
-| Field | 39 | 37 | 13 | 5 | 19 |
+| Field | 39 | 37 | 13 | 9 | 15 |
 | Shape | 10 | 10 | 3 | 2 | 5 |
-| Asset | 51 | 47 | 13 | 6 | 28 |
-| Derivation | 49 | 47 | 10 | 9 | 28 |
-| Simulation | 17 | 17 | 4 | 1 | 12 |
+| Asset | 51 | 47 | 16 | 4 | 27 |
+| Derivation | 49 | 47 | 10 | 12 | 25 |
+| Simulation | 18 | 18 | 4 | 2 | 12 |
 | Profile | 35 | 35 | 14 | 11 | 10 |
 | Network | 24 | 23 | 8 | 3 | 12 |
 | Area partition | 39 | 38 | 7 | 13 | 18 |
 | Placement | 11 | 10 | 3 | 0 | 7 |
-| Linear placement | 24 | 24 | 6 | 5 | 13 |
+| Linear placement | 24 | 24 | 7 | 4 | 13 |
 | Scatter | 41 | 41 | 10 | 13 | 18 |
 | Recipe | 24 | 20 | 3 | 7 | 10 |
-| Grammar | 17 | 17 | 2 | 5 | 10 |
+| Grammar | 18 | 18 | 2 | 6 | 10 |
 | Representation switch | 18 | 18 | 5 | 2 | 11 |
 | Meeting | 96 | 96 | 22 | 36 | 38 |
-| Overlay | 15 | 14 | 5 | 3 | 6 |
+| Overlay | 15 | 14 | 5 | 4 | 5 |
 | Guidance | 93 | 64 | 1 | 2 | 61 |
 | Measure | 38 | 30 | 7 | 5 | 18 |
 | Markup | 60 | 12 | 3 | 2 | 7 |
@@ -152,21 +152,21 @@ loader, or whose Tool mark is not "nothing".
 | Practice | 34 | 24 | 5 | 3 | 16 |
 | Principle | 15 | 14 | 7 | 5 | 2 |
 | - | 1 | 1 | 0 | 0 | 1 |
-| **All** | **865** | **683** | **157** | **144** | **382** |
+| **All** | **867** | **685** | **161** | **151** | **373** |
 
 By class: Derivation (focal) 10, Derivation (global) 17, Derivation (local) 22, Network (directed) 10, Network (undirected) 14.
 
 | Section | Rows | Ours | Ours, none |
 |---|---|---|---|
 | 1. World structure and scale | 83 | 64 | 31 |
-| 2. Terrain and ground | 101 | 94 | 49 |
+| 2. Terrain and ground | 101 | 94 | 42 |
 | 3. Water | 30 | 27 | 14 |
-| 4. Vegetation and ecology | 64 | 61 | 30 |
+| 4. Vegetation and ecology | 66 | 63 | 29 |
 | 5. Land use and farming | 6 | 6 | 1 |
 | 6. Ways: roads, streets, paths | 79 | 78 | 39 |
 | 7. Rail and transit | 10 | 9 | 9 |
 | 8. Settlements and city structure | 22 | 22 | 11 |
-| 9. Buildings and kits | 40 | 39 | 12 |
+| 9. Buildings and kits | 40 | 39 | 11 |
 | 10. Asset facts | 30 | 30 | 23 |
 | 11. Movement, traversal and collision | 27 | 8 | 4 |
 | 12. Gameplay markup | 38 | 1 | 0 |
@@ -182,7 +182,7 @@ By class: Derivation (focal) 10, Derivation (global) 17, Derivation (local) 22, 
 | 23. Looks: placement craft and tricks | 30 | 28 | 22 |
 | 24. Looks: surface and finish tricks | 16 | 8 | 8 |
 
-First owner mark, sections 1 to 19: core 169, lib 309, pack 71, loader 35, engine 36, game 118, carries 2, ? 1.
+First owner mark, sections 1 to 19: core 168, lib 312, pack 71, loader 35, engine 36, game 118, carries 2, ? 1.
 Tool mark, sections 21 to 24: nothing 25, carry 23, rule 38, measure 38.
 
 <!-- counts: end -->

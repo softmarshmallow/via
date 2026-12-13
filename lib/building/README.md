@@ -594,7 +594,7 @@ no distant edit shifts a key (`spec/protocol.md` 5, `identity.md` 2.2).
   - *Not yet.* Courses of base stacked to a depth; steps to a door (the doorway shapes the
     ground at its sill); a yard or pad that shapes the ground under the building.
 - **A row of buildings** (K6 of `docs/plan-kits.md`, from examples/block). Design note; the rules
-  are `row.py`'s eight, `lay.py` rule 12 (`faces`) and rule 10 (the parapet). Source: a city block
+  are `row.py`'s (rule 13 a row along a bent line, R80), `lay.py` rule 12 (`faces`) and rule 10 (the parapet). Source: a city block
   as lots along a frontage (docs/research/Modular city asset contracts.md, section 2); the
   studios' accounts of leftover length, of neighbours that may not repeat and of a change at a
   district's border (docs/research/Modular kit failures in studios.md, sections 7, 8 and 11).
@@ -678,10 +678,9 @@ no distant edit shifts a key (`spec/protocol.md` 5, `identity.md` 2.2).
     there, where the kit's module is a whole number of tiles (`kit_deck`). A tile is laid only
     where it lies wholly on the floor, so a stairwell that is not whole tiles wide and long
     leaves the floor short of it: `slab_open` (warning), with the stair width that would make
-    that stairwell whole tiles deep. On a building turned off the axes no tile is laid, and
-    `slab_open` says so once: tiles are instances on the millimetre lattice, and off the axes
-    two that abut overlap by the rounding, which the core takes for two things in one place.
-    Walls do not have this trouble, since neighbours of one run are never compared (TODO).
+    that stairwell whole tiles deep. A building turned off the axes is tiled the same way, in
+    its own frame: two tiles that abut meet by the lattice's rounding, under 3 mm, which the core
+    takes for touching (`spec/rules.md` 8.1, R80; before R80 no tile was laid there).
   - *Roofs from pieces.* Every roof piece stands at the eaves (the top storey's level plus its
     height), on the surface of a `roof` feature over the footprint. `roof = "flat"`: the floor
     tiles again, laid as on a floor; the walls' tops stand round them. `roof = "gable"`, on a

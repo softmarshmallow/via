@@ -1,0 +1,410 @@
+[gd_scene format=3]
+
+; Public ddd18cf editor projection of fixture_build, captured with Godot 4.7.2.
+; Only generated resources, their references and random node IDs were omitted.
+; Keep the original paths, classes, transforms and metadata independent of today's loader.
+
+[node name="fixture" type="Node3D"]
+metadata/id = "0beb983fbbef49dc9ed0a72009e893a555832dad9f64848b93b70dcac2ef26b3"
+metadata/format = "via-build-1"
+metadata/world = "fixture"
+metadata/frame = {
+"axes": "x east, y north, z up",
+"bearing": "degrees clockwise from north",
+"extent": [0.0, 0.0, 96.0, 80.0],
+"posts": [97.0, 81.0],
+"resolution": 1.0,
+"unit": "m"
+}
+metadata/fields = {}
+
+[node name="c_0_0" type="Node3D" parent="."]
+
+[node name="ground" type="MeshInstance3D" parent="c_0_0"]
+
+[node name="ground_body" type="StaticBody3D" parent="c_0_0"]
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/ground_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -32)
+
+[node name="water" type="MeshInstance3D" parent="c_0_0"]
+cast_shadow = 0
+
+[node name="box_small" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("crate")
+metadata/asset = "box_small"
+
+[node name="bush_round" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("bushes#b0", "bushes#b1")
+metadata/asset = "bush_round"
+
+[node name="fence_post" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("fence.p1", "fence.p2", "fence.p3")
+metadata/asset = "fence_post"
+
+[node name="fern_low" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("ferns#f0", "ferns#f1", "ferns#f4")
+metadata/asset = "fern_low"
+
+[node name="house_low" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("cottage")
+metadata/asset = "house_low"
+
+[node name="bodies" type="Node3D" parent="c_0_0"]
+
+[node name="cottage" type="StaticBody3D" parent="c_0_0/bodies"]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 30, 21.643955, -52)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/bodies/cottage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+
+[node name="rocks#r1" type="StaticBody3D" parent="c_0_0/bodies"]
+transform = Transform3D(-0.50000006, 0, -0.8660254, 0, 1, 0, 0.8660254, 0, -0.50000006, 57, 20.420216, -20)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/bodies/rocks#r1"]
+
+[node name="trees#t0" type="StaticBody3D" parent="c_0_0/bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 21.560492, -10)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/bodies/trees#t0"]
+
+[node name="trees#t1" type="StaticBody3D" parent="c_0_0/bodies"]
+transform = Transform3D(0.6819984, 0, -0.7313537, 0, 1, 0, 0.7313537, 0, 0.6819984, 14, 21.80104, -22)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/bodies/trees#t1"]
+
+[node name="trees#t2" type="StaticBody3D" parent="c_0_0/bodies"]
+transform = Transform3D(-0.06975648, 0, -0.9975641, 0, 1, 0, 0.9975641, 0, -0.06975648, 22, 22.24946, -8)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/bodies/trees#t2"]
+
+[node name="trees#t3" type="StaticBody3D" parent="c_0_0/bodies"]
+transform = Transform3D(-0.77714586, 0, -0.6293205, 0, 1, 0, 0.6293205, 0, -0.77714586, 36, 21.334526, -14)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_0/bodies/trees#t3"]
+
+[node name="lamp_post" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("lamp")
+metadata/asset = "lamp_post"
+
+[node name="rock_a" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("rocks#r1")
+metadata/asset = "rock_a"
+
+[node name="tree_oak" type="MultiMeshInstance3D" parent="c_0_0"]
+metadata/names = PackedStringArray("trees#t0", "trees#t1", "trees#t2", "trees#t3")
+metadata/asset = "tree_oak"
+
+[node name="c_1_0" type="Node3D" parent="."]
+
+[node name="ground" type="MeshInstance3D" parent="c_1_0"]
+
+[node name="ground_body" type="StaticBody3D" parent="c_1_0"]
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/ground_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, -32)
+
+[node name="water" type="MeshInstance3D" parent="c_1_0"]
+cast_shadow = 0
+
+[node name="fern_low" type="MultiMeshInstance3D" parent="c_1_0"]
+metadata/names = PackedStringArray("ferns#f2", "ferns#f3")
+metadata/asset = "fern_low"
+
+[node name="rock_a" type="MultiMeshInstance3D" parent="c_1_0"]
+metadata/names = PackedStringArray("rocks#r0")
+metadata/asset = "rock_a"
+
+[node name="bodies" type="Node3D" parent="c_1_0"]
+
+[node name="rocks#r0" type="StaticBody3D" parent="c_1_0/bodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 21.947855, -50)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/bodies/rocks#r0"]
+
+[node name="trees#t4" type="StaticBody3D" parent="c_1_0/bodies"]
+transform = Transform3D(-0.99026805, 0, 0.1391731, 0, 1, 0, -0.1391731, 0, -0.99026805, 72, 24.85361, -60)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/bodies/trees#t4"]
+
+[node name="trees#t6" type="StaticBody3D" parent="c_1_0/bodies"]
+transform = Transform3D(0.20791148, 0, 0.9781476, 0, 1, 0, -0.9781476, 0, 0.20791148, 88, 22.188932, -52)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/bodies/trees#t6"]
+
+[node name="trees#t7" type="StaticBody3D" parent="c_1_0/bodies"]
+transform = Transform3D(0.85716724, 0, 0.51503813, 0, 1, 0, -0.51503813, 0, 0.85716724, 76, 20.075632, -12)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/bodies/trees#t7"]
+
+[node name="trees#t8" type="StaticBody3D" parent="c_1_0/bodies"]
+transform = Transform3D(0.9612617, 0, -0.27563736, 0, 1, 0, 0.27563736, 0, 0.9612617, 86, 21.674314, -30)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/bodies/trees#t8"]
+
+[node name="trees#t9" type="StaticBody3D" parent="c_1_0/bodies"]
+transform = Transform3D(0.45399052, 0, -0.8910065, 0, 1, 0, 0.8910065, 0, 0.45399052, 90, 21.544407, -8)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_0/bodies/trees#t9"]
+
+[node name="tree_oak" type="MultiMeshInstance3D" parent="c_1_0"]
+metadata/names = PackedStringArray("trees#t4", "trees#t6", "trees#t7", "trees#t8", "trees#t9")
+metadata/asset = "tree_oak"
+
+[node name="c_0_1" type="Node3D" parent="."]
+
+[node name="ground" type="MeshInstance3D" parent="c_0_1"]
+
+[node name="ground_body" type="StaticBody3D" parent="c_0_1"]
+
+[node name="shape" type="CollisionShape3D" parent="c_0_1/ground_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -72)
+
+[node name="water" type="MeshInstance3D" parent="c_0_1"]
+cast_shadow = 0
+
+[node name="shed_gable" type="MultiMeshInstance3D" parent="c_0_1"]
+metadata/names = PackedStringArray("shed")
+metadata/asset = "shed_gable"
+
+[node name="tree_oak" type="MultiMeshInstance3D" parent="c_0_1"]
+metadata/names = PackedStringArray("trees#t11")
+metadata/asset = "tree_oak"
+
+[node name="bodies" type="Node3D" parent="c_0_1"]
+
+[node name="trees#t11" type="StaticBody3D" parent="c_0_1/bodies"]
+transform = Transform3D(-0.92050487, 0, -0.39073116, 0, 1, 0, 0.39073116, 0, -0.92050487, 40, 24.260649, -72)
+
+[node name="shape" type="CollisionShape3D" parent="c_0_1/bodies/trees#t11"]
+
+[node name="c_1_1" type="Node3D" parent="."]
+
+[node name="ground" type="MeshInstance3D" parent="c_1_1"]
+
+[node name="ground_body" type="StaticBody3D" parent="c_1_1"]
+
+[node name="shape" type="CollisionShape3D" parent="c_1_1/ground_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, -72)
+
+[node name="rock_a" type="MultiMeshInstance3D" parent="c_1_1"]
+metadata/names = PackedStringArray("rocks#r2")
+metadata/asset = "rock_a"
+
+[node name="bodies" type="Node3D" parent="c_1_1"]
+
+[node name="rocks#r2" type="StaticBody3D" parent="c_1_1/bodies"]
+transform = Transform3D(-0.4999999, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, -0.4999999, 66, 25.197504, -70)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_1/bodies/rocks#r2"]
+
+[node name="trees#t10" type="StaticBody3D" parent="c_1_1/bodies"]
+transform = Transform3D(-0.34202012, 0, -0.9396926, 0, 1, 0, 0.9396926, 0, -0.34202012, 70, 24.990398, -74)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_1/bodies/trees#t10"]
+
+[node name="trees#t5" type="StaticBody3D" parent="c_1_1/bodies"]
+transform = Transform3D(-0.57357633, 0, 0.8191521, 0, 1, 0, -0.8191521, 0, -0.57357633, 80, 24.344532, -70)
+
+[node name="shape" type="CollisionShape3D" parent="c_1_1/bodies/trees#t5"]
+
+[node name="tree_oak" type="MultiMeshInstance3D" parent="c_1_1"]
+metadata/names = PackedStringArray("trees#t10", "trees#t5")
+metadata/asset = "tree_oak"
+
+[node name="features" type="Node3D" parent="."]
+
+[node name="at_ford" type="Marker3D" parent="features"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.87, 22.983728, -39.779)
+metadata/kind = "bookmark"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {
+"eye_height": 1.7,
+"toward": {
+"at": [65.456, 40.0, 20.73685836791992],
+"name": "ford"
+}
+}
+
+[node name="beck" type="Path3D" parent="features"]
+metadata/kind = "beck"
+metadata/authority = "anchored"
+metadata/layer = "world"
+metadata/attrs = {
+"width": 3.0
+}
+
+[node name="ford" type="Marker3D" parent="features"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.456, 20.736858, -40)
+metadata/kind = "ford"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {}
+
+[node name="in_trees" type="Marker3D" parent="features"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77.444, 23.128113, -43.297)
+metadata/kind = "bookmark"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {
+"eye_height": 1.7,
+"toward": {
+"at": [96.0, 44.0, 21.122482],
+"name": "lane_east.end"
+}
+}
+
+[node name="lane_east" type="Path3D" parent="features"]
+metadata/kind = "lane"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {
+"width": 3.0
+}
+
+[node name="lane_west" type="Path3D" parent="features"]
+metadata/kind = "lane"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {
+"width": 3.0
+}
+
+[node name="meadow" type="Node3D" parent="features"]
+metadata/polygon = [{
+"holes": [PackedVector2Array(10, 10, 10, 16, 16, 16, 16, 10)],
+"outer": PackedVector2Array(4, 4, 30, 4, 30, 30, 4, 30)
+}]
+metadata/kind = "meadow"
+metadata/authority = "shaped"
+metadata/layer = "world"
+metadata/attrs = {
+"use": "grazing"
+}
+
+[node name="on_bank" type="Marker3D" parent="features"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.653, 21.324163, -44.306)
+metadata/kind = "bookmark"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {
+"eye_height": 1.7,
+"toward": {
+"at": [65.456, 40.0, 20.73685836791992],
+"name": "ford"
+}
+}
+
+[node name="to_door" type="Marker3D" parent="features"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.252, 22.165646, -38.736)
+metadata/kind = "bookmark"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {
+"eye_height": 1.7,
+"toward": {
+"at": [30.0, 52.0, 21.643955],
+"name": "cottage"
+}
+}
+
+[node name="footprints" type="Node3D" parent="features"]
+
+[node name="cottage" type="Node3D" parent="features/footprints"]
+metadata/polygon = [{
+"holes": [],
+"outer": PackedVector2Array(27, 48, 33, 48, 33, 56, 27, 56)
+}]
+metadata/kind = "pad"
+metadata/authority = "derived"
+metadata/layer = "world"
+metadata/attrs = {}
+
+[node name="bookmarks" type="Node3D" parent="."]
+
+[node name="at_ford" type="Camera3D" parent="bookmarks"]
+transform = Transform3D(0.04813441, 0.6511253, -0.7574424, 0, 0.7583214, 0.6518809, 0.99884087, -0.031377904, 0.03650135, 60.87, 24.68373, -39.779)
+far = 224.96399
+metadata/far = 224.96399688720703
+metadata/feature = "at_ford"
+metadata/eye = [60.87, 39.779, 24.683728408813476]
+metadata/toward = {
+"at": [65.456, 40.0, 20.73685836791992],
+"name": "ford"
+}
+metadata/along = []
+
+[node name="in_trees" type="Camera3D" parent="bookmarks"]
+transform = Transform3D(0.037858114, 0.19555785, -0.97996116, 0, 0.98066413, 0.19569814, 0.9992831, -0.0074087624, 0.037126098, 77.444, 24.828114, -43.297)
+far = 224.96399
+metadata/far = 224.96399688720703
+metadata/feature = "in_trees"
+metadata/eye = [77.444, 43.297, 24.82811279296875]
+metadata/toward = {
+"at": [96.0, 44.0, 21.122482],
+"name": "lane_east.end"
+}
+metadata/along = []
+
+[node name="on_bank" type="Camera3D" parent="bookmarks"]
+transform = Transform3D(-0.98305255, 0.08485674, -0.16250224, 0, 0.88642156, 0.46287882, 0.18332388, 0.4550342, -0.87139904, 64.653, 23.024164, -44.306)
+far = 224.96399
+metadata/far = 224.96399688720703
+metadata/feature = "on_bank"
+metadata/eye = [64.653, 44.306, 23.024163436889648]
+metadata/toward = {
+"at": [65.456, 40.0, 20.73685836791992],
+"name": "ford"
+}
+metadata/along = []
+
+[node name="to_door" type="Camera3D" parent="bookmarks"]
+transform = Transform3D(0.82018363, -0.07786323, 0.56677693, 0, 0.990695, 0.13610066, -0.5721003, -0.11162754, 0.81255186, 39.252, 23.865646, -38.736)
+far = 224.96399
+metadata/far = 224.96399688720703
+metadata/feature = "to_door"
+metadata/eye = [39.252, 38.736, 23.86564559936523]
+metadata/toward = {
+"at": [30.0, 52.0, 21.643955],
+"name": "cottage"
+}
+metadata/along = []
+
+[node name="meets" type="Node3D" parent="."]
+
+[node name="ford+lane_east-start" type="NavigationLink3D" parent="meets"]
+start_position = Vector3(65.456, 20.736858, -40)
+end_position = Vector3(65.456, 20.736858, -40)
+metadata/meeting = {
+"a": "ford",
+"b": "lane_east.start",
+"connector_a": null,
+"connector_b": null,
+"face_a": null,
+"face_b": null,
+"gap": 0.0,
+"turn": null,
+"x": 65456.0,
+"y": 40000.0,
+"z_a": 20.73685836791992,
+"z_b": 20.73685836791992
+}
+
+[node name="ford+lane_west-end" type="NavigationLink3D" parent="meets"]
+start_position = Vector3(65.456, 20.736858, -40)
+end_position = Vector3(65.456, 20.736858, -40)
+metadata/meeting = {
+"a": "ford",
+"b": "lane_west.end",
+"connector_a": null,
+"connector_b": null,
+"face_a": null,
+"face_b": null,
+"gap": 0.0,
+"turn": null,
+"x": 65456.0,
+"y": 40000.0,
+"z_a": 20.73685836791992,
+"z_b": 20.73685836791992
+}

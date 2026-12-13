@@ -1,0 +1,58 @@
+format = "via-case-1"
+summary = "Reach cannot cross a cut in a dry world even when both end posts remain. It can walk the replacement floor and a kept boundary edge. Without terrain the worker reports unmeasured."
+milestone = 7
+actions = ["program", "trust", "worker", "plain_edit", "plain", "trust_no_terrain", "no_terrain"]
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes"]
+exit = 0
+
+[action.worker]
+via = ["build", "world.toml", "--out", "build/worker"]
+out = "build/worker"
+exit = 0
+diagnostics = "includes"
+
+[action.worker.diag.walked]
+code = "step.reach.walked"
+data = { held = 3, pairs = 3, pieces = 3, surfaces = 1 }
+
+[action.plain_edit]
+replace = "world.toml"
+find = "worker = true"
+with = "worker = false"
+
+[action.plain]
+via = ["build", "world.toml", "--out", "build/plain"]
+out = "build/plain"
+exit = 0
+diagnostics = "includes"
+
+[action.plain.diag.walked]
+code = "step.reach.walked"
+data = { held = 2, pairs = 2, pieces = 2, surfaces = 0 }
+
+[action.plain.diag.mode]
+code = "step.reach.terrain_only"
+
+[action.plain.diag.cut]
+code = "step.reach.stranded"
+data = { place = "floor_south", why = "cut" }
+
+[action.trust_no_terrain]
+via = ["trust", "no_terrain.toml", "--yes"]
+exit = 0
+
+[action.no_terrain]
+via = ["build", "no_terrain.toml", "--out", "build/no_terrain"]
+out = "build/no_terrain"
+exit = 0
+diagnostics = "includes"
+
+[action.no_terrain.diag.unmeasured]
+code = "step.reach.unmeasured"
+severity = "warning"

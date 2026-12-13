@@ -316,3 +316,9 @@ radius = 1                                  # it writes no field
 [kind.entry]
 exit   = true
 radius = 1
+
+# One named member between two mounts. linear_spans.py reads their resolved positions at export.
+[kind.linear_span]
+requires = ["start", "end"]
+names = ["start", "end"]
+defaults = { stock = "", sag = 0, gap = false }

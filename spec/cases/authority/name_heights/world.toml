@@ -1,0 +1,25 @@
+name = "yard"
+extent = [0, 0, 16, 16]
+resolution = 1
+pack = "pack.toml"
+include = ["places"]
+
+[field.ground]
+role = "surface"
+base = "= 10 + 0.5 * x"
+
+[instance.post]
+asset = "timber"
+at = [4, 5]
+scale = 2
+
+[feature.marker]
+kind = "marker"
+at = [1, 1]
+seat = "post.seat"
+pivot = "post"
+
+[step.points]
+when = "export"
+command = ["python", "-m", "viasdk", "steps/points.py"]
+worker = true

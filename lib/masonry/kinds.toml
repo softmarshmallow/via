@@ -1,0 +1,3 @@
+# A shared input can be authored or returned from a lower layer.
+[kind.masonry_layout.defaults]
+lines = []

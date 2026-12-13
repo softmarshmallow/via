@@ -8,7 +8,7 @@
 //! level.
 
 use crate::diag::{Code, GeomDiag};
-use crate::overlay::{boolean, BoolOp};
+
 use crate::pred::Side;
 use crate::shape::{Region, P};
 use via_diag::Value;
@@ -88,9 +88,10 @@ fn speaks_to(by: &Option<Vec<String>>, producer: &str) -> bool {
     by.as_ref().is_none_or(|b| b.iter().any(|p| p == producer))
 }
 
+/// Two bodies' overlap (`rules.md` 8.1, R80): what a pin removes and overlaps is read by the same
+/// test as every other two bodies ([`crate::touch::bodies_overlap`]).
 fn overlaps(a: &Region, b: &Region) -> Result<bool, GeomDiag> {
-    let i = boolean(BoolOp::Intersection, &[a.clone(), b.clone()])?;
-    Ok(i.twice_area() > 0)
+    Ok(crate::touch::bodies_overlap(a, b))
 }
 
 fn inside(place: &ClearPlace, p: P) -> bool {

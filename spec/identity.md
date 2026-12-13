@@ -2,7 +2,7 @@
 
 This chapter says how every thing in a build is named: authored things by the id the user wrote,
 produced things by where they are. It also says how an author selects a produced thing by place,
-how hand edits (pin, clear, lock) hold while producers change under them, and how a build reports
+how pins and clears hold while producers change under them, and how a build reports
 what changed, by name and by cause.
 
 Words are those of `spec/vocabulary.md`. Authority: `docs/doctrine.md`, chiefly R3, R4, R13 and R21.
@@ -27,12 +27,12 @@ the same change.
 - A set item is `<instance>.<item>`. An item of a set placed by a producer is
   `<producer>#<key>.<item>`.
 - A produced name from inside an import is reported as `<import>.<produced name>`:
-  `a.trees#s7000_4_7`. This form appears only in diagnostics, the change report and lock records;
-  it is never written in text (section 3), so the place-name grammar of vocabulary 2.1 is unchanged.
+  `a.trees#s7000_4_7`. This form appears in diagnostics and the change report.
+  It is never written in text (section 3), so the place-name grammar of vocabulary 2.1 is unchanged.
   How a parent names an import's places (`<import>.<place>`, `<import>.footprint`, nested
   `a.b.<place>`) and how a given feature is named inside a fill (`<given>.<parent id>`) are
   `composition.md` 4 and 8.
-- Names exist for the change report, for diagnostics and for lock records. They never hold a hand
+- Names identify items in the change report and diagnostics. They never hold a hand
   edit (R3; section 6).
 
 ## 2. Place keys
@@ -269,16 +269,17 @@ on = { of = "streets", class = "edge", near = [131.5, 88.0], t = 0.5, offset = 3
 name or a list of names, in world text, layers, change files or libraries, is
 `identity.key_in_text`, whose hint gives the `{ of, class, near }` form at the thing's current
 position. That covers `ref`, `within`, `starts_at`, `ends_at`, a name in `path`, `follows`, `by`, `of`,
-`clump.around`, `give` and formula selectors (`formulas.md` 7). Produced names appear only where
-nothing is placed: diagnostics, the change report, lock records (4.4), the command line and the
+`clump.around`, `give` and formula selectors (`formulas.md` 7). Produced names appear only in
+diagnostics, the change report, the command line and the
 messages between the engine and a step (`protocol.md`). A step's own parameters are
 opaque to the core and not checked; a step that turns one into a placement is held by its record
 (R26), not by this rule.
 
 ## 4. Hand edits: pin, clear, lock
 
-Pins, clears and locks are hand edits, stored as intent at a place (R3). The keys are in
-vocabulary, Hand edits.
+Pins and clears store intent at a place (R3). See Hand edits in `vocabulary.md`. The parser
+reserves `pin.set` and `[lock.<id>]` and rejects both with `doc.not_yet`. Section 4.4
+records the proposed lock design.
 
 ### 4.1 How producers read hand edits
 
@@ -307,22 +308,19 @@ Hand edits apply to each producer's output in this order:
 
 | Order | Hand edit | What it does to that producer's output |
 |---|---|---|
-| 1 | lock | Inside its `region`, the output is replaced by the lock's record (4.4). |
-| 2 | clear | Removes every instance whose origin is inside its place (4.3), recorded items included. |
-| 3 | pin | Places its instance once, as a written thing (4.2); removes every instance it would clash with, one whose footprint overlaps the pin's on the pin's level (4.2, `rules.md` 8.1), except recorded items: an overlap with one is `identity.lock_pin_clash` (4.4). |
+| 1 | clear | Removes every instance whose origin is inside its place (4.3). |
+| 2 | pin | Places its instance once and removes instances whose footprints overlap the pin on its level (4.2, `rules.md` 8.1). |
 
-The order is ours. A clear inside a lock refines it: "keep this wood as it is, but empty this spot".
-A pin comes last because it is the most specific statement.
-
-Hand edits remove and replace instances only. A hand edit never removes a produced feature (a path,
-an area, a cell): other things are built on it, so removing one is a change to what its maker
-reads, not to what it returns. Whether a clear may remove a produced feature is (open): decided with
-M3's `quay` if a case asks to remove one generated street.
+A pin comes last because it is the most specific statement. Hand edits affect instances only.
+To remove a produced feature such as a path, area or cell, change the inputs to its maker.
 
 Scatter does not redraw around hand edits. Its draws are unchanged and hand edits only filter them,
 so a clear removes what it covers and nothing else moves.
 
 ### 4.2 Pin
+
+A pin names one `asset`. To place a `set`, use an instance or a run. Neither applies the
+pin's overlap rule.
 
 - A pin's instance is named by the pin's id (world namespace) and is a written thing: table
   `instance`, summary maker `null`, cause `pin.<id>`. It is placed once whatever `by` lists and is in
@@ -378,19 +376,21 @@ relation.
 
 ### 4.4 Lock
 
-A lock keeps a finished area as it is while the producers around it change (R4). `[lock]` arrives
-in M3 (vocabulary section 5).
+**Reserved design.** This section describes a proposal for keeping a finished area intact
+while its producers change (R4). The current CLI has no `via lock` command and cannot record
+or replay a lock. A committed generate step (`protocol.md` 7.1) stores the result of a
+specific step and does not freeze a region.
 
-**Recording.** `via lock <world> <lock id>` writes the record; nothing else does, and never a person
-(principle 1). The command's exact form: `build.md`. It:
+**Proposed recording.** Under this design a command would create the record (principle 1).
+The proposed sequence follows.
 
-1. builds the world with that lock's replay switched off (so a missing record is no error);
-2. refuses if the build has any error: exit 1, with the build's diagnostics, and no record written;
-3. writes the record: every instance of the producers in the lock's `by` whose origin is inside
+1. Build the world with that lock's replay switched off so a missing record causes no error.
+2. On a build error, report the diagnostics and exit 1 without writing a record.
+3. Record every instance of the producers in the lock's `by` whose origin is inside
    `region`, after the clears that speak to them and before pins (a pin is a hand placement and is
    never recorded). A set placed by a producer is recorded item by item, with full names
-   (`fence#r7.post`);
-4. if a record already existed, replaces it and gives `identity.lock_rerecorded` (info) with the
+   (`fence#r7.post`).
+4. If a record already existed, replace it and give `identity.lock_rerecorded` (info) with the
    counts of added, removed, moved, swapped and changed items.
 
 An unknown lock id is `identity.unknown_lock` (error, exit 1, nearest id as hint).
@@ -619,14 +619,20 @@ table, and `position` is the item's place.
 | `identity.pin_in_keep_out` | warning | A pin stands where `keep_out` is above 0; names the field. | Move the pin, or accept it here. |
 | `identity.pins_overlap` | error | Two pins' footprints overlap; names both. | Move one; the overlap's size is given. |
 | `identity.clear_empty` | warning | A clear removed nothing (4.3). | The nearest instance of a `by` producer and its distance; delete the clear if it is no longer wanted. |
-| `identity.unknown_lock` | error | `via lock` was given an id that is no lock (M3). | The nearest lock id. |
-| `identity.lock_unrecorded` | error | A lock has no record (M3). | `via lock <world> <id>`. |
-| `identity.lock_rerecorded` | info | A record was replaced; counts of the difference (M3). | None needed; review the record's diff. |
-| `identity.lock_differs` | info | What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3). | Re-record with `via lock`, or leave it. |
-| `identity.lock_ground_moved` | warning | Recorded items stand on ground that moved; count and largest change (M3). | Re-record with `via lock`, or edit the ground's cause. |
-| `identity.lock_asset_missing` | error | A recorded item's asset is no longer bound by the pack (M3). | Bind the asset again, or re-record with `via lock`. |
-| `identity.lock_pin_clash` | error | A recorded item overlaps a pin; names both (M3). | Move the pin, or re-record with `via lock`. |
 | `identity.no_previous` | info | No baseline to report changes against. | None needed; the next build has one. |
+
+**Reserved lock diagnostics.** These codes describe the proposal in section 4.4. A lock in
+a world currently produces `doc.not_yet` at parse time.
+
+| Code | Severity | Says | Hint |
+|---|---|---|---|
+| `identity.unknown_lock` | error | Reserved. The proposed lock id is unknown (M3). | The nearest lock id. |
+| `identity.lock_unrecorded` | error | Reserved. A lock has no record (M3). | Reserved. This compiler rejects lock declarations. |
+| `identity.lock_rerecorded` | info | Reserved. A record was replaced, with counts of the difference (M3). | Reserved. This compiler rejects lock declarations. |
+| `identity.lock_differs` | info | Reserved. What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3). | Reserved. This compiler rejects lock declarations. |
+| `identity.lock_ground_moved` | warning | Reserved. Recorded items stand on ground that moved, with count and largest change (M3). | Reserved. This compiler rejects lock declarations. |
+| `identity.lock_asset_missing` | error | Reserved. A recorded item's asset is no longer bound by the pack (M3). | Reserved. This compiler rejects lock declarations. |
+| `identity.lock_pin_clash` | error | Reserved. A recorded item overlaps a pin, naming both (M3). | Reserved. This compiler rejects lock declarations. |
 
 ## Conformance
 
@@ -756,7 +762,7 @@ carries its subject and the file and line of the text at fault.
 34. (M2) Step keys: a step returns two things with one key; `identity.key_collision`, at the step's
     table, exit 1. A step returns `Lot1`; `identity.bad_key`, hint `lot1`, exit 1.
 
-**Locks** (M3)
+**Proposed lock cases** (reserved design, outside the current conformance suite)
 
 35. Declare a lock; build; `identity.lock_unrecorded`, exit 1. `via lock`; exit 0. Build; exit 0.
 36. `via lock` with an unknown id; `identity.unknown_lock`, exit 1. `via lock` on a world with an
@@ -767,7 +773,6 @@ carries its subject and the file and line of the text at fault.
     `identity.lock_ground_moved` is given on that build and the next.
 38. A pin onto a locked tree; `identity.lock_pin_clash`, exit 1; the tree is not removed.
 39. A recorded item's asset removed from the pack; `identity.lock_asset_missing`, exit 1.
-39. Unbind a recorded asset in the pack; `identity.lock_asset_missing`, exit 1.
 40. Change the seed under a lock so a recorded name falls outside the region; the build holds that
     name once, at its recorded place; `identity.lock_differs` counts one dropped.
 
@@ -821,7 +826,7 @@ check the same through a world in M3.
 - Hand edits speak to every producer through `by`, steps included, not to scatters only.
 - Produced features (streets, areas, cells, pieces) get names by place; the spike numbered them in
   the order made.
-- A lock is recorded by a command, not by the first build, and reports changed ground.
+- The proposed lock design records on request and reports changed ground (4.4).
 - The change report names each entry's cause; the spike's gave counts per rule.
 - A clear that removes nothing says so; a pin says what it removed.
 

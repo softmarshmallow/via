@@ -11,7 +11,7 @@
 # the settled land and where it is judged from (R17). An edit in `dress` reads nothing the step
 # read, so the step is reused (protocol.md 4.4).
 #
-#   via config program via-terrain target/release/via-terrain     (once per machine)
+#   via config program via-terrain "$PWD/target/release/via-terrain"     (once per machine)
 #   via trust examples/basin/world.toml
 #   via build examples/basin/world.toml --lib lib --out build/basin
 #   via build examples/basin/world.toml --lib lib --change move_haven --out build/basin+move_haven

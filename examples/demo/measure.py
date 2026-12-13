@@ -25,7 +25,9 @@ How each is taken (ours).
   street's line or 6.5 m off the church lane's (the frontages of world.toml, 6 m and 4.5 m, and
   half a door block in): every door opens on its street. `doors_off_street` the others.
 - `overlap_m2`: the area two buildings' outlines share, summed over every pair (0: no two stand in
-  one place); `party_walls`: the sides a building calls `party`.
+  one place); `party_walls`: the sides a building calls `party`; `turned`: the buildings no side of
+  whose outline runs along an axis (more than 1 mm off one over its length: a turned outline's
+  corners are each rounded to the millimetre), so standing off the axes (R80).
 - `errors`, `warnings`, and each code's records (a folded record by its `count`): `plot_lost`,
   `ground_over`, `crowded` (`place.crowded`), `overlap` (`place.overlap`), `keep_out`
   (`place.keep_out`), `unowned_crossing`, `row_open`, `row_stair`, `row_meets`, `row_bent`,
@@ -198,6 +200,8 @@ def measures(build, world=None, run=None):
         m[f"storeys_{n}"] = storeys.get(n, 0)
     m["party_walls"] = sum(json.loads(f["attrs"].get("faces") or "[]").count("party") for f in houses)
     rings = [ring_of(f) for f in houses]
+    m["turned"] = sum(1 for r in rings if r and all(min(abs(q[0] - p[0]), abs(q[1] - p[1])) > 1
+                                                    for p, q in zip(r, r[1:] + r[:1])))
     over = 0.0
     for i in range(len(rings)):
         for j in range(i + 1, len(rings)):

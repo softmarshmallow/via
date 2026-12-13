@@ -438,6 +438,9 @@ class CaseRun:
         t = a.table
         label = a.id if item is None else f"{a.id} [{item}]"
         args = [self.subst(x, item) for x in t["via"]]
+        if (os.name == "nt" and args[:3] == ["config", "program", "via-terrain"]
+                and len(args) == 4 and Path(args[3]).name == "via-terrain"):
+            args[3] += ".exe"
         is_build = args[0] in BUILD_COMMANDS
         if is_build and "--threads" not in args:
             args += ["--threads", "8"]

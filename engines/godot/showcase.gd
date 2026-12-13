@@ -1,5 +1,5 @@
 extends Node
-## The showcase: one build drawn to be looked at, not measured (docs/design/demo.md). The sheet's
+## The showcase: a fixed view of one build (docs/design/demo.md). The sheet's
 ## rig (rig.gd) is an instrument: a linear tone map, a fixed neutral ambient, the sky not
 ## reflected, the Compatibility renderer, so that a colour drawn is the colour declared. This one
 ## is a picture: Forward+, a low warm sun with soft shadows, the sky's light and reflections, a
@@ -9,23 +9,29 @@ extends Node
 ##   godot --path engines/godot --rendering-method forward_plus res://showcase.tscn -- \
 ##       --build DIR --out FILE.png [--pack DIR] [--bookmark NAME | --eye X,Y,Z --at X,Y,Z
 ##       | --orbit CX,CY,CZ,RADIUS,HEIGHT,FROM,TO,FRAMES] [--size W,H] [--fov DEGREES]
-##       [--sun BEARING,ELEVATION] [--option NAME=VALUE ...]
+##       [--sun BEARING,ELEVATION] [--option NAME=VALUE ...] [--frame-timing FILE.json]
 ##
 ## Coordinates are the world's (x east, y north, z up, metres). `--orbit` draws FRAMES pictures from
 ## one load of the build: an eye RADIUS metres from (CX, CY) at height HEIGHT, at bearings from FROM
 ## to TO degrees (clockwise from north; TO itself not drawn, so runs that share their ends join),
 ## each looking at (CX, CY, CZ); `--out` then holds `%03d`, the frame's number. Exit 0 when every
 ## picture is written.
+##
+## `--frame-timing` samples a stationary view after the normal settling frames. It requests
+## disabled VSync and records the reported mode. The sample measures wall intervals between
+## frame post-draw signals before PNG readback. It describes this viewer's frame cadence.
 
 const Loader := preload("res://addons/via_loader/loader.gd")
 const Rig := preload("res://rig.gd")
 
 ## Frames drawn before the picture is taken: shadows, the occlusion and the exposure settle.
 const SETTLE_FRAMES := 24
+const TIMING_INTERVALS := 120
 const PARKED := Vector2i(160, 90)
 
 var build := ""
 var out := ""
+var frame_timing := ""
 var pack := ""
 var bookmark := ""
 var eye = null
@@ -45,6 +51,8 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	_park_window()
+	if frame_timing != "":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_run.call_deferred()
 
 
@@ -67,7 +75,7 @@ func _read_arguments() -> String:
 	var n := 0
 	while n < args.size():
 		var a := args[n]
-		if not a in ["--build", "--out", "--pack", "--bookmark", "--eye", "--at", "--orbit", "--size", "--fov", "--sun", "--option"]:
+		if not a in ["--build", "--out", "--pack", "--bookmark", "--eye", "--at", "--orbit", "--size", "--fov", "--sun", "--option", "--frame-timing"]:
 			return "unknown argument `%s`" % a
 		if n + 1 >= args.size():
 			return "`%s` takes a value" % a
@@ -75,6 +83,7 @@ func _read_arguments() -> String:
 		match a:
 			"--build": build = _abs(v)
 			"--out": out = _abs(v)
+			"--frame-timing": frame_timing = _abs(v)
 			"--pack": pack = _abs(v)
 			"--bookmark": bookmark = v
 			"--eye", "--at":
@@ -123,6 +132,10 @@ func _read_arguments() -> String:
 		return "name a --bookmark, give --eye and --at, or an --orbit"
 	if orbit != null and not out.contains("%03d"):
 		return "with --orbit, --out holds %03d, the frame's number"
+	if orbit != null and frame_timing != "":
+		return "--frame-timing requires a stationary view"
+	if frame_timing != "" and frame_timing == out:
+		return "--frame-timing and --out require different paths"
 	return ""
 
 
@@ -254,6 +267,32 @@ func _run() -> void:
 	cam.make_current()
 	for f in SETTLE_FRAMES:
 		await RenderingServer.frame_post_draw
+	if frame_timing != "":
+		var intervals: Array[float] = []
+		var previous := Time.get_ticks_usec()
+		for frame in TIMING_INTERVALS:
+			await RenderingServer.frame_post_draw
+			var now := Time.get_ticks_usec()
+			intervals.append((now - previous) / 1000.0)
+			previous = now
+		intervals.sort()
+		var middle := int(intervals.size() / 2.0)
+		var sample := {
+			"metric": "frame_post_draw_wall_interval",
+			"warmup_frames": SETTLE_FRAMES,
+			"interval_count": intervals.size(),
+			"median_ms": (intervals[middle - 1] + intervals[middle]) / 2.0,
+			"p95_ms": intervals[ceili(intervals.size() * 0.95) - 1],
+			"vsync_requested": "disabled",
+			"vsync_mode": ["disabled", "enabled", "adaptive", "mailbox"][DisplayServer.window_get_vsync_mode()],
+			"engine_max_fps": Engine.max_fps,
+		}
+		DirAccess.make_dir_recursive_absolute(frame_timing.get_base_dir())
+		var timing_file := FileAccess.open(frame_timing, FileAccess.WRITE)
+		if timing_file == null or not timing_file.store_string(JSON.stringify(sample, "\t") + "\n"):
+			printerr("showcase: cannot write %s" % frame_timing)
+			get_tree().quit(1)
+			return
 	var img := vp.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())

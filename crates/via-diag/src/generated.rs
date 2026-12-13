@@ -2233,66 +2233,66 @@ pub(crate) static ROWS: [Row; 366] = [
         severity: Severity::Error,
         chapter: "identity",
         milestone: 3,
-        summary: "A recorded item's asset is no longer bound by the pack (M3).",
+        summary: "Reserved. A recorded item's asset is no longer bound by the pack (M3).",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "A recorded item's asset is no longer bound by the pack.\nTo fix: Bind the asset again, or re-record with via lock.\nBad:   [asset.oak_old] removed from the pack; locks/old_grove.toml records asset = \"oak_old\"\nFixed: bind oak_old again, or run: via lock world.toml old_grove\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.lock_differs",
         severity: Severity::Info,
         chapter: "identity",
         milestone: 3,
-        summary: "What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3).",
+        summary: "Reserved. What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3).",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "What the producers would now do inside a lock, and live names dropped for a recorded one, as counts.\nTo fix: Re-record with via lock, or leave it.\nBad:   [scatter.oaks] density 0.6 -> 0.3 with [lock.old_grove] recorded at 0.6\nFixed: via lock world.toml old_grove   (or leave the record as it is)\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.lock_ground_moved",
         severity: Severity::Warning,
         chapter: "identity",
         milestone: 3,
-        summary: "Recorded items stand on ground that moved; count and largest change (M3).",
+        summary: "Reserved. Recorded items stand on ground that moved, with count and largest change (M3).",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "Recorded items stand on ground that moved; count and largest change.\nTo fix: Re-record with via lock, or edit the ground's cause.\nBad:   [feature.hill] raised 2 m under [lock.old_grove]\nFixed: via lock world.toml old_grove   (or move the hill back)\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.lock_pin_clash",
         severity: Severity::Error,
         chapter: "identity",
         milestone: 3,
-        summary: "A recorded item overlaps a pin; names both (M3).",
+        summary: "Reserved. A recorded item overlaps a pin, naming both (M3).",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "A recorded item overlaps a pin; names both.\nTo fix: Move the pin, or re-record with via lock.\nBad:   [pin.oak] at = [60, 132]   (a recorded item of old_grove stands there)\nFixed: [pin.oak] at = [70, 132]\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.lock_rerecorded",
         severity: Severity::Info,
         chapter: "identity",
         milestone: 3,
-        summary: "A record was replaced; counts of the difference (M3).",
+        summary: "Reserved. A record was replaced, with counts of the difference (M3).",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "A record was replaced; counts of the difference.\nTo fix: None needed; review the record's diff.\nBad:   via lock world.toml old_grove   (a second time, after a change)\nFixed: nothing to change: read the counts, then review locks/old_grove.toml's diff\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.lock_unrecorded",
         severity: Severity::Error,
         chapter: "identity",
         milestone: 3,
-        summary: "A lock has no record (M3).",
+        summary: "Reserved. A lock has no record (M3).",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "A lock has no record.\nTo fix: via lock <world> <id>.\nBad:   [lock.old_grove] region = [...], by = [\"oaks\"]   (no locks/old_grove.toml)\nFixed: via lock world.toml old_grove\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.near_none",
@@ -2442,11 +2442,11 @@ pub(crate) static ROWS: [Row; 366] = [
         severity: Severity::Error,
         chapter: "identity",
         milestone: 3,
-        summary: "`via lock` was given an id that is no lock (M3).",
+        summary: "Reserved. The proposed lock id is unknown (M3).",
         data: &["nearest"],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "via lock was given an id that is no lock.\nTo fix: The nearest lock id.\nBad:   via lock world.toml old_grov\nFixed: via lock world.toml old_grove\n",
+        explain: "Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.\nTo fix: Remove the lock declaration from the active world. A pin can retain an individual placement.\nBad:   [lock.old_grove] in a world sent to this compiler\nFixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.\n",
     },
     Row {
         code: "identity.unknown_maker",
@@ -4492,17 +4492,17 @@ pub mod codes {
         pub const KEY_COLLISION: Code = Code::from_index(200);
         /// `identity.key_in_text` (error): A produced name is written in a key that takes a name.
         pub const KEY_IN_TEXT: Code = Code::from_index(201);
-        /// `identity.lock_asset_missing` (error): A recorded item's asset is no longer bound by the pack (M3).
+        /// `identity.lock_asset_missing` (error): Reserved. A recorded item's asset is no longer bound by the pack (M3).
         pub const LOCK_ASSET_MISSING: Code = Code::from_index(202);
-        /// `identity.lock_differs` (info): What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3).
+        /// `identity.lock_differs` (info): Reserved. What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3).
         pub const LOCK_DIFFERS: Code = Code::from_index(203);
-        /// `identity.lock_ground_moved` (warning): Recorded items stand on ground that moved; count and largest change (M3).
+        /// `identity.lock_ground_moved` (warning): Reserved. Recorded items stand on ground that moved, with count and largest change (M3).
         pub const LOCK_GROUND_MOVED: Code = Code::from_index(204);
-        /// `identity.lock_pin_clash` (error): A recorded item overlaps a pin; names both (M3).
+        /// `identity.lock_pin_clash` (error): Reserved. A recorded item overlaps a pin, naming both (M3).
         pub const LOCK_PIN_CLASH: Code = Code::from_index(205);
-        /// `identity.lock_rerecorded` (info): A record was replaced; counts of the difference (M3).
+        /// `identity.lock_rerecorded` (info): Reserved. A record was replaced, with counts of the difference (M3).
         pub const LOCK_RERECORDED: Code = Code::from_index(206);
-        /// `identity.lock_unrecorded` (error): A lock has no record (M3).
+        /// `identity.lock_unrecorded` (error): Reserved. A lock has no record (M3).
         pub const LOCK_UNRECORDED: Code = Code::from_index(207);
         /// `identity.near_none` (error): A maker has no candidate of the class asked for; lists every selection left with nothing.
         pub const NEAR_NONE: Code = Code::from_index(208);
@@ -4530,7 +4530,7 @@ pub mod codes {
         pub const RESELECTED: Code = Code::from_index(219);
         /// `identity.reserved` (error): An id is `world`, an import id is a collection's name (a top table's name, or `asset`, `kind`, `material`, `step`, `world`: an import's diagnostics name it as their collection, `composition.md` 2), or a mount, set item or kind surface is named `start`, `end` or `ground` (vocabulary 2.1, `rules.md` r65, `surfaces.md` 1).
         pub const RESERVED: Code = Code::from_index(220);
-        /// `identity.unknown_lock` (error): `via lock` was given an id that is no lock (M3).
+        /// `identity.unknown_lock` (error): Reserved. The proposed lock id is unknown (M3).
         pub const UNKNOWN_LOCK: Code = Code::from_index(221);
         /// `identity.unknown_maker` (error): `of` names nothing.
         pub const UNKNOWN_MAKER: Code = Code::from_index(222);

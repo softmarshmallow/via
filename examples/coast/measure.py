@@ -154,15 +154,12 @@ def signed(p, pts):
     return out
 
 
-def glb(path):
-    """World-frame triangles of a one-node glb (build.md 10)."""
+def glb_meshes(path):
+    """Read the translated, single-primitive nodes written by this example and Via."""
     raw = Path(path).read_bytes()
     jlen = struct.unpack("<I", raw[12:16])[0]
     doc = json.loads(raw[20:20 + jlen])
     bin_ = raw[20 + jlen + 8:]
-    node = next(n for n in doc["nodes"] if "mesh" in n)
-    tx, ty, tz = node.get("translation", [0, 0, 0])
-    prim = doc["meshes"][node["mesh"]]["primitives"][0]
 
     def acc(k):
         a = doc["accessors"][k]
@@ -172,10 +169,29 @@ def glb(path):
         n = {"SCALAR": 1, "VEC3": 3}[a["type"]] * a["count"]
         return struct.unpack_from(f"<{n}{comp}", bin_, off)
 
-    p = acc(prim["attributes"]["POSITION"])
-    verts = [(p[k] + tx, -(p[k + 2] + tz), p[k + 1] + ty) for k in range(0, len(p), 3)]
-    idx = acc(prim["indices"])
-    return verts, [tuple(idx[k:k + 3]) for k in range(0, len(idx), 3)]
+    for node in doc["nodes"]:
+        if "mesh" not in node:
+            continue
+        tx, ty, tz = node.get("translation", [0, 0, 0])
+        prim, = doc["meshes"][node["mesh"]]["primitives"]
+        p = acc(prim["attributes"]["POSITION"])
+        verts = [(p[k] + tx, -(p[k + 2] + tz), p[k + 1] + ty) for k in range(0, len(p), 3)]
+        idx = acc(prim["indices"])
+        faces = [tuple(idx[k:k + 3]) for k in range(0, len(idx), 3)]
+        material = doc.get("materials", [{}])[prim.get("material", 0)]
+        rgba = material.get("pbrMetallicRoughness", {}).get("baseColorFactor")
+        color_index = prim["attributes"].get("COLOR_0")
+        colors = None
+        if color_index is not None:
+            rgb = acc(color_index)
+            colors = [rgb[k:k + 3] for k in range(0, len(rgb), 3)]
+        yield node.get("name", str(node["mesh"])), verts, faces, rgba, colors
+
+
+def glb(path):
+    """World-frame triangles of a one-node surface GLB (build.md 10)."""
+    (_, verts, faces, _, _), = glb_meshes(path)
+    return verts, faces
 
 
 def measure(build, surfaces=None):
@@ -190,6 +206,12 @@ def measure(build, surfaces=None):
            "errors": sum(1 for x in diags if x.get("severity") == "error")}
 
     # ---- the cave
+    walked = next((row["data"] for row in diags if row["code"] == "step.cavern_reach.walked"), {})
+    out["cavern_pairs"] = walked.get("pairs", 0)
+    out["cavern_pairs_held"] = walked.get("held", 0)
+    shaft = fs["cavern_skylight"]["pieces"][0]["outer"]
+    shaft_centre = tuple(sum(p[axis] for p in shaft) / len(shaft) for axis in (0, 1))
+    out["skylight_cut"] = int(g.is_cut(*g.quad_of(*shaft_centre)))
     cave = fs["sea_cave"]
     cl = [p[:2] for p in cave["points"]]
     ca = cave["attrs"]
@@ -356,6 +378,10 @@ def measure(build, surfaces=None):
         at0 = [name for p, name in zip(s["point"], s["surface"]) if p == 0]
         out["cave_surfaces"] = len(at0)
         out["cave_surface_names"] = " ".join(at0)
+        levels = [z for p, name, z in zip(s["point"], s["surface"], s["z"])
+                  if p == 0 and name != "height"]
+        if len(levels) == 2:
+            out["cavern_span_rise_m"] = round(levels[1] - levels[0], 3)
     return out
 
 

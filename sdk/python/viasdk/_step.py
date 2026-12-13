@@ -68,6 +68,15 @@ def _point(p):
     return f"[{metres(p[0])}, {metres(p[1])}]"
 
 
+def _placement_point(p):
+    """An XY lattice point, optionally followed by a surface selector height in metres."""
+    if len(p) == 2:
+        return _point(p)
+    if len(p) != 3:
+        raise ValueError("placement at takes XY millimetres and optionally a height in metres")
+    return f"[{metres(p[0])}, {metres(p[1])}, {_toml_value(float(p[2]))}]"
+
+
 class Out:
     """The document builder: what a generate step returns (protocol.md 5). It writes text and field
     files and holds nothing else (R7). Coordinates are integer millimetres; the document gets exact
@@ -105,14 +114,15 @@ class Out:
 
     def feature(self, key, kind=None, at=None, path=None, region=None, authority=None, **attrs):
         """A feature: a point ``at``, a ``path`` or a ``region`` ring, in millimetres. ``kind=None``
-        writes no ``kind``: a feature of no kind (a point a walk or a view names, geometry.md)."""
+        writes no ``kind``: a feature of no kind (a point a walk or a view names, geometry.md).
+        A point's optional third ``at`` component selects a surface by height in metres."""
         lines = [f"[feature.{_key(key)}]"]
         if kind is not None:
             lines.append(f"kind = {_toml_str(kind)}")
         if authority is not None:
             lines.append(f"authority = {_toml_str(authority)}")
         if at is not None:
-            lines.append(f"at = {_point(at)}")
+            lines.append(f"at = {_placement_point(at)}")
         if path is not None:
             lines.append("path = [" + ", ".join(_point(p) for p in path) + "]")
         if region is not None:
@@ -122,8 +132,9 @@ class Out:
         self._tables.append("\n".join(lines) + "\n")
 
     def instance(self, key, asset, at, face=None, **keys):
-        """An instance of ``asset`` at ``at`` (millimetres); ``face`` in degrees."""
-        lines = [f"[instance.{_key(key)}]", f"asset = {_toml_str(asset)}", f"at = {_point(at)}"]
+        """An instance at XY millimetres, optionally followed by a surface selector height in
+        metres; ``face`` in degrees."""
+        lines = [f"[instance.{_key(key)}]", f"asset = {_toml_str(asset)}", f"at = {_placement_point(at)}"]
         if face is not None:
             lines.append(f"face = {_toml_value(face)}")
         for k in sorted(keys):
@@ -262,12 +273,14 @@ class Step:
             out.append(a)
         return out
 
-    def features(self, select="*", within=None, columns=()):
+    def features(self, select="*", within=None, columns=(), resolve_names=()):
         """build.features: a FeatureList (protocol.md 4.3), coordinates in millimetres."""
         params = {"select": select if isinstance(select, str) else list(select),
                   "columns": columns if isinstance(columns, str) else list(columns)}
         if within is not None:
             params["within"] = within if isinstance(within, str) else [list(map(int, p)) for p in within]
+        if resolve_names:
+            params["resolve_names"] = list(resolve_names)
         return FeatureList(table(self.call("build.features", **params), self.objects))
 
     def instances(self, select="*", within=None, columns=()):
@@ -314,6 +327,21 @@ class Step:
         ``z``, lowest first."""
         params = {"x": self._col(x, "i32"), "y": self._col(y, "i32"), "view": view}
         return table(self.call("surface.surfaces_at", **params), self.objects)
+
+    def terrain_at(self, x, y):
+        """Delivered terrain (surfaces.md 2.8) at XY millimetres, one row per point.
+        ``inside`` includes the edges of uncut quads. ``z`` is the triangle height in metres,
+        or 0 when absent. Available to workers at ``lint`` and ``export``."""
+        params = {"x": self._col(x, "i32"), "y": self._col(y, "i32")}
+        got = table(self.call("surface.terrain_at", **params), self.objects)
+        got["inside"] = got["inside"].view("?")
+        return got
+
+    def terrain_cut(self):
+        """The finished terrain's bool cut mask (surfaces.md 2.8), one value per quad,
+        indexed [south-to-north row, west-to-east column]. None without terrain."""
+        cut = self.call("surface.terrain_cut")
+        return None if cut is None else from_wire(cut, self.objects).view("?")
 
     def sample(self, surface, x, y, view="full"):
         """surface.sample: one surface's height and gradient at each point (surfaces.md 2.2), the

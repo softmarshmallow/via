@@ -1,0 +1,102 @@
+format = "via-case-1"
+summary = "A lower step produces a named layout and paths. An upper step fits fixed spans with staggered courses, standing on named beds, and another step measures final instances. Move a reservation, raise terrain, or apply a hand pin. A non-fitting span and a hand clear that breaks the course fail."
+milestone = 7
+actions = ["program", "trust", "base", "hand", "moved", "higher_ground", "unfillable", "clear_course"]
+
+[copy.example]
+from = "examples/masonry"
+to = "."
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes"]
+exit = 0
+
+[action.base]
+via = ["build", "world.toml", "--out", "build/base"]
+out = "build/base"
+exit = 0
+
+[action.base.check.lower]
+fn = "names_count"
+path = "build/base/instances/names.txt"
+prefix = "fit#wall_lower__"
+count = 5
+
+[action.base.check.upper]
+fn = "names_count"
+path = "build/base/instances/names.txt"
+prefix = "fit#wall_upper__"
+count = 5
+
+[action.base.check.rail]
+fn = "names_count"
+path = "build/base/instances/names.txt"
+prefix = "fit#rail__"
+count = 5
+
+[action.base.check.open]
+fn = "no_origin_inside"
+build = "build/base"
+prefix = "fit#wall_"
+points = [[4.1, 3.8], [5.3, 3.8], [5.3, 4.2], [4.1, 4.2], [4.1, 3.8]]
+
+[action.hand]
+via = ["build", "world.toml", "--change", "hand", "--out", "build/hand"]
+out = "build/hand"
+exit = 0
+
+[action.hand.check.marker]
+fn = "names_count"
+path = "build/hand/instances/names.txt"
+prefix = "marker"
+count = 1
+
+[action.moved]
+via = ["build", "world.toml", "--change", "hand", "--change", "move_opening", "--against", "build/hand", "--out", "build/moved"]
+out = "build/moved"
+exit = 0
+
+[action.moved.check.right]
+fn = "names_kept"
+first = "build/hand/instances/names.txt"
+second = "build/moved/instances/names.txt"
+prefix = "fit#wall_lower__opening__end__"
+
+[action.moved.check.marker]
+fn = "names_count"
+path = "build/moved/instances/names.txt"
+prefix = "marker"
+count = 1
+
+[action.higher_ground]
+via = ["build", "world.toml", "--change", "higher_ground", "--against", "build/base", "--out", "build/higher"]
+out = "build/higher"
+exit = 0
+
+[action.unfillable]
+via = ["build", "world.toml", "--change", "unfillable", "--out", "build/unfillable"]
+out = "build/unfillable"
+exit = 1
+
+[action.unfillable.diag.fit]
+code = "step.fit.unfillable"
+data = { line = "wall_lower", span = "start__opening", residual_mm = 50, nearest_mm = [2100, 2400] }
+
+[action.unfillable.diag.lint_skipped]
+code = "diag.skipped"
+subject = "step.fit"
+count = 1
+
+[action.clear_course]
+via = ["build", "world.toml", "--change", "clear_course", "--out", "build/clear"]
+out = "build/clear"
+exit = 1
+diagnostics = "includes"
+
+[action.clear_course.diag.placed]
+code = "step.check_fit.placed"
+data = { instance = "fit#rail__start__end__0", span = "start__end" }

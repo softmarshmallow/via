@@ -58,17 +58,17 @@ pub(crate) fn hangs_off(fp: &Region, bound: &Region) -> bool {
     boolean(BoolOp::Difference, &[fp.clone(), bound.clone()]).map_or(true, |r| r.twice_area() > 0)
 }
 
+/// Whether two bodies overlap (`rules.md` 8.1, R80): the one test, [`via_geom::touch`].
 pub(crate) fn overlaps(a: &Region, b: &Region) -> bool {
-    if a.is_empty() || b.is_empty() {
-        return false;
-    }
-    let (Some((amin, amax)), Some((bmin, bmax))) = (a.bbox(), b.bbox()) else {
-        return false;
-    };
-    if amax.x <= bmin.x || bmax.x <= amin.x || amax.y <= bmin.y || bmax.y <= amin.y {
-        return false;
-    }
-    boolean(BoolOp::Intersection, &[a.clone(), b.clone()]).is_ok_and(|r| r.twice_area() > 0)
+    via_geom::touch::bodies_overlap(a, b)
+}
+
+/// Whether two regions' interiors meet at all: the strict test, for a bound and a footprint
+/// (`surfaces.md` 4.1's ground), not two bodies.
+pub(crate) fn interiors_meet(a: &Region, b: &Region) -> bool {
+    !a.is_empty()
+        && !b.is_empty()
+        && boolean(BoolOp::Intersection, &[a.clone(), b.clone()]).is_ok_and(|r| r.twice_area() > 0)
 }
 
 /// `relief(surface, region)` (`surfaces.md` 2.3) on the terrain: least and greatest height over

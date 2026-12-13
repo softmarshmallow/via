@@ -1,0 +1,33 @@
+[taxon."parts/block"]
+
+[taxon."parts/rail"]
+
+[asset.block_0600]
+taxon = "parts/block"
+primitive = "box"
+size = [0.596, 0.4, 0.3]
+params = { pitch = 0.6 }
+
+[asset.block_0900]
+taxon = "parts/block"
+primitive = "box"
+size = [0.896, 0.4, 0.3]
+params = { pitch = 0.9 }
+
+[asset.block_1200]
+taxon = "parts/block"
+primitive = "box"
+size = [1.196, 0.4, 0.3]
+params = { pitch = 1.2 }
+
+[asset.rail_0600]
+taxon = "parts/rail"
+primitive = "box"
+size = [0.596, 0.18, 0.45]
+params = { pitch = 0.6 }
+
+[asset.rail_0900]
+taxon = "parts/rail"
+primitive = "box"
+size = [0.896, 0.18, 0.45]
+params = { pitch = 0.9 }

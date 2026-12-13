@@ -1,0 +1,20 @@
+name = "broadleaf"
+extent = [-12, -12, 12, 12]
+resolution = 1
+pack = "broadleaf"
+
+[field.height]
+role = "surface"
+base = "= 0"
+
+[field.ground]
+role = "material"
+type = "weights"
+
+[field.ground.then.meadow]
+paint = "meadow"
+
+[instance.oak]
+asset = "tree_oak"
+at = [0, 0]
+face = 0

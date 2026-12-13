@@ -72,8 +72,9 @@ that the camera orbit while the map changes, as a timelapse.
 - **One pack that includes two kits** (spec/assets.md 2.8, F6): the town's Kenney pack and the
   shipped starter pack's trees and bushes, each under its prefix. The demo is then also F6's
   first use outside realm.
-- **Streets along the axes**: lay tiles no flat roof on a building turned off them (TODO,
-  lib/building). The sweep moves the high street along an axis, so every house stays square.
+- **Streets along the axes** (until R80, 2026-11-25): lay tiled no flat roof on a building turned
+  off them. The sweep moves the high street along an axis, so every house stays square. Since
+  R80 the `bend` knob bends the high street, and every row follows it (row.py rule 13).
 
 ## The look
 

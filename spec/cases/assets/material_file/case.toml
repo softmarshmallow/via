@@ -1,0 +1,152 @@
+format = "via-case-1"
+summary = "A textured material reaches the build through an included pack. Warm image and repeat edits change the referencing chunks, and missing or escaping paths fail."
+milestone = 7
+actions = [
+    "first",
+    "replace_image", "new_image",
+    "change_repeat", "new_repeat",
+    "narrow_root", "reject_include", "restore_root",
+    "escape_child", "reject_escape", "restore_file",
+    "delete_image", "reject_pack", "reject_build",
+]
+
+[action.first]
+via = ["build", "world.toml", "--out", "build/first"]
+exit = 0
+out = "build/first"
+
+[action.first.file.material]
+path = "build/first/manifest.json"
+pointer = "/materials/deck"
+value = { colour = [0.5, 0.5, 0.5], params = {}, file = "art/deck.png", digest = "9be1f7a2db99b31e34a15ddf773b499e678e276019d5ee565f8368333e9d548b", repeat = 2.5 }
+
+[action.first.file.pack_root]
+path = "build/first/manifest.json"
+pointer = "/locations/pack_root"
+value = "../.."
+
+[action.replace_image]
+write = "art/deck.png"
+from = "later/deck.png"
+
+[action.new_image]
+via = ["build", "world.toml", "--out", "build/image"]
+exit = 0
+out = "build/image"
+
+[action.new_image.file.material]
+path = "build/image/manifest.json"
+pointer = "/materials/deck"
+includes = { file = "art/deck.png", digest = "adb3c159613e5b1c5adf6d535ba2c805165d989e573bc12a2f484a815c600a79", repeat = 2.5 }
+
+[action.new_image.same.id]
+action = "first"
+what = "id"
+differ = true
+
+[action.new_image.same.payloads]
+action = "first"
+what = "files"
+
+[action.new_image.nodes]
+ran_includes = ["input:pack:art/deck.png"]
+
+[action.new_image.check.chunks]
+fn = "chunk_digests"
+before = "build/first/manifest.json"
+after = "build/image/manifest.json"
+changed = [[0, 0], [1, 0]]
+
+[action.change_repeat]
+replace = "kit/pack.toml"
+find = "repeat = 2.5"
+with = "repeat = 4"
+
+[action.new_repeat]
+via = ["build", "world.toml", "--out", "build/repeat"]
+exit = 0
+out = "build/repeat"
+
+[action.new_repeat.file.material]
+path = "build/repeat/manifest.json"
+pointer = "/materials/deck"
+includes = { file = "art/deck.png", digest = "adb3c159613e5b1c5adf6d535ba2c805165d989e573bc12a2f484a815c600a79", repeat = 4 }
+
+[action.new_repeat.same.id]
+action = "new_image"
+what = "id"
+differ = true
+
+[action.new_repeat.same.payloads]
+action = "new_image"
+what = "files"
+
+[action.new_repeat.check.chunks]
+fn = "chunk_digests"
+before = "build/image/manifest.json"
+after = "build/repeat/manifest.json"
+changed = [[0, 0], [1, 0]]
+
+[action.new_repeat.check.recomputed]
+fn = "chunk_digest_recomputed"
+build = "build/repeat"
+
+[action.narrow_root]
+replace = "pack.toml"
+find = 'root = "."'
+with = 'root = "kit"'
+
+[action.reject_include]
+via = ["pack", "check", "pack.toml"]
+exit = 1
+diagnostics = "includes"
+
+[action.reject_include.diag.outside]
+code = "pack.outside_root"
+subject = "include.kit.pack"
+
+[action.restore_root]
+replace = "pack.toml"
+find = 'root = "kit"'
+with = 'root = "."'
+
+[action.escape_child]
+replace = "kit/pack.toml"
+find = 'file = "deck.png"'
+with = 'file = "../pack.toml"'
+
+[action.reject_escape]
+via = ["pack", "check", "pack.toml"]
+exit = 1
+diagnostics = "includes"
+
+[action.reject_escape.diag.outside]
+code = "pack.outside_root"
+subject = "material.deck.file"
+
+[action.restore_file]
+replace = "kit/pack.toml"
+find = 'file = "../pack.toml"'
+with = 'file = "deck.png"'
+
+[action.delete_image]
+delete = "art/deck.png"
+
+[action.reject_pack]
+via = ["pack", "check", "pack.toml"]
+exit = 1
+diagnostics = "includes"
+
+[action.reject_pack.diag.missing]
+code = "pack.missing_file"
+subject = "material.deck.file"
+
+[action.reject_build]
+via = ["build", "world.toml", "--out", "build/missing"]
+exit = 1
+out = "build/missing"
+diagnostics = "includes"
+
+[action.reject_build.diag.missing]
+code = "pack.missing_file"
+subject = "material.deck.file"

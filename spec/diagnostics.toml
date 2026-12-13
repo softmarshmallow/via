@@ -2768,72 +2768,72 @@ Fixed: on = { of = "s", class = "edge", near = [40, 12] }
 severity = "error"
 chapter = "identity"
 milestone = 3
-summary = "A recorded item's asset is no longer bound by the pack (M3)."
+summary = "Reserved. A recorded item's asset is no longer bound by the pack (M3)."
 explain = """
-A recorded item's asset is no longer bound by the pack.
-To fix: Bind the asset again, or re-record with via lock.
-Bad:   [asset.oak_old] removed from the pack; locks/old_grove.toml records asset = "oak_old"
-Fixed: bind oak_old again, or run: via lock world.toml old_grove
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.lock_differs]
 severity = "info"
 chapter = "identity"
 milestone = 3
-summary = "What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3)."
+summary = "Reserved. What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3)."
 explain = """
-What the producers would now do inside a lock, and live names dropped for a recorded one, as counts.
-To fix: Re-record with via lock, or leave it.
-Bad:   [scatter.oaks] density 0.6 -> 0.3 with [lock.old_grove] recorded at 0.6
-Fixed: via lock world.toml old_grove   (or leave the record as it is)
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.lock_ground_moved]
 severity = "warning"
 chapter = "identity"
 milestone = 3
-summary = "Recorded items stand on ground that moved; count and largest change (M3)."
+summary = "Reserved. Recorded items stand on ground that moved, with count and largest change (M3)."
 explain = """
-Recorded items stand on ground that moved; count and largest change.
-To fix: Re-record with via lock, or edit the ground's cause.
-Bad:   [feature.hill] raised 2 m under [lock.old_grove]
-Fixed: via lock world.toml old_grove   (or move the hill back)
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.lock_pin_clash]
 severity = "error"
 chapter = "identity"
 milestone = 3
-summary = "A recorded item overlaps a pin; names both (M3)."
+summary = "Reserved. A recorded item overlaps a pin, naming both (M3)."
 explain = """
-A recorded item overlaps a pin; names both.
-To fix: Move the pin, or re-record with via lock.
-Bad:   [pin.oak] at = [60, 132]   (a recorded item of old_grove stands there)
-Fixed: [pin.oak] at = [70, 132]
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.lock_rerecorded]
 severity = "info"
 chapter = "identity"
 milestone = 3
-summary = "A record was replaced; counts of the difference (M3)."
+summary = "Reserved. A record was replaced, with counts of the difference (M3)."
 explain = """
-A record was replaced; counts of the difference.
-To fix: None needed; review the record's diff.
-Bad:   via lock world.toml old_grove   (a second time, after a change)
-Fixed: nothing to change: read the counts, then review locks/old_grove.toml's diff
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.lock_unrecorded]
 severity = "error"
 chapter = "identity"
 milestone = 3
-summary = "A lock has no record (M3)."
+summary = "Reserved. A lock has no record (M3)."
 explain = """
-A lock has no record.
-To fix: via lock <world> <id>.
-Bad:   [lock.old_grove] region = [...], by = ["oaks"]   (no locks/old_grove.toml)
-Fixed: via lock world.toml old_grove
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.near_none]
@@ -3013,13 +3013,13 @@ Fixed: [feature.world_a]
 severity = "error"
 chapter = "identity"
 milestone = 3
-summary = "`via lock` was given an id that is no lock (M3)."
+summary = "Reserved. The proposed lock id is unknown (M3)."
 data = ["nearest"]
 explain = """
-via lock was given an id that is no lock.
-To fix: The nearest lock id.
-Bad:   via lock world.toml old_grov
-Fixed: via lock world.toml old_grove
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 """
 
 [identity.unknown_maker]

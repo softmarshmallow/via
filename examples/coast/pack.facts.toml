@@ -1,0 +1,436 @@
+# Written by via pack accept. Do not edit.
+
+[asset.cavern_ramp]
+bounds = [8, 17, -0.48, 14.5, 32, 5]
+origin = [0, 0, 0]
+footprint = [[8, 17], [14.5, 17], [14.5, 32], [8, 32]]
+triangles = 90
+front = "-z"
+up = "+y"
+pivot = "origin"
+solidity = "none"
+collision = "mesh"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "rock/cavern"
+tags = []
+files = { "examples/coast/assets/cavern_ramp.glb" = "8dd561edda07bd65aff66ad373b30a840de8b5114667045d5c6f5924f9f1ea08" }
+
+[asset.cavern_shell]
+bounds = [-14.294, -0.025, -1.309, 15.041, 43.022, 20.81]
+origin = [0, 0, 0]
+footprint = [[-14.294, -0.025], [15.041, -0.025], [15.041, 43.022], [-14.294, 43.022]]
+triangles = 75354
+front = "-z"
+up = "+y"
+pivot = "origin"
+solidity = "none"
+collision = "mesh"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "rock/cavern"
+tags = []
+files = { "examples/coast/assets/cavern.glb" = "f039b00ec5f298e9f0f8bde0c5ccb46d9bdff265674b811aff09bba91f844516" }
+
+[asset.starter_barn]
+bounds = [-7, -4.5, 0, 7, 4.5, 8]
+origin = [0, 0, 0]
+footprint = [[-7, -4.5], [7, -4.5], [7, 4.5], [-7, 4.5]]
+triangles = 20
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/barn"
+tags = []
+files = { "lib/packs/starter/barn.glb" = "8087ca4584051deb6f060a392feded3c53adcffd7f1bdc9b67b10538c0ac6005" }
+
+[asset.starter_box_small]
+bounds = [-1, -1, 0, 1, 1, 2]
+origin = [0, 0, 0]
+footprint = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+triangles = 12
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "prop/box"
+tags = []
+files = { "lib/packs/starter/box_small.glb" = "195332a8e6db14f0088d50342c4543a6626064aacd9e76b03aeb2e264f799932" }
+
+[asset.starter_bush_round]
+bounds = [-0.75, -0.713, 0, 0.75, 0.713, 1.2]
+origin = [0, 0, 0]
+footprint = [[-0.75, -0.713], [0.75, -0.713], [0.75, 0.713], [-0.75, 0.713]]
+triangles = 100
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "none"
+collision = "none"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/bush"
+tags = []
+files = { "lib/packs/starter/bush_round.glb" = "e70934ee8592b0054f4b9125cbe9c70c4a94b3173a15e3595731a73753f12895" }
+
+[asset.starter_bush_wide]
+bounds = [-1.3, -1.3, 0, 1.3, 1.3, 1.6]
+origin = [0, 0, 0]
+footprint = [[-1.3, -1.3], [1.3, -1.3], [1.3, 1.3], [-1.3, 1.3]]
+triangles = 120
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "none"
+collision = "none"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/bush"
+tags = []
+files = { "lib/packs/starter/bush_wide.glb" = "26d41794c7f2a44f5051e968085b50908c308ba2a6da432d3b51f35fa28c131b" }
+
+[asset.starter_fence_post]
+bounds = [-0.075, -0.075, 0, 0.075, 0.075, 1.2]
+origin = [0, 0, 0]
+footprint = [[-0.075, -0.075], [0.075, -0.075], [0.075, 0.075], [-0.075, 0.075]]
+triangles = 12
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "prop/fence"
+tags = []
+files = { "lib/packs/starter/fence_post.glb" = "2aa0cc84932021aace8e2a0a1f307a979f91502206217dede2ddbe16f007ff68" }
+
+[asset.starter_fern_low]
+bounds = [-0.4, -0.38, 0, 0.4, 0.38, 0.5]
+origin = [0, 0, 0]
+footprint = [[-0.4, -0.38], [0.4, -0.38], [0.4, 0.38], [-0.4, 0.38]]
+triangles = 20
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "none"
+collision = "none"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/fern"
+tags = []
+files = { "lib/packs/starter/fern_low.glb" = "b83541362caa4ccb4b935e614027a28769f15d1d387111372881464ca3ee90e5" }
+
+[asset.starter_house_corner]
+bounds = [-3.3, -3.3, 0, 3.3, 3.3, 8.2]
+origin = [0, 0, 0]
+footprint = [[-3, -3], [3, -3], [3, 3], [-3, 3]]
+triangles = 42
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/house"
+tags = ["role:corner"]
+mounts = { door = { at = [0, 3], face = 0 }, side = { at = [3, 0], face = 90 } }
+files = { "lib/packs/starter/house_corner.glb" = "5838daa8d06db39e2c156f98c2cc5c5fb91fa44ecf1cd75706ae01d5f84565eb" }
+
+[asset.starter_house_low]
+bounds = [-4.3, -3.3, 0, 4.3, 3.3, 4.6]
+origin = [0, 0, 0]
+footprint = [[-4, -3], [4, -3], [4, 3], [-4, 3]]
+triangles = 32
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/house"
+tags = []
+mounts = { door = { at = [0, 3], face = 0 } }
+files = { "lib/packs/starter/house_low.glb" = "d3ad5573b342ef2edb416eba4bed701b5b1397c7ea017bd5054b87c851684018" }
+
+[asset.starter_house_narrow]
+bounds = [-2.5, -4.3, 0, 2.5, 4.3, 7.6]
+origin = [0, 0, 0]
+footprint = [[-2.5, -4], [2.5, -4], [2.5, 4], [-2.5, 4]]
+triangles = 32
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/house"
+tags = []
+mounts = { door = { at = [0, 4], face = 0 } }
+files = { "lib/packs/starter/house_narrow.glb" = "7dee46f6907cb99b99d14c9b86be111ff54bef643c002b5e7b2c317e1c1ab015" }
+
+[asset.starter_house_row]
+bounds = [-3.5, -4.3, 0, 3.5, 4.3, 8]
+origin = [0, 0, 0]
+footprint = [[-3.5, -4], [3.5, -4], [3.5, 4], [-3.5, 4]]
+triangles = 32
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/house"
+tags = []
+mounts = { door = { at = [0, 4], face = 0 } }
+files = { "lib/packs/starter/house_row.glb" = "082610f9705b674c0c17e04083e24f2a786caf5b638fc22f9520effeb7b4f9fd" }
+
+[asset.starter_house_shallow]
+bounds = [-3, -2.55, 0, 3, 2.55, 6.8]
+origin = [0, 0, 0]
+footprint = [[-3, -2.25], [3, -2.25], [3, 2.25], [-3, 2.25]]
+triangles = 32
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/house"
+tags = []
+mounts = { door = { at = [0, 2.25], face = 0 } }
+files = { "lib/packs/starter/house_shallow.glb" = "d35d119986211e12bd85c703ffc00bdf9fe77503c84382ad17e42ef19d483821" }
+
+[asset.starter_house_wide]
+bounds = [-5.8, -3.8, 0, 5.8, 3.8, 5.4]
+origin = [0, 0, 0]
+footprint = [[-5.5, -3.5], [5.5, -3.5], [5.5, 3.5], [-5.5, 3.5]]
+triangles = 32
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/house"
+tags = []
+mounts = { door = { at = [0, 3.5], face = 0 } }
+files = { "lib/packs/starter/house_wide.glb" = "e2422455e1bdd14c125a110e0042cf61b306d2d4d3017e12788479debe68f53c" }
+
+[asset.starter_lamp_post]
+bounds = [-0.1, -0.1, 0, 0.1, 0.1, 3]
+origin = [0, 0, 0]
+footprint = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]]
+triangles = 44
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "prop/lamp"
+tags = []
+files = { "lib/packs/starter/lamp_post.glb" = "3cbb7aec1aa9d5ec8158684cc0d4ea221f072ae8fc3924568c803cf33a33c02e" }
+
+[asset.starter_log]
+bounds = [-1.5, -0.238, 0, 1.5, 0.238, 0.5]
+origin = [0, 0, 0]
+footprint = [[-1.5, -0.238], [1.5, -0.238], [1.5, 0.238], [-1.5, 0.238]]
+triangles = 40
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/deadwood"
+tags = []
+files = { "lib/packs/starter/log.glb" = "25ba137decb516716a038948eecd527eeed294e53fb348b8b3e62dfe3bbc5666" }
+
+[asset.starter_rock_a]
+bounds = [-0.576, -0.53, 0, 0.576, 0.53, 1.2]
+origin = [0, 0, 0]
+footprint = [[-0.576, -0.53], [0.576, -0.53], [0.576, 0.53], [-0.576, 0.53]]
+triangles = 100
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "hull"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "rock"
+tags = []
+files = { "lib/packs/starter/rock_a.glb" = "9b4a26d896159606f208642d0cc5b84ceeb53a3246304f16ea7e3dceec55f43f" }
+
+[asset.starter_rock_b]
+bounds = [-1.176, -0.921, 0, 1.176, 0.921, 2.6]
+origin = [0, 0, 0]
+footprint = [[-1.176, -0.921], [1.176, -0.921], [1.176, 0.921], [-1.176, 0.921]]
+triangles = 100
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "hull"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "rock"
+tags = []
+files = { "lib/packs/starter/rock_b.glb" = "1f10c4ef006965e1a08038a88d1f314d1eb395b6bd0ebbbabc65660eda2d4bc6" }
+
+[asset.starter_shed_gable]
+bounds = [-2, -1.5, 0, 2, 1.5, 3]
+origin = [0, 0, 0]
+footprint = [[-2, -1.5], [2, -1.5], [2, 1.5], [-2, 1.5]]
+triangles = 20
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0
+max_relief = 0.6
+colour = [0.8, 0.8, 0.8]
+taxon = "building/shed"
+tags = []
+files = { "lib/packs/starter/shed_gable.glb" = "7af03f1b3ce0984b29f961537b9b696d6bf10163c7c33fedac7bc3cb03bdb1f0" }
+
+[asset.starter_tree_oak]
+bounds = [-2.5, -2.5, 0, 2.5, 2.5, 7]
+origin = [0, 0, 0]
+footprint = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
+triangles = 256
+detail_triangles = [72]
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "hull"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/tree"
+tags = []
+files = { "lib/packs/starter/tree_oak.glb" = "728232e2c84dc41db3a0e125f05509fcd7f1755f45499d0214d296e9b7e95bae", "lib/packs/starter/tree_oak_low.glb" = "ac0b6e0912bc56206698f6b69d1a2afaa116ca6e63e7b712d6659e7976416b3d" }
+
+[asset.starter_tree_oak_large]
+bounds = [-4, -4, 0, 4, 4, 11]
+origin = [0, 0, 0]
+footprint = [[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6], [-0.6, 0.6]]
+triangles = 256
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "hull"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/tree"
+tags = ["landmark"]
+files = { "lib/packs/starter/tree_oak_large.glb" = "3d1764a3a1a7607cc83b1d071bc1d31e14b9d74d366f978b670dc24a6602431b" }
+
+[asset.starter_tree_pine]
+bounds = [-1.8, -1.8, 0, 1.8, 1.8, 9]
+origin = [0, 0, 0]
+footprint = [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]
+triangles = 48
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "hull"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/tree"
+tags = ["winter"]
+files = { "lib/packs/starter/tree_pine.glb" = "0441f7aed37e88b1bca4aac400ba96ac238ec063712e9ebf6873788be614ed26" }
+
+[asset.starter_wall_bay]
+bounds = [-1, -0.25, 0, 1, 0.25, 1.6]
+origin = [0, 0, 0]
+footprint = [[-1, -0.25], [1, -0.25], [1, 0.25], [-1, 0.25]]
+triangles = 24
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0.5
+colour = [0.8, 0.8, 0.8]
+taxon = "structure/wall"
+tags = ["role:wall"]
+params = "16a5610dc79c901a811c9d4468d423315ca10b108009b2e797e0de09bfbf35a7"
+files = { "lib/packs/starter/wall_bay.glb" = "4017542bdb33baceba15f7066841aebfe23c0fe4a3b1206630e99b7006f0fcf9" }
+
+[asset.starter_wall_corner]
+bounds = [-0.35, -0.4, 0, 0.35, 0.4, 2]
+origin = [0, 0, 0]
+footprint = [[-0.35, -0.4], [0.35, -0.4], [0.35, 0.4], [-0.35, 0.4]]
+triangles = 24
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0.5
+colour = [0.8, 0.8, 0.8]
+taxon = "structure/wall"
+tags = ["role:corner"]
+params = "ce3cf3a9be936aacefb6a16a3f08ba09e5a24b881204103913a133fb90e157ca"
+files = { "lib/packs/starter/wall_corner.glb" = "03cfba7826320b957d9ab213b491b03ed9b7af68130fcce69baaeb5460b6f1c7" }
+
+[asset.starter_wall_filler]
+bounds = [-0.25, -0.25, 0, 0.25, 0.25, 1.6]
+origin = [0, 0, 0]
+footprint = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]]
+triangles = 24
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0.5
+colour = [0.8, 0.8, 0.8]
+taxon = "structure/wall"
+tags = ["role:filler"]
+params = "59fe5d8616d4983e5ae71ba098941d1097e18a07fd1b45b1162a843eed8a7a34"
+files = { "lib/packs/starter/wall_filler.glb" = "cb3f839820ce10756cd8c4b1940d31525b7a6f2c565d6f77cc6d6ac6c4ed06e5" }
+
+[asset.starter_wall_pier]
+bounds = [-0.3, -0.35, 0, 0.3, 0.35, 1.9]
+origin = [0, 0, 0]
+footprint = [[-0.3, -0.35], [0.3, -0.35], [0.3, 0.35], [-0.3, 0.35]]
+triangles = 24
+front = "+z"
+up = "+y"
+pivot = "base_centre"
+solidity = "solid"
+collision = "box"
+sink = 0.5
+colour = [0.8, 0.8, 0.8]
+taxon = "structure/wall"
+tags = ["role:end"]
+params = "a4c61673be8153c18a281925330f52eb56a190ac54dfa40aed77ec406b1048f5"
+files = { "lib/packs/starter/wall_pier.glb" = "90ca93e987441438af44835fc2a659404e6d0572080558e853bec1b396d5e433" }

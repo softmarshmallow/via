@@ -38,13 +38,14 @@ A **place** is written as one of:
 floor, a ramp), the meetings (`meetings`, 2.4), the water (`tag:water_level`; without it nothing
 is wet), every instance with its `z` and the pack's `footprint`, `solidity`, `sink` and `mounts`,
 and the features. Ways are not walked differently from the land they lie on: a way too steep for
-the profile is reported as a stop on that way (`data.on`). Not read: the terrain's cut (surfaces.md
-1.3; a cut quad is still walked as ground: the SDK serves no cut, TODO).
+the profile is reported as a stop on that way (`data.on`). The terrain's delivered cut mask
+(surfaces.md 2.8) says where those posts and their edges have terrain under them.
 
 **The walk graph** (surfaces.md 4.4, the list a walk may rely on). A node is a surface at a post
 (protocol.md 2: `grid`): every post of the terrain, and every post inside a kind surface's bound
 for that surface, at the z `surfaces_at` gives, so a deck over a river is a second node over the
-bed's (item 5). A node is shut, in this order, when it lies inside (or on) the footprint of a solid
+bed's (item 5). A terrain post must touch an uncut quad to support a walker (`why = "cut"`).
+A node is also shut, in this order, when it lies inside (or on) the footprint of a solid
 instance that stands on that node's surface (`why = "instance"`, `by` its name; the instance's
 surface is the one at its origin whose z is its z plus its `sink`, scaled; a `passable` footprint,
 a gate or an arcade, is ground, item 4), when the water over it is deeper than `wade` (`"water"`,
@@ -54,7 +55,8 @@ of its own surface, or a post off a kind surface's bound (its edge, a wall: item
 than `width / 2` (`"narrow"`, `by` what is near, `value` the metres). Two open neighbours on one
 surface (eight neighbours; a diagonal only when both posts beside it are open on that surface) are
 joined when the rise between them is at most `step`, or rise over run at most `grade` (`"steep"`,
-`value` the grade). The graph is undirected, and a diagonal climbs at rise over its own run, so a
+`value` the grade). A terrain diagonal lies in one quad and needs that quad, and a terrain edge
+needs one of the quads bordering it. A missing connection through cut terrain is `"cut"`. The graph is undirected, and a diagonal climbs at rise over its own run, so a
 walk may zigzag up a face too steep straight on, as a switchback does. A `width` shuts nodes only
 when `width / 2` is a post spacing or more: below that, the posts cannot say how wide a gap is.
 
@@ -62,7 +64,8 @@ Two surfaces are joined only at a meeting that holds (item 3): gap 0 and, where 
 connector, the same one (surfaces.md 3.4; facing is not read: a joint turned wrong is still a
 joint). Each side's surface is the one at the meeting's point whose z is that side's (to the
 millimetre); its node is where the body stands at the point on that surface (as a place, below);
-the two are joined when the profile takes the rise between them (`step`, or `grade` over the run
+the two are joined when any terrain side has delivered terrain at the meeting point, and the
+profile takes the rise between their posts (`step`, or `grade` over the run
 between their posts), so a meeting whose posts differ by a kerb the body cannot take stays cut. A
 `link` joins its two places whatever lies between (a ladder, a ferry; no condition yet). A place
 stands at the nearest post within `reach` with an open node on its surface (ties: post order): an
@@ -115,11 +118,11 @@ EXPLAIN = {
     "path end, no instance mount by that name, or a mount group that selects no instance.",
     "stranded": "No post the profile may stand on lies within its `reach` of the place. `data.why` "
     "says why the nearest post is shut: inside an instance, under water deeper than `wade`, or "
-    "nearer than `width / 2` to either.",
+    "nearer than `width / 2` to an obstacle, or over a terrain cut.",
     "unreached": "The body cannot walk from the `from` place to this one over the build's ground. The "
     "position is where its walk comes nearest; `data.why` is why the next post toward the place is "
     "not walked: `steep` (rise over run, above `grade` and a rise above `step`), `water`, "
-    "`instance`, `narrow`, or `edge` of the world. `data.on` names a way the stop lies on.",
+    "`instance`, `narrow`, `cut`, or `edge` of the world. `data.on` names a way the stop lies on.",
     "not_sealed": "A place the world states must stay cut off from `from` is reachable.",
     "waived": "A reach record the world waived, with the reason it gave.",
     "waiver_unused": "A `waive` entry that matched no record: the place is reached now, or the name "
@@ -150,19 +153,40 @@ HINTS = {
 WAYS = ("road", "lane", "trail", "street", "main_street")
 
 
+def _field(step, selector):
+    from viasdk import RpcError
+
+    try:
+        (field,) = step.fields([selector])
+    except RpcError as err:
+        if (
+            err.code != -32602
+            or not isinstance(err.data, dict)
+            or err.data.get("selector") != selector
+            or err.data.get("matches") != 0
+        ):
+            raise
+        raise LookupError(err.message) from err
+    return field
+
+
 def lint(step):
     say = Sayer(step)
     p = step.params or {}
     try:
-        height = _rows(step.fields(["role:surface"])[0])
+        height_field = _field(step, "role:surface")
     except LookupError as e:
         say("unmeasured", "step." + str(getattr(step, "id", "reach")), f"Nothing is walked: `role:surface` could not be read ({e}).")
         return
     try:
-        water = _rows(step.fields(["tag:water_level"])[0])
+        water_field = _field(step, "tag:water_level")
     except LookupError:
-        water = None
+        water_field = None
+    height = _rows(height_field)
+    water = _rows(water_field) if water_field is not None else None
     grid = Grid(step.grid)
+    mask = step.terrain_cut()
+    cut = _rows(mask) if mask is not None else None
     feats = _features(step)
     insts = _instances(step)
     facts = _pack(step)
@@ -172,16 +196,17 @@ def lint(step):
         say("terrain_only", "step." + str(getattr(step, "id", "reach")),
             f"Only the terrain is walked: {e}.")
         kinds, meets = [], []
-    for rec in judge(grid, height, water, feats, insts, facts, p, step, kinds, meets):
+    for rec in judge(grid, height, water, feats, insts, facts, p, step, kinds, meets, cut=cut):
         say(*rec)
 
 
-def judge(grid, height, water, feats, insts, facts, params, step=None, kinds=(), meets=()):
+def judge(grid, height, water, feats, insts, facts, params, step=None, kinds=(), meets=(), cut=None):
     """Every record as (code, subject, message, position or None, data), in a fixed order.
 
     `kinds` is every kind surface walked, [(place name, {post: z})] in name order; `meets` every
     meeting, dicts with `x`, `y` (mm), `gap` (mm), `z_a`, `z_b`, `connector_a`, `connector_b` and
-    `at`, the surfaces at its point as [(name, z)] ("" for the terrain)."""
+    `at`, the surfaces at its point as [(name, z)] ("" for the terrain). `cut` is the mask of
+    removed quads, indexed by the quad's south-west post as cut[j][i]."""
     out = []
     me = "step." + (getattr(step, "id", None) or "reach")
     profiles = params.get("profiles") or {}
@@ -213,7 +238,7 @@ def judge(grid, height, water, feats, insts, facts, params, step=None, kinds=(),
     ways = [f for f in feats if f["kind"] in WAYS and f["geometry"] == 1]
     walks = {}
     for name in sorted(good):
-        walks[name] = Walk(grid, height, water, obstacles, good[name], kinds)
+        walks[name] = Walk(grid, height, water, obstacles, good[name], kinds, cut)
     # Meetings that hold join the surfaces at their point (surfaces.md 4.4 item 3), in the order
     # the engine gives them (by `a`, then `b`).
     for m in meets:
@@ -392,6 +417,8 @@ def _why_text(why):
         return f"the next post is too steep (rise over run {value})"
     if kind == "water":
         return f"the water is {value} m deep"
+    if kind == "cut":
+        return "the terrain is cut away"
     if kind == "instance":
         return f"blocked by {by}"
     if kind == "narrow":
@@ -420,9 +447,10 @@ class Walk:
     (-1 when shut). Two nodes of one surface are joined as two posts are; nodes of two surfaces only
     by a meeting that holds or a `link` (4.4 item 3)."""
 
-    def __init__(self, grid, height, water, obstacles, prof, kinds=()):
+    def __init__(self, grid, height, water, obstacles, prof, kinds=(), cut=None):
         self.g = grid
         self.prof = prof
+        self.cut = cut if cut is not None and any(any(row) for row in cut) else None
         nx, ny, r = grid.nx, grid.ny, grid.r
         n = nx * ny
         terrain = [v for row in height for v in row]
@@ -446,6 +474,11 @@ class Walk:
             self.stack[k].sort(key=lambda q: (self.h[q], self.names[self.surf[q]]))
         total = len(self.h)
         cause = [None] * total
+        if self.cut is not None:
+            for j in range(ny):
+                for i in range(nx):
+                    if not any(self.kept_quad(p, q) for p in (i - 1, i) for q in (j - 1, j)):
+                        cause[j * nx + i] = ("cut", None, None)
         # Instances, in name order: the first name holding a node says it. An instance shuts the
         # nodes of the surface it stands on, and no other (4.4 item 4: a footprint on the terrain
         # under a deck does not shut the deck).
@@ -494,7 +527,7 @@ class Walk:
                         c, by = None, self.names[s]
                     elif hard[o] is not None:
                         c = hard[o]
-                        by = c[2] if c[0] == "instance" else "water"
+                        by = c[2] if c[0] == "instance" else c[0]
                     else:
                         continue
                     dist = round(math.sqrt(di * di + dj * dj) * r / 1000.0, 3)
@@ -516,9 +549,27 @@ class Walk:
     def shut(self, q):
         return q is None or self.cause[q] is not None
 
+    def kept_quad(self, i, j):
+        return 0 <= i < self.g.nx - 1 and 0 <= j < self.g.ny - 1 and not self.cut[j][i]
+
+    def crosses_cut(self, k, q, diag):
+        if self.cut is None or self.surf[k]:
+            return False
+        a, b = self.g.ij(self.post[k]), self.g.ij(self.post[q])
+        i, j = min(a[0], b[0]), min(a[1], b[1])
+        if self.kept_quad(i, j):
+            return False
+        if diag:
+            return True
+        if a[0] == b[0]:
+            return not self.kept_quad(i - 1, j)
+        return not self.kept_quad(i, j - 1)
+
     def joins(self, k, q, diag):
         """Whether open nodes k and q (neighbours on one surface) are joined; (False, grade) when
-        too steep."""
+        too steep or (False, None) across a cut."""
+        if self.crosses_cut(k, q, diag):
+            return False, None
         rise = abs(self.h[q] - self.h[k])
         if rise <= self.prof["step"]:
             return True, None
@@ -740,6 +791,8 @@ class Walk:
         _, q, diag, s, t = best
         if self.cause[q] is not None:
             return k, self.cause[q]
+        if self.crosses_cut(k, q, diag):
+            return k, ("cut", None, None)
         if diag and (self.shut(s) or self.shut(t)):
             for side in (s, t):
                 if side is not None and self.cause[side] is not None:
@@ -1026,8 +1079,10 @@ def _surfaces(step, grid, insts, facts):
             at = [[] for _ in on]
             for k, name, z in zip(_list(got["point"]), _list(got["surface"]), _list(got["z"])):
                 at[int(k)].append((name if "." in name else "", float(z)))
-            for q, here in zip(meets, at):
-                q["at"] = here
+            if meets:
+                delivered = step.terrain_at([q["x"] for q in meets], [q["y"] for q in meets])
+                for m, here, terrain in zip(meets, at, _list(delivered["inside"])):
+                    m["at"] = here if terrain else [(name, z) for name, z in here if name]
             for r, here in zip(insts, at[len(meets):]):
                 if r.get("z") is None:
                     continue

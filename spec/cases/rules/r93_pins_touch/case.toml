@@ -1,0 +1,11 @@
+format    = "via-case-1"
+summary   = "r91's two turned houses written as pins: they touch by the same test, so no identity.pins_overlap, exit 0 (R80)."
+milestone = 7
+actions   = ["build"]
+
+# identity.pins_overlap is an error: exit 0 is its absence.
+[action.build]
+via         = ["build", "world.toml", "--lib", "{work}/libs", "--out", "build/w"]
+exit        = 0
+diagnostics = "any"
+out         = "build/w"

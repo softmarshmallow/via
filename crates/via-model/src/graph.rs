@@ -578,7 +578,7 @@ pub(crate) fn leaves_of(p: &Prepared, options: &Options) -> Vec<(String, NodeId,
                     NodeId::of("source", &name),
                     Digest::of(&bytes),
                 ));
-                // `assets.md` 2.2 and 4: the files the pack binds, and its facts file.
+                // `assets.md` 2.2, 2.6 and 4: the files the pack binds, and its facts file.
                 for (leaf, d) in p.pack.leaves() {
                     // The facts file and every included pack's text are texts (2.8).
                     let family = if p.pack.is_text_leaf(&leaf) {
@@ -652,7 +652,7 @@ impl<'w> ModelPlan<'w> {
             // of a model asset (9), so it is.
             let leaves: Vec<_> = p
                 .pack
-                .leaves()
+                .asset_leaves()
                 .into_iter()
                 .filter(|(path, _)| p.pack.stand_ins || *path != p.pack.facts_display)
                 .collect();
@@ -1129,6 +1129,12 @@ impl<'w> ModelPlan<'w> {
                 // A target's `z` is the surface its instance stands on, or the one its path's end
                 // meets (`surfaces.md` 4.1): their statements say which.
                 for (place, _) in self.p.placed.names.values() {
+                    ids.extend(self.ref_stmts(place));
+                    if let Some((head, _)) = place.split_once('.') {
+                        if d.instances.contains_key(head) {
+                            ids.push(format!("instance.{head}"));
+                        }
+                    }
                     if d.instances.contains_key(place) {
                         ids.push(format!("instance.{place}"));
                     } else if crate::surfaces::path_end_meets(d, place).is_some() {
@@ -1718,7 +1724,7 @@ impl<'w> ModelPlan<'w> {
         }
         // An import's own diagnostics are the merge's (`composition.md` 4): its build enters the
         // merge's key, never where it is placed.
-        let merge = Def {
+        let mut merge = Def {
             params: vec![("changes".into(), self.world.changes().join("\n"))],
             edges: merge_edges,
             direct: self
@@ -1735,6 +1741,23 @@ impl<'w> ModelPlan<'w> {
                 .collect(),
             ..Def::default()
         };
+        // A material image fault belongs to the merge once its material appears in the build.
+        // The fault can change with the filesystem, independently of pack text. When any can
+        // arise, outside inputs can also change which material fields or meshes the build uses.
+        if !self.p.pack.material_diags.is_empty() {
+            merge
+                .direct
+                .extend(self.p.pack.material_diags.iter().map(|(name, fault)| {
+                    let record = fault.emit(&via_diag::NoWorld).to_canonical_json();
+                    (format!("material {name}"), Digest::of(record.as_bytes()))
+                }));
+            merge.edges.extend(
+                leaves
+                    .iter()
+                    .filter(|(_, id, _)| id.family() == "input")
+                    .map(|(path, id, _)| (format!("input {path}"), id.clone())),
+            );
+        }
         let mut defs: Vec<(NodeId, Def)> = vec![(NodeId::parse("merge").expect("an id"), merge)];
         // Features: attributes and shapes.
         let mut head_fields: BTreeSet<String> = BTreeSet::new();

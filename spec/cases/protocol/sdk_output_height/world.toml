@@ -1,0 +1,24 @@
+name = "placement_height"
+extent = [0, 0, 6, 6]
+resolution = 0.5
+include = ["building"]
+pack = "pack.toml"
+
+[field.height]
+role = "surface"
+base = 0
+
+[feature.lower]
+kind = "footing"
+region = [[1, 1], [5, 1], [5, 5], [1, 5]]
+level = 1.5
+
+[feature.upper]
+kind = "footing"
+region = [[1, 1], [5, 1], [5, 5], [1, 5]]
+level = 3.5
+
+[step.place_high]
+when = "generate"
+worker = true
+command = ["python", "-m", "viasdk", "steps/high.py"]

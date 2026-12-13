@@ -38,7 +38,7 @@ pub use ids::{is_id, repair as repair_id};
 pub use join::{document_file, Returned};
 pub use json::{attribute_json, FORMAT};
 pub use load::{load, ChangeRequest, LoadOptions, Loaded};
-pub use path::open_file;
+pub use path::{open_file, path_parts};
 pub use source::{Role, Source, Sources, Span, SrcId};
 pub use tree::{Entry, Form, Item, Link, Num, Str, Table, Value};
 pub use world::{FormulaAt, World};

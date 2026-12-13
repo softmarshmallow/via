@@ -1,0 +1,10 @@
+# Optional role binding using a model already shipped with Via.
+root = "../../lib/packs/starter"
+
+[taxon."rock/boulder"]
+
+[asset.starter_weathered_boulder]
+file = "rock_a.glb"
+taxon = "rock/boulder"
+pivot = "origin"
+scale = 0.70

@@ -13,7 +13,7 @@ file names and `.previous` are `build.md`; poisoning and `diag.skipped` are `dia
 ## 1. Statements and nodes
 
 A **statement** is one table of the merged document (`documents.md`): a field, a `then` row, a kind
-and each of its effects, a feature, an instance, a set, run or scatter, a pin, clear or lock, a step,
+and each of its effects, a feature, an instance, a set, run or scatter, a pin, a clear, a step,
 a `let` name, an import, a `given`, and each asset and material of the pack.
 
 A statement's **digest** is the digest (3.1) of its canonical JSON (`documents.md`) together with its
@@ -41,14 +41,14 @@ three suffixes are read as parts of the id.
 | Family | Node id | Made from | Value | Kept in the store |
 |---|---|---|---|---|
 | `source` | `source:<path>` | each text file read: world, layer, change file, kinds file, pack | the file's digest | digest only |
-| `input` | `input:<path>` | each declared outside file or folder: a field's `file`, a step's `inputs`, an asset file the pack names | its digest (5.1 for a folder) | digest only |
+| `input` | `input:<path>` | each declared outside file or folder: a field's `file`, a step's `inputs`, a file bound by a pack's model or material | its digest (5.1 for a folder) | digest only |
 | `merge` | `merge` | the sources and the requested changes | the merged document, each statement's digest, each key's span | yes |
 | `attr` | `attr:<id>` | a feature, instance or rule | its attributes: kind defaults and attribute formulas resolved | digest only |
 | `select` | `select:<selector>/v:<view>` | each selector read (`kind:district`, `role:surface`), with the statements that decide what it matches: every field's for a role or tag, every feature's for a kind | the matching ids, in id order | digest only |
 | `shape` | `shape:<id>/v:<view>` | a feature, `where` regions included | its geometry on the integer lattice (`geometry.md`) | digest only |
 | `instance` | `instance:<id>/v:<view>` | a hand instance | its plan: origin in plan, facing, asset | digest only |
 | `rule` | `rule:<id>/v:<view>` | a set, run or scatter | its output before hand edits: instances in plan, with produced names | digest only |
-| `edit` | `edit:<id>/v:<view>` | a pin, clear or lock | the place it resolved to; for a pin, its instance in plan | digest only |
+| `edit` | `edit:<id>/v:<view>` | a pin or clear | its resolved place and, for a pin, its instance in plan | digest only |
 | `held` | `held:<producer>/v:<view>` | each rule or step that places instances | its output with the hand edits of `identity.md` 4.1 applied, as the view sees them | digest only |
 | `footprint` | `footprint:<instance name>/v:<view>` | each instance with `ground` | its footprint feature's geometry (`rules.md` 2.1) | digest only |
 | `height` | `height:<owner>/v:<view>` | each hand instance, pin and `held` node | the height of each of its instances from the surface beneath (R25), and the relief and `keep_out` checks (`rules.md` 8) | digest only |
@@ -428,6 +428,7 @@ node has two parts.
 - **Static key.** The digest of: the four versions (3.3); the step's statement digest (`command`,
   `params`, `worker`, `when`, its id and rank); its trust digest (`protocol.md` 7: `command` and
   every file of its code folder, so `lib:` programs and a script's sibling modules are covered);
+  the SDK runtime digest (`protocol.md` 8.1);
   for a `command` of one word naming a configured program (`via config program`, such as the terrain
   library's `["via-terrain"]`), the digest of that program's file, since the program is then the
   step's whole code and a revised one must run the step again; the
@@ -528,7 +529,8 @@ others are `reused`. Status never depends on which thread got there first.
 **The build key** is the digest of: the four versions; the requested changes; each `source` and
 `input` path with its digest; each lookup the build made (`documents.md` 4: the name, the path
 found, and each candidate before it that was absent); each step's trust digest, and whether this
-machine trusts it (a lint trusted since runs); `locations.pack_root` as computed for this
+machine trusts it (a lint trusted since runs); the SDK runtime digest for a world with steps;
+`locations.pack_root` as computed for this
 directory (`build.md` 4), which is relative, so it enters by place; and `--lib`,
 `--stand-ins` and `--fail-on`. Roots and lookups enter by place and source path only: each root as
 `beside`, `--lib <n>`, `VIA_LIB <n>` or `shipped`, each path as its `lib:<id>/` or world-relative
@@ -539,7 +541,8 @@ equal digests for every recorded read mean the same reads.
 **An import enters by its text**, as `import <file as written>` with its import key: the digest of
 its `seed` and `changes`, each of its sources by name and text digest (its change files among
 them), its own leaves (pack, the files the pack binds, field files), its lookups, each of its
-generate steps' id, trust digest, whether this machine trusts it, its declared inputs and, when
+generate steps' id, trust digest, whether this machine trusts it, its SDK runtime digest, its
+declared inputs and, when
 untrusted, its committed result, and each of its own imports' keys in turn. These are what its
 build is a function of, as the parent's own are, so the key builds no import: an unchanged world
 reads each import's files and runs nothing. Ours (M6 close): the key held each import's built

@@ -1,37 +1,24 @@
-"""The demo's pictures: from a sweep (sweep.py's OUT) the hero still and the sweep as video; from a
-timelapse (timelapse.py's OUT) the gallery of knobs and the timelapse as video.
+"""Compose the stills and silent films from a completed sweep or timelapse."""
 
-    python3 examples/demo/compose.py OUT
-
-- **The hero** (`OUT/hero.png`): the base and one step side by side, the one line that differs
-  between them, and the numbers the measures read from the two builds. Every number is a measure
-  of examples/demo/measure.py, as `OUT/measures/` holds it.
-- **The sweep** (`OUT/sweep.mp4`, `OUT/sweep.gif`): each step's frame in the order of the line's
-  number, out and back, lettered with the line and its build's numbers.
-
-Needs PIL (Pillow) and ffmpeg. Ours; the layout is chosen by looking.
-"""
-
+import argparse
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-SANS = "/System/Library/Fonts/Helvetica.ttc"
-MONO = "/System/Library/Fonts/Menlo.ttc"
+if __package__:
+    from . import capture
+else:
+    import capture
+
+font = capture.font
+SANS, MONO = "sans", "mono"
 INK = (24, 27, 33)
 PAPER = (246, 244, 239)
 DIM = (110, 112, 118)
 RED, GREEN = (178, 52, 46), (34, 128, 62)
-
-
-def font(path, size, index=0):
-    try:
-        return ImageFont.truetype(path, size, index=index)
-    except OSError:
-        return ImageFont.load_default()
 
 
 def thousands(n):
@@ -42,12 +29,12 @@ def numbers(m, b):
     """The hero's lines, from one step's measures `m` against the base's `b`."""
     return [
         (f"{b['buildings']} houses to {m['buildings']}",
-         f"every one re-laid from the kit, every door on its street ({m['doors_on_street']} of {m['doors']})"),
+         f"{m['doors_on_street']} of {m['doors']} doors face the street"),
         (f"{thousands(m['trees_added'])} trees grew, {thousands(m['trees_removed'])} gave way",
-         f"{thousands(m['trees_kept'])} stayed where they stood; none on a house's ground"),
+         f"{thousands(m['trees_kept'])} stayed in place, {m['trees_on_plots']} on house plots"),
         (f"{m['overlap_m2']:g} m² overlap", f"{m['errors']} errors, {m['warnings']} warnings"),
-        (f"{m['nodes_ran']:,} of {m['nodes']:,} build nodes ran again", f"in {m['build_ms'] / 1000:.0f} s on a laptop"),
-        (f"{b['hand_placed']} placed by hand", "no house, tree or wall piece is written in the world"),
+        (f"{m['nodes_ran']:,} of {m['nodes']:,} build nodes ran again", f"in {m['build_ms'] / 1000:.0f} s on this machine"),
+        (f"{b['hand_placed']} placed by hand", "explicit placements in the source world"),
     ]
 
 
@@ -63,7 +50,7 @@ def hero(out, sweep):
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     d.text((pad, 52), "One line changes. The whole town follows.", font=font(SANS, 76, 1), fill=INK)
-    d.text((pad, 146), "via builds a world from text: decide what matters, and the rest settles around it.",
+    d.text((pad, 146), "Via rebuilds the houses and tree cover around the new street.",
            font=font(SANS, 34), fill=DIM)
     img.paste(before, (pad, top))
     img.paste(after, (pad + w + gap, top))
@@ -87,10 +74,11 @@ def hero(out, sweep):
         d.text((x1, yy), a, font=big, fill=INK)
         d.text((x1 + d.textlength(a, font=big) + 18, yy + 9), b, font=small, fill=DIM)
     godot = ".".join(sweep["godot"].split(".")[:3])
-    foot = [f"Rebuilt and drawn from the text: the high street moved {abs(step['y'] - base['y'])} m north; its rows of houses follow it "
-            "and re-fill, the woods give way and grow back, the ground is levelled under every house.",
-            f"Kenney's Modular Buildings (CC0) at a person's size and via's starter trees, drawn in Godot {godot} from the build. "
-            "Every number is a measure with its protocol: examples/demo/expect.toml."]
+    direction = "north" if step["y"] > base["y"] else "south"
+    foot = [f"The high street moved {abs(step['y'] - base['y'])} m {direction}. "
+            "Its houses follow the street, the trees respond to the change and the ground levels under each house.",
+            f"Kenney's Modular Buildings (CC0) and Via's starter trees, drawn in Godot {godot}. "
+            "See examples/demo/expect.toml for the measurement procedure."]
     for i, line in enumerate(foot):
         d.text((pad, H - 92 + i * 34), line, font=font(SANS, 24), fill=DIM)
     img.save(out / "hero.png")
@@ -100,7 +88,6 @@ def hero(out, sweep):
 def frames(out, sweep):
     """Each step lettered, out and back, numbered for ffmpeg."""
     folder = out / "lettered"
-    folder.mkdir(exist_ok=True)
     steps = sorted(sweep["steps"], key=lambda s: s["y"])
     order = steps + steps[-2:0:-1]
     mono, sans, small = font(MONO, 40), font(SANS, 38, 1), font(SANS, 28)
@@ -113,12 +100,12 @@ def frames(out, sweep):
         m = s["measures"]
         d.text((70, 174), f"{m['buildings']} houses · {thousands(m['trees'])} trees · {m['warnings']} warnings · "
                f"built in {m['build_ms'] / 1000:.0f} s", font=small, fill=(230, 230, 230))
-        d.text((img.width - 560, img.height - 80), "via: one line, the town follows", font=sans, fill=(255, 255, 255, 220))
+        d.text((img.width - 560, img.height - 80), "Via · The town follows the street", font=sans, fill=(255, 255, 255, 220))
         img.save(folder / f"{k:03d}.png")
-    return folder, len(order)
+    return folder
 
 
-def video(out, folder, n):
+def video(out, folder):
     mp4, gif = out / "sweep.mp4", out / "sweep.gif"
     rate = "1.25"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", rate, "-i", str(folder / "%03d.png"),
@@ -136,11 +123,12 @@ def knob_text(e):
 
 
 def gallery(out, tl):
-    """The base and each knob alone, 5 across, each lettered with its one line and its numbers."""
+    """The base and each knob alone, in two or three rows, each lettered with its one line (made
+    smaller where it is longer than its tile) and its numbers."""
     tiles = [("the world as written", None, json.loads((out / "measures" / "base.json").read_text()),
               out / "frames" / "g_base.png")]
     tiles += [(g["says"], knob_text(g), g["measures"], out / "frames" / f"g_{g['knob']}.png") for g in tl["gallery"]]
-    cols, tw, th, pad, gap = 5, 720, 405, 64, 20
+    cols, tw, th, pad, gap = max(5, (len(tiles) + 1) // 2), 720, 405, 64, 20
     rows = (len(tiles) + cols - 1) // cols
     W = pad * 2 + cols * tw + (cols - 1) * gap
     top, cap = 230, 120
@@ -148,8 +136,7 @@ def gallery(out, tl):
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     d.text((pad, 52), "One world, one line at a time.", font=font(SANS, 76, 1), fill=INK)
-    d.text((pad, 148), f"The same base with each of its knobs turned alone: {len(tiles) - 1} one-line edits, each a "
-           "real build, no house or tree placed by hand.", font=font(SANS, 34), fill=DIM)
+    d.text((pad, 148), f"One base world and {len(tiles) - 1} independent edits, each rebuilt and measured.", font=font(SANS, 34), fill=DIM)
     mono, big, small = font(MONO, 24), font(SANS, 30, 1), font(SANS, 22)
     for i, (says, text, m, file) in enumerate(tiles):
         x = pad + (i % cols) * (tw + gap)
@@ -158,12 +145,15 @@ def gallery(out, tl):
         img.paste(im, (x, y))
         d.text((x, y + th + 12), says, font=big, fill=INK)
         if text:
-            d.text((x, y + th + 54), text, font=mono, fill=GREEN)
+            size = 24
+            while size > 12 and d.textlength(text, font=font(MONO, size)) > tw:
+                size -= 1
+            d.text((x, y + th + 54 + (24 - size) // 2), text, font=font(MONO, size), fill=GREEN)
         nums = (f"{m['buildings']} houses \u00b7 {thousands(m['trees'])} trees \u00b7 {m['warnings']} warnings")
         d.text((x, y + th + 88), nums, font=small, fill=DIM)
     godot = ".".join(tl["godot"].split(".")[:3])
-    d.text((pad, H - 70), "Kenney's Modular Buildings (CC0) at a person's size and via's starter trees, drawn in Godot "
-           f"{godot} from each build. Every number is a measure: examples/demo.", font=font(SANS, 24), fill=DIM)
+    d.text((pad, H - 70), "Kenney's Modular Buildings (CC0) and Via's starter trees, drawn in Godot "
+           f"{godot}. See examples/demo for the measurement procedure.", font=font(SANS, 24), fill=DIM)
     img.save(out / "gallery.png")
     return out / "gallery.png"
 
@@ -172,12 +162,10 @@ def timelapse(out, tl):
     """The states' orbit frames in order, each state's last `fade` frames blended into the next's
     first, lettered with the knobs turned so far."""
     folder = out / "lettered"
-    folder.mkdir(exist_ok=True)
     mono, sans, small = font(MONO, 34), font(SANS, 34, 1), font(SANS, 26)
     states, fade, per = tl["states"], tl["fade"], tl["per"]
     k = 0
     for si, st in enumerate(states):
-        nxt = states[si + 1] if si + 1 < len(states) else None
         for f in range(per):
             img = Image.open(out / "frames" / f"{st['name']}_{f:03d}.png").convert("RGB")
             if f < fade and si > 0:
@@ -196,7 +184,7 @@ def timelapse(out, tl):
                     f"{m['warnings']} warnings \u00b7 built in {m['build_ms'] / 1000:.0f} s")
             wide = max([d.textlength(knob_text(s2), font=mono) for s2 in turned] + [d.textlength(foot, font=small), 520])
             d.rounded_rectangle((36, 36, 36 + 48 + wide, 36 + h + 56), 16, fill=(0, 0, 0, 140))
-            d.text((60, 52), "via: the knobs turned so far", font=small, fill=(220, 220, 220))
+            d.text((60, 52), "Via · Changes so far", font=small, fill=(220, 220, 220))
             if not turned:
                 d.text((60, 92), "the world as written", font=mono, fill=(255, 255, 255))
             for j, s2 in enumerate(turned):
@@ -216,14 +204,17 @@ def timelapse(out, tl):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "12", "-i", str(folder / "%03d.png"),
                     "-vf", "fps=8,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
                     "-loop", "0", str(gif)], check=True)
+    capture.seal_timelapse(out, k)
     return mp4, gif
 
 
 def main(argv):
-    if len(argv) != 2:
-        print(__doc__.split("\n\n")[1], file=sys.stderr)
-        return 2
-    out = Path(argv[1]).resolve()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    out = parser.parse_args(argv[1:]).out.resolve()
+    if not any((out / file).is_file() for file in ("timelapse.json", "sweep.json")):
+        parser.error(f"No completed demo capture found under {out}")
+    capture.fresh_output(out / "lettered")
     if (out / "timelapse.json").exists():
         tl = json.loads((out / "timelapse.json").read_text())
         print("compose:", gallery(out, tl))
@@ -231,8 +222,7 @@ def main(argv):
         return 0
     sweep = json.loads((out / "sweep.json").read_text())
     print("compose:", hero(out, sweep))
-    folder, n = frames(out, sweep)
-    print("compose:", *video(out, folder, n))
+    print("compose:", *video(out, frames(out, sweep)))
     return 0
 
 

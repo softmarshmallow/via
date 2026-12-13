@@ -1,0 +1,113 @@
+name = "linear_spans"
+extent = [0, 0, 16, 16]
+resolution = 0.5
+chunk = 4
+include = ["town"]
+pack = "pack.toml"
+
+[field.height]
+role = "surface"
+base = 10
+
+[instance.a]
+asset = "post"
+at = [3, 5]
+
+[instance.b]
+asset = "post"
+at = [5.5, 5]
+
+[instance.c]
+asset = "post"
+at = [8, 6]
+
+[instance.d]
+asset = "post"
+at = [10.5, 6]
+
+[feature.rail_ab]
+kind = "linear_span"
+at = [4.25, 5]
+start = "a.seat"
+end = "b.seat"
+stock = "slat"
+
+[feature.rail_bc]
+kind = "linear_span"
+at = [6.75, 5.5]
+start = "b.seat"
+end = "c.seat"
+stock = "slat"
+
+[feature.upper_ab]
+kind = "linear_span"
+at = [4.25, 5]
+start = "a.upper"
+end = "b.upper"
+stock = "slat"
+
+[feature.upper_bc]
+kind = "linear_span"
+at = [6.75, 5.5]
+start = "b.upper"
+end = "c.upper"
+stock = "slat"
+
+[feature.wire_bc]
+kind = "linear_span"
+at = [6.75, 5.5]
+start = "b.tip"
+end = "c.tip"
+sag = 0.25
+
+[feature.opening]
+kind = "linear_span"
+at = [8.75, 6]
+start = "c.seat"
+end = "d.seat"
+stock = "slat"
+gap = true
+
+[feature.upper_opening]
+kind = "linear_span"
+at = [8.75, 6]
+start = "c.upper"
+end = "d.upper"
+stock = "slat"
+gap = true
+
+[feature.wire_cd]
+kind = "linear_span"
+at = [9.25, 6]
+start = "c.tip"
+end = "d.tip"
+sag = 0.20
+
+[step.spans]
+when = "export"
+output = "linear_spans"
+worker = true
+command = ["python", "-m", "viasdk", "lib:town/linear_spans.py"]
+
+[step.spans.params.stocks.slat]
+asset = "rail"
+start = "near"
+end = "far"
+fit = "axial"
+min_length = 1
+max_length = 4
+
+[change.close_opening.feature.opening]
+gap = false
+
+[change.close_opening.feature.upper_opening]
+gap = false
+
+[change.fixed.step.spans.params.stocks.slat]
+fit = "fixed"
+
+[change.raise_b.instance.b]
+asset = "high_post"
+
+[change.resag.feature.wire_bc]
+sag = 0.4

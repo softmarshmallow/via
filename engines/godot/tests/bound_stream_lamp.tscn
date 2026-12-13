@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://tests/bound_lamp.tscn" id="lamp"]
+
+[sub_resource type="GDScript" id="probe"]
+script/source = "extends OmniLight3D
+
+func _init() -> void:
+	set_meta(&\"constructed_on_main\", OS.get_thread_caller_id() == OS.get_main_thread_id())
+"
+
+[node name="Light" instance=ExtResource("lamp")]
+script = SubResource("probe")

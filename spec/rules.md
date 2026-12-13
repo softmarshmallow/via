@@ -188,7 +188,7 @@ with no cycle: plan, then pad, then surface, then height. These are `graph.md`'s
 | `clump.around` | the named producer's held output | the scatter |
 | giving way, non-scattered producer | the plans of hand instances in its layer or below, whose solidity is not `none`, that do not stand on its own output; for a run a step returned, less the instances of that step's own document (below) | its output before hand edits |
 | giving way, scatter | the same, plus the held output of every non-scattered producer in its layer or below, solidity not `none`; the `surface` and `keep_out` fields; every field its `density` reads | the scatter's output before hand edits |
-| any producer | the pins, clears and locks whose `by` names it (`identity.md` 4.1) | its held output |
+| any producer | the pins and clears whose `by` names it (`identity.md` 4.1) | its held output |
 
 A cycle is `graph.md`'s cycle error, naming every edge in it. Two that the rules above make:
 
@@ -239,8 +239,9 @@ step that returns two things in one place by mistake gets a warning where it got
 
 ## 4. Set (M3)
 
-`[set.<id>]` is a named group in a local frame, placed as a unit wherever an instance, a run or a
-pin names it. A set is never placed by itself.
+`[set.<id>]` names a group in a local frame. An instance or run places it as a unit.
+A pin names one asset. The parser reserves `pin.set` and rejects it with `doc.not_yet`
+(`identity.md` 4.2).
 
 | Key | Takes | Meaning |
 |---|---|---|
@@ -423,8 +424,8 @@ For each lattice cell:
 4. **Choose.** Asset (7.4), facing, scale and tint, each from its own draw.
 5. **Clump members**, if `clump` has `members` (7.3, M2).
 6. **Give way** (7.5).
-7. **Hand edits**, in `identity.md` 4.1's order: locks, then clears, then pins. What they remove is
-   reported through `identity.md`, not counted in `place.gave_way`.
+7. **Hand edits.** Apply clears first, then pins (`identity.md` 4.1). Identity diagnostics
+   report removals separately from `place.gave_way`.
 
 **Draws.** Each purpose has its own stream, `stream(world seed, ["rule", <seed name>, <purpose>])`
 (`numbers.md` 7.2). A parent's draw is `draw(stream, [i, j])`;
@@ -554,8 +555,23 @@ here, so no case has two codes.
 
 ### 8.1 Overlap
 
-Two footprints overlap when their interiors meet; touching edges do not overlap, so kit pieces
-that abut pass. Only instances whose solidity is not `none` are tested.
+Two footprints overlap when their interiors meet by more than a touch: when a piece of their
+intersection has area and its least width is over 3 mm. The least width is the narrowest extent
+of the piece's convex hull, measured square to one of the hull's edges (doubles; each edge's
+length by `via-num`'s `hypot`), which for a convex piece is the least distance one body must
+move to leave the other only touching it. Touching edges do not overlap, so kit pieces that abut
+pass, and so do two that meet only by the lattice's rounding (R80): a footprint's origin and each
+corner are rounded to the millimetre, each moving a side across itself by at most 0.71 mm, so two
+pieces laid edge to edge off the axes meet in a strip up to 2.83 mm wide, however long. Ours.
+Reason: before R80 every turned kit was told of its own seams (`examples/court` `turned`: 40
+`place.crowded` of pieces that only abut), and `lib/building` laid no floor tile or flat roof off
+the axes. Cost: two things that truly meet by 3 mm or less pass, which no eye at a person's scale
+tells from touching; and a piece that is not convex reads as wide as its hull, so two thin seams
+meeting at a corner (an L) are an overlap. This one test is every overlap of two bodies:
+`place.overlap`, `place.crowded`, every giving way, and what a pin removes or overlaps
+(`identity.md` 4.2, via-geom `touch`). Only instances whose solidity is not `none` are tested. Not
+bodies, and not this test: the ground's test of a surface's bound against a footprint (3 below)
+and two imports' footprints (`composition.md`, `import.overlap`), where any shared area counts.
 
 **Levels (M5, decided; R70).** Two things are tested only when they stand on one level and their
 height spans above it meet. What a thing stands on is the terrain or one kind surface
@@ -668,8 +684,8 @@ stand. Case r17 holds it.
 
 ## 9. Hand edits
 
-Pins, clears and locks are intent at a place, never against a produced name (R3). `identity.md`
-defines them, their order (lock, then clear, then pin) and their two stages. This chapter fixes only
+Pins and clears express intent at a place (R3). Section 4 of `identity.md` defines the two
+stages and the order of edits (clear, then pin). This chapter fixes only
 that every producer, rules and steps alike, has its hand edits applied after it gives way and
 before anything reads its instances (`clump.around`, a step, the checks).
 
@@ -935,6 +951,9 @@ Each world has a lane running east and the run `row` along it, `ends = "half"`. 
 | r83 step_run_assets | A generate step returns the run of r79 with `assets` | build | `make#row#r0` to `make#row#r2` at 3, 9 and 15 m, each with the asset at its index (`protocol.md` 5). |
 | r89 run_asset_pack | The case's own pack; a run of `asset = "post"` and a run of `assets` holding `post` twice, a crate 1.5 m from one `post` member of each; then the pack's `post` made 3 m square | build; the pack edit; build `--against` | That member of each run gave way, `place.gave_way` 1 on each run, and the other six stand: the instance files read the facts of every asset a run names (`graph.md` 3, write). No `diag.internal`. |
 | r90 overlap_pack | The case's own pack; two hand instances one over the other, one of an asset with `solidity = "none"`; then the pack edited so it is solid | build; the pack edit; build `--against` | No `place.overlap`; then `place.overlap`, exit 1: the overlap check reads each asset's facts (`graph.md` 3, level). |
+| r91 touch_turned | Two hand instances 8 m wide turned 2.8 degrees, side by side, their origins 8 m apart rounded to the millimetre: their footprints meet by a sliver 1 mm wide | build | No `place.overlap`, exit 0: they touch (8.1, R80). Before R80, `place.overlap`. |
+| r92 overlap_turned | The same, 7.995 m apart: they meet by 5 mm | build | `place.overlap` naming both, exit 1: more than 3 mm is an overlap (R80). |
+| r93 pins_touch | r91's two houses written as pins | build | No `identity.pins_overlap`, exit 0: what a pin overlaps is read by the same test (8.1, R80). Before R80, `identity.pins_overlap`. |
 
 **M7: two instances one step returned (R69)**
 

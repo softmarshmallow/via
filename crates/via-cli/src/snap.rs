@@ -16,7 +16,7 @@ use via_graph::{Dec, Digest, Enc, Store};
 use via_model::{Build, FeatureOut, FieldOut, FootprintOut, InstanceOut, Meeting, Tier};
 use via_num::Grid;
 
-const FORMAT: &str = "via-baseline-3";
+const FORMAT: &str = "via-baseline-4";
 
 /// Where a statement key was written: source path and line.
 pub type Lines = BTreeMap<String, BTreeMap<String, (String, u32)>>;
@@ -253,6 +253,18 @@ pub fn encode(s: &Snapshot) -> Vec<u8> {
         e.str(who).str(name).u64(*x as u64).u64(*y as u64);
     }
     str_map(&mut e, &b.removed_by);
+    e.len(b.named_heights.len());
+    for (name, z) in &b.named_heights {
+        e.str(name);
+        match z {
+            Some(z) => {
+                e.byte(1).u64(z.to_bits());
+            }
+            None => {
+                e.byte(0);
+            }
+        }
+    }
     e.finish()
 }
 
@@ -293,7 +305,8 @@ fn d_map(d: &mut Dec) -> Option<BTreeMap<String, String>> {
 /// Reads the object back; `None` when it is not one.
 pub fn decode(bytes: &[u8]) -> Option<Snapshot> {
     let mut d = Dec::new(bytes);
-    if d.str()? != FORMAT {
+    let format = d.str()?;
+    if format != FORMAT && format != "via-baseline-3" {
         return None;
     }
     let mut b = Build::default();
@@ -462,6 +475,17 @@ pub fn decode(bytes: &[u8]) -> Option<Snapshot> {
         b.selections.insert(who, (name, at));
     }
     b.removed_by = d_map(&mut d)?;
+    if format == FORMAT {
+        for _ in 0..d.count()? {
+            let name = d.str()?;
+            let z = match d.byte()? {
+                0 => None,
+                1 => Some(f64::from_bits(d.u64()?)),
+                _ => return None,
+            };
+            b.named_heights.insert(name, z);
+        }
+    }
     d.done().then_some(Snapshot {
         build: b,
         lines,

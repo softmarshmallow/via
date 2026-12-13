@@ -1,0 +1,6 @@
+root = "../art"
+
+[material.deck]
+colour = [0.5, 0.5, 0.5]
+file = "deck.png"
+repeat = 2.5

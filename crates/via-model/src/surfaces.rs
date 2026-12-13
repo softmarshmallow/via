@@ -2545,7 +2545,7 @@ impl Levels {
         if s.cut.is_none()
             && !s
                 .region()
-                .is_some_and(|r| crate::rules::overlaps(terrain, r))
+                .is_some_and(|r| crate::rules::interiors_meet(terrain, r))
         {
             return false;
         }

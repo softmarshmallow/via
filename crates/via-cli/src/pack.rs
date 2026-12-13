@@ -82,7 +82,7 @@ pub fn accept(path: &Path, at: u32) -> Vec<Record> {
             return records;
         }
     };
-    records.extend(p.asset_diags.values().flatten().map(|d| d.emit(&NoWorld)));
+    records.extend(p.bound_file_diagnostics().map(|d| d.emit(&NoWorld)));
     let errors: std::collections::BTreeSet<String> = records
         .iter()
         .filter(|r| r.severity() == via_diag::Severity::Error)
@@ -246,7 +246,7 @@ pub fn list(
     };
     // Each asset's own faults (a moved pivot, a point footprint, an unreadable model): a listed
     // fact is only as good as its measuring.
-    records.extend(p.asset_diags.values().flatten().map(|d| d.emit(&NoWorld)));
+    records.extend(p.bound_file_diagnostics().map(|d| d.emit(&NoWorld)));
     if records
         .iter()
         .any(|r| r.severity() == via_diag::Severity::Error)

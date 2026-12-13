@@ -697,3 +697,114 @@ effect; the replay's values equal the build's bit for bit. With base 3 and no ro
   window, is decided by M1's `ford` timings.
 - **Cross-references.** Section numbers in other chapters cited here are re-checked by the lead
   once every chapter has landed.
+
+## Optional authoring tools for ground contact and layered rock
+
+These tools are Via's own authoring helpers. They consume a selected height source in the
+caller's frame and work with integer millimetres. A step can adapt an already read field or an
+SDK batch to the height function. The tools add no document keys, field types or build stages.
+They do not edit a height field, choose a surface, or decide collision or playability.
+
+### Bearing and protected clearance
+
+In `lib.land.contact`, a `ContactSample((x, y), intervals_mm)` gives the actual vertical
+intervals at a requested horizontal sample. Intervals are ordered, disjoint, positive-height
+pairs of underside and top. An empty tuple records that an expected interval was absent.
+Supply samples from the solid's own mesh or section profile, including each required foot
+and any intended free span. A bounding height or one averaged floor elevation cannot stand
+in for those samples.
+
+```python
+from lib.land.contact import BearingZone, ClearanceZone, ContactSample, audit_contact
+
+post = BearingZone("west foot", (ContactSample((0, 0), ((-20, 400),)),),
+                   max_burial_mm=30)
+span = ClearanceZone("opening", (ContactSample((800, 0), ((300, 500),)),),
+                     min_clearance_mm=250)
+report = audit_contact(lambda points: [0 for _ in points], bearing=(post,), clearance=(span,))
+assert report.passed
+```
+
+The height function is called once, in ascending `(x, y)` order without duplicate points. It
+returns an integer ground height or `None` per point in that order. Missing input does not
+count as contact or clearance. The report retains the chosen ground height, intervals, the
+signed underside gap (underside minus ground), the nonnegative burial depth, and the signed
+height of ground above the corresponding top of the lowest interval at each point. A contact
+interval whose top is below ground cannot bear.
+Lateral contacts and structural load transfer are separate problems.
+
+Each named bearing zone must pass independently. A sample accepts contact if its gap and burial
+are within the zone's limits and the solid is exposed. Coverage is accepted samples divided
+by all its samples, including missing data and missing intervals. The zone fails for missing
+data, missing intervals, excessive burial, full burial, zero accepted contacts, or coverage
+below its requested fraction. A gap beyond its limit counts against coverage and is reported
+at the sample. Protected clearance zones use the underside of the supplied protected interval
+or intervals as their lower boundary. Each must satisfy its minimum vertical clearance, and
+every sample must be present. Terrain may touch that lower boundary only at a zero minimum.
+
+Reports retain per-zone coverage, failing conditions and a worst sample location. Missing
+measurements rank first. In a bearing zone, the next greatest defect is a solid with the ground
+above its top, then the measurement furthest outside its limits (or closest to a limit
+when inside). In a clearance zone, the least clearance ranks worst. Ties use ascending
+`(x, y)`. Zone names and points are unique within their respective lists. This is a sampled
+check. The host owns probe spacing and additional checks between probes.
+
+### Finite outcrops and continuous scarps
+
+In `lib.land.rock`, an authored sequence of `RockStation` values marks a crest. Each station
+names its horizontal location, rise above sampled ground, lengths toward the face and back, and
+cross-section direction from face to back. The default direction is `(0, 1)`; a curved crest
+can provide its own cross directions. A short sequence with narrowing ends forms a finite
+outcrop with end caps. A longer sequence forms a continuous scarp across all supplied stations.
+The author supplies enough stations to represent the shape and resolution desired.
+
+```python
+from lib.land.rock import RockStation, RouteExclusion, plan_rock
+
+stations = (
+    RockStation("west", (0, 0), 1400, 700, 1000),
+    RockStation("east", (3200, 400), 2300, 900, 1300),
+)
+track = RouteExclusion("track", ((-1000, -900), (4500, -900)), 150)
+plan = plan_rock(stations, lambda points: [0 for _ in points],
+                 seed=17, dip_permille=180, routes=(track,))
+assert plan.passed
+```
+
+A section returns five columns from face to back: toe, shoulder, crest, shoulder, toe.
+Each column carries its horizontal position, observed ground height and an ordered stack of
+elevations from underside to top, including coincident boundaries where a layer pinches out.
+The top follows the exposed crest and shoulder profile and meets the observed ground at the
+toes. The underside is embedded at the section columns. For each layer break, its elevation at
+the crest is the crest top less the rise times the complement of the specified permille
+fraction. The elevation moves by `dip_permille` per thousand horizontal units across the
+section, then clamps to the actual solid. This lets strata emerge through the surface or
+pinch out. A named station and seed vary the shoulders only, so a local edit leaves unrelated
+sections invariant. Seed does not change the authored crest or route decisions.
+
+Neighbouring sections form loft strips bounded by the section lines, crest and toes. The
+strips must be consistently oriented and form a simple, connected footprint. The tool checks
+each strip against the closed grounds of each route, buffered by its declared horizontal
+radius. A route may trim the two adjacent toe widths on the affected side to an available
+width. A trim is reported and never moves the crest. If the route hits a required strip at the
+minimum side width, or a trim would make the footprint invalid, the plan fails and returns
+no geometry. A route move only affects stations incident to the strips in conflict. There is
+no substitute rock, broken scarp, or alternate route hidden in the result.
+
+The optional [rock surface library](rock-surface.md) turns an accepted plan into a
+closed shell with named sections and scalar surface attributes. This is an offline
+authoring path. The standard world build and generated surface format stay unchanged.
+
+The plan checks ground contact using the same audit on its column vertices and interior
+samples on the underside loft triangles. A missing or rejected contact produces a failed plan
+with no geometry. Hosts can loft the surviving columns, cap the ends, preserve the layer
+indices for material assignment, and use the reported footprint for their own checks. This
+does not infer enclosed volumes inside terrain, create caves, or modify the underlying field.
+
+### Cases
+
+Land library tests cover independently required feet, a protected span over rising ground, bad
+height batches, missing data, a fully buried member, sampled clearance and contact limits,
+route exclusions intersecting between stations, a local path move, a route crossing a required
+crest, overlapping strips, changed seeds and dip, and missing ground within a loft. The public
+coast exercise runs the same API against synthetic sloped terrain and exports OBJ and JSON.

@@ -6,6 +6,7 @@ engine (when `VIA_BIN` names a binary).
 
 import os
 import runpy
+import math
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -785,15 +786,159 @@ class Along(unittest.TestCase):
         self.assertEqual(got[0]["ring"][0], (10000, 5000))
         self.assertGreater(got[0]["ring"][2][1], 5000)           # on the left of the way it runs: north
 
-    def test_a_bent_line_is_not_laid_and_the_others_are(self):
-        with self.assertRaises(R["Unlaid"]) as c:
-            R["plan_row"]("r", [(0, 0)], self.attrs([(0, 0), (20000, 400), (40000, 0)]), FACTS)
-        self.assertEqual(c.exception.code, "row_bent")
-        self.assertIn("bends", c.exception.message)
-        got, notes = R["plan"]([("bent", [(0, 0)], self.attrs([(0, 0), (20000, 400), (40000, 0)])),
-                                ("good", [(0, 0)], self.attrs([(0, 30000), (22200, 30000)]))], lambda t: FACTS)
-        self.assertEqual([n["code"] for n in notes], ["row_bent"])
-        self.assertEqual({b["row"] for b in got}, {"good"})
+    def arc(self, radius, degrees, step=5):
+        """A line curving left (anticlockwise) about (0, radius) from (0, 0), a point every `step` degrees."""
+        return [(round(radius * math.sin(math.radians(a))), round(radius - radius * math.cos(math.radians(a))))
+                for a in range(0, degrees + 1, step)]
+
+    def on_line(self, line, p):
+        """mm from `p` to the polyline `line`."""
+        best = float("inf")
+        for a, b in zip(line, line[1:]):
+            L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+            t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2))
+            best = min(best, math.hypot(a[0] + t * (b[0] - a[0]) - p[0], a[1] + t * (b[1] - a[1]) - p[1]))
+        return best
+
+    def front_clear(self, line, b):
+        """No point of `line` between the lot's front corners stands on the lot's side of its front."""
+        (P, Q) = b["exact"][0], b["exact"][1]
+        L = math.dist(P, Q)
+        for q in line:
+            t = ((q[0] - P[0]) * (Q[0] - P[0]) + (q[1] - P[1]) * (Q[1] - P[1])) / L
+            if 0 < t < L and ((Q[0] - P[0]) * (q[1] - P[1]) - (Q[1] - P[1]) * (q[0] - P[0])) / L > 1:
+                return False
+        return True
+
+    def test_a_bent_line_lays_each_lot_on_a_chord(self):
+        """Rule 13 (before it, `row_bent` and no row). The first lot stands on the first straight
+        part, its corners on the line; the second spans the bend, which bulges 67 mm to its side
+        of its chord, and stands back by that much: no front nearer the street than the line."""
+        line = [(0, 0), (20000, 400), (40000, 0)]
+        got, notes = R["plan_row"]("r", [(0, 0)], self.attrs(line), FACTS)
+        self.assertEqual(len(got), 2)
+        self.assertEqual(got[0]["ring"][0], (0, 0))
+        self.assertLess(self.on_line(line, got[0]["exact"][1]), 1)
+        self.assertAlmostEqual(self.on_line(line, got[1]["exact"][0]), 67.8, places=0)
+        for b in got:
+            self.assertTrue(self.front_clear(line, b))
+        self.assertEqual([n["code"] for n in notes], ["row_open"])              # 22.2 m of a 40 m line
+
+    def test_a_corner_inside_a_lot_starts_it_again_at_the_corner(self):
+        line = [(0, 0), (30000, 0), (30000, 30000)]
+        got, _ = R["plan_row"]("r", [(0, 0)], self.attrs(line, lots=None, widths=[3]), FACTS)
+        self.assertGreater(len(got), 2)
+        rings = [b["exact"] for b in got]
+        for i, a in enumerate(rings):                                           # none stands in another
+            for b in rings[i + 1:]:
+                self.assertFalse(R["overlap"](a, b))
+        turned = [b for b in got if abs(b["exact"][1][0] - b["exact"][0][0]) < 1]
+        self.assertTrue(turned)                                                 # some lots front the second leg
+        self.assertGreaterEqual(turned[0]["exact"][0][1], 12600)               # inside: clear of the backs before
+        out, _ = R["plan_row"]("r", [(0, 0)], self.attrs(line, lots=None, widths=[3], reverse=True), FACTS)
+        self.assertIn((30000, 0), [b["ring"][0] for b in out])                 # outside: again at the corner
+        for b in got:
+            self.assertLess(self.on_line(line, b["exact"][0]), 1)
+            self.assertLess(self.on_line(line, b["exact"][1]), 1)
+
+    def test_inside_a_bend_lots_open_a_gap_and_outside_they_fan_out(self):
+        line = self.arc(60000, 90)
+        inside, _ = R["plan_row"]("r", [(0, 0)], self.attrs(line, lots=None, widths=[3]), FACTS)
+        outside, _ = R["plan_row"]("r", [(0, 0)], self.attrs(line, lots=None, widths=[3], reverse=True), FACTS)
+        for got in (inside, outside):
+            rings = [b["exact"] for b in got]
+            for i, a in enumerate(rings):
+                for b in rings[i + 1:]:
+                    self.assertFalse(R["overlap"](a, b))
+        gaps = [math.dist(a["exact"][1], b["exact"][0]) for a, b in zip(inside, inside[1:])]
+        self.assertTrue(all(g > 0 for g in gaps))                               # the inside opens at the front
+        for b in outside:
+            self.assertTrue(self.front_clear(line, b))
+        self.assertTrue(all(math.dist(a["exact"][1], b["exact"][0]) < 1000 for a, b in zip(outside, outside[1:])))
+        self.assertGreater(len(outside), len(inside))
+
+    def test_where_the_row_levels_its_ground_lots_not_in_line_stand_apart(self):
+        """Two plots never level one ground: a lot stands 3 m from every lot it is not in line with,
+        and wall to wall with one it is (the straight parts)."""
+        line = [(0, 0), (30000, 0), (60000, 8000)]
+        got, _ = R["plan_row"]("r", [(0, 0)], self.attrs(line, lots=None, widths=[3], reverse=True, ground="level"), FACTS)
+        for i, a in enumerate(got):
+            for b in got[i + 1:]:
+                in_line = a["lot"] + 1 == b["lot"] and math.dist(a["exact"][1], b["exact"][0]) < 1 and abs(
+                    (a["exact"][1][0] - a["exact"][0][0]) * (b["exact"][1][1] - b["exact"][0][1])
+                    - (a["exact"][1][1] - a["exact"][0][1]) * (b["exact"][1][0] - b["exact"][0][0])) < 1
+                self.assertTrue(in_line or R["apart"](a["exact"], b["exact"]) >= 3000 - 1e-6, (a["key"], b["key"]))
+        self.assertTrue(any(math.dist(a["exact"][1], b["exact"][0]) < 1 for a, b in zip(got, got[1:])))
+
+    def test_neighbours_on_a_bend_are_ends_not_party(self):
+        line = self.arc(60000, 90)
+        got, _ = R["plan"]([("r", [(0, 0)], self.attrs(line, lots=None, widths=[3], reverse=True))],
+                           lambda t: FACTS)
+        self.assertTrue(all(b["attrs"]["faces"] == ["front", "end", "back", "end"] for b in got))
+        straight, _ = R["plan"]([("s", [(0, 0)], self.attrs([(0, 0), (40000, 0)], lots=None, widths=[3]))],
+                                lambda t: FACTS)
+        self.assertEqual(straight[0]["attrs"]["faces"][1], "party")
+
+    def test_narrow_lots_of_one_straight_run_stay_wall_to_wall(self):
+        """The review's case: lots under 3 m wide, levelled, on a straight leg: lot k is held apart
+        only from lots of other runs, not from lot k - 2 of its own."""
+        facts = dict(FACTS, module=2000)
+        got, _ = R["plan_row"]("r", [(0, 0)], self.attrs([(0, 0), (30000, 0), (30000, 30000)], ground="level",
+                                                          lots=[{"bays": 1}] * 6), facts)
+        self.assertEqual([round(b["exact"][0][0]) for b in got], [0, 2600, 5200, 7800, 10400, 13000])
+
+    def test_a_line_of_one_point_is_params_not_a_crash(self):
+        with self.assertRaises(R["ParamError"]) as c:
+            R["plan_row"]("r", [(0, 0)], self.attrs([(5, 5), (5, 5), (5, 5)]), FACTS)
+        self.assertEqual(c.exception.key, "along")
+
+    def test_what_is_left_of_a_bent_line_is_never_below_zero(self):
+        loop = [(0, 0), (30000, 0), (30000, 30000), (0, 30000), (0, 0)]
+        _, notes = R["plan_row"]("r", [(0, 0)], self.attrs(loop, lots=None, widths=[3, 4]), FACTS)
+        left = [n["left"] for n in notes if n["code"] == "row_left"]
+        self.assertEqual(len(left), 1)
+        self.assertGreaterEqual(left[0], 0)
+
+    def test_a_bent_row_past_its_line_says_how_many_lots_stand_past_it(self):
+        hairpin = [(0, 0), (40000, 0), (40000, 2000), (0, 2000)]
+        _, notes = R["plan_row"]("r", [(0, 0)], self.attrs(hairpin, lots=[{"bays": 3}] * 6), FACTS)
+        (n,) = [n for n in notes if n["code"] == "row_open"]
+        self.assertIn("bent", n)
+        self.assertGreater(n["lots"], n["path"])
+        self.assertGreaterEqual(n["bent"], 1)
+
+    def test_the_step_says_a_bent_row_past_its_line_in_words(self):
+        """The whole step, with its reads stood in: the bent `row_open` is said without bays."""
+        hairpin = [(0, 0), (40000, 0), (40000, 2000), (0, 2000)]
+        said = []
+
+        class Out:
+            def feature(self, *a, **k):
+                pass
+
+        class Step:
+            id, params, grid, out = "rows", {}, None, Out()
+
+            def warning(self, code, subject, message, hint, **kw):
+                said.append((code, message, hint))
+
+            def error(self, *a, **kw):
+                said.append(("error",) + a)
+
+            def info(self, *a, **kw):
+                pass
+        g = R["generate"].__globals__                 # run_path's result is a copy of these
+        keep = g["read_rows"], g["read_kit"]
+        g["read_rows"] = lambda step: [("r", [(0, 0)], self.attrs(hairpin, lots=[{"bays": 3}] * 6))]
+        g["read_kit"] = lambda step, taxon: kit()
+        try:
+            g["generate"](Step())
+        finally:
+            g["read_rows"], g["read_kit"] = keep
+        (open_,) = [x for x in said if x[0] == "row_open"]
+        self.assertIn("bent line", open_[1])
+        self.assertIn("wholly past its end", open_[1])
+        self.assertNotIn("bay", open_[2])
 
     def test_a_line_within_ten_mm_is_straight(self):
         R["plan_row"]("r", [(0, 0)], self.attrs([(0, 0), (20000, 9), (22200, 0)]), FACTS)

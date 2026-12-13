@@ -19,7 +19,8 @@
 # The knobs (`knob_<name>` sections): each change file of changes/ turned alone, built by
 # timelapse.py on its own fresh store after its eight timelapse states, measured against that
 # store's base (the same world, the same build digest as the sweep's base:
-# 8199a6edc5115380...).
+# 8199a6edc5115380... at the engine's epoch 4; R80 raised it to 5, which is in every key and so
+# changes the digest, not what is built).
 
 
 # ------------------------------------------------------------------------------------------ base
@@ -242,6 +243,49 @@ band    = [2256, 2256]
 measure = "trees_on_plots"
 band    = [0, 0]
 
+
+# ------------------------------------------------------------------------------------------ knob_bend
+# the high street, bent: [feature.high_street] path = [[45, 110], [240, 150], [435, 110]] (R80,
+# row.py rule 13). 44 of its 53 houses stand off the axes, every one roofed and floored, none in
+# another's place; the nine square ones are the church lane's, which still runs north. Measured
+# by timelapse.py of 2026-11-25 16:47 KST, release `via` of the working tree after ddd18cf with
+# R80, its own fresh store: the timelapse's states, then each knob alone.
+
+[knob_bend.errors]
+measure = "errors"
+band    = [0, 0]
+
+[knob_bend.warnings]
+measure = "warnings"
+band    = [0, 0]
+
+[knob_bend.buildings]
+measure = "buildings"
+band    = [53, 53]
+
+[knob_bend.turned]
+measure = "turned"
+band    = [44, 44]
+
+[knob_bend.overlap_m2]
+measure = "overlap_m2"
+band    = [0.0, 0.0]
+
+[knob_bend.doors_on_street]
+measure = "doors_on_street"
+band    = [53, 53]
+
+[knob_bend.doors_off_street]
+measure = "doors_off_street"
+band    = [0, 0]
+
+[knob_bend.trees]
+measure = "trees"
+band    = [2311, 2311]
+
+[knob_bend.trees_on_plots]
+measure = "trees_on_plots"
+band    = [0, 0]
 
 # ------------------------------------------------------------------------------------------ knob_north
 # the high street, 40 m north: [feature.high_street] path = [[45, 165], [435, 165]]

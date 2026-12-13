@@ -1,0 +1,25 @@
+# Metres east and north. Godot looks north along -Z.
+name = "meadow"
+extent = [-16, -16, 16, 16]
+resolution = 0.125
+seed = 147
+include = ["building"]
+pack = "primitive"
+
+[field.height]
+role = "surface"
+base = "= 0"
+
+[feature.walk]
+kind = "footpath"
+path = [[-2,-16], [-1.8,-13], [-0.8,-10], [1.3,-7], [2,-5.5], [2.2,-4], [2,-2.5], [1.4,-1], [0.75,0], [-0.3,1.8], [-0.8,4], [-0.65,6], [0.25,8], [2.4,11], [3,13], [3.2,16]]
+
+[field.wear]
+base = "= 1 - smoothstep(0.46, 1.19, dist('kind:footpath', 3) + 0.34 * fbm(1.65, 4, seed = 'verge') + 0.19 * fbm(0.55, 2, seed = 'ruts'))"
+
+[field.cover]
+tags = ["cover"]
+base = "= (1 - f('wear')) * clamp(0.88 + 0.43 * fbm(2.2, 4, seed = 'tufts'), 0, 1)"
+
+[field.pigment]
+base = "= clamp(0.5 + 0.95 * fbm(6.5, 3, seed = 'pigment'), 0, 1)"

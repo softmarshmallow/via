@@ -1,0 +1,111 @@
+format = "via-case-1"
+summary = "A material's nested params reach the reader unchanged. A warm metadata-only edit changes the chunks that paint or mesh it, and leaves the third chunk alone."
+milestone = 6
+actions = ["first", "edit", "second", "repeat", "bad_type", "reject", "bad_nested", "reject_nested", "bad_date", "reject_date"]
+
+[action.first]
+via = ["build", "world.toml", "--lib", "lib", "--out", "build/a"]
+exit = 0
+diagnostics = "includes"
+out = "build/a"
+
+[action.first.file.params]
+path = "build/a/manifest.json"
+pointer = "/materials/deck/params"
+value = { contact = "wood", detail = { enabled = true, levels = [9007199254740993, 0.12345678901234566] } }
+
+[action.first.file.absent]
+path = "build/a/manifest.json"
+pointer = "/materials/plain/params"
+value = {}
+
+[action.first.file.asset_params]
+path = "build/a/manifest.json"
+pointer = "/assets/marker/params"
+value = { caption = "Review ✓", flags = [false, true], priority = -9007199254740993 }
+
+[action.edit]
+replace = "pack.toml"
+find = '"wood"'
+with = '"metal"'
+
+[action.second]
+via = ["build", "world.toml", "--lib", "lib", "--out", "build/b"]
+exit = 0
+diagnostics = "includes"
+out = "build/b"
+
+[action.second.file.contact]
+path = "build/b/manifest.json"
+pointer = "/materials/deck/params/contact"
+value = "metal"
+
+[action.second.same.id]
+action = "first"
+what = "id"
+differ = true
+
+[action.second.same.payloads]
+action = "first"
+what = "files"
+
+[action.second.check.chunks]
+fn = "chunk_digests"
+before = "build/a/manifest.json"
+after = "build/b/manifest.json"
+changed = [[0, 0], [1, 0]]
+
+[action.second.check.recomputed]
+fn = "chunk_digest_recomputed"
+build = "build/b"
+
+[action.repeat]
+via = ["build", "world.toml", "--lib", "lib", "--out", "build/c"]
+exit = 0
+diagnostics = "includes"
+out = "build/c"
+
+[action.repeat.same.id]
+action = "second"
+what = "id"
+
+[action.bad_type]
+replace = "pack.toml"
+find = '{ contact = "metal", detail = { enabled = true, levels = [9007199254740993, 0.12345678901234566] } }'
+with = '"metal"'
+
+[action.reject]
+via = ["build", "world.toml", "--lib", "lib", "--out", "build/bad"]
+exit = 1
+diagnostics = "includes"
+out = "build/bad"
+
+[action.reject.diag.wrong_form]
+code = "doc.type"
+subject = "material.deck.params"
+
+[action.bad_nested]
+replace = "pack.toml"
+find = 'params = "metal"'
+with = 'params = { levels = [1.5, inf] }'
+
+[action.reject_nested]
+via = ["build", "world.toml", "--lib", "lib", "--out", "build/bad"]
+exit = 1
+diagnostics = "includes"
+out = "build/bad"
+
+[action.bad_date]
+replace = "pack.toml"
+find = 'params = { levels = [1.5, inf] }'
+with = 'params = { review = { date = 2026-02-03 } }'
+
+[action.reject_date]
+via = ["build", "world.toml", "--lib", "lib", "--out", "build/bad"]
+exit = 1
+diagnostics = "includes"
+out = "build/bad"
+
+[action.reject_date.diag.date]
+code = "doc.type"
+subject = "material.deck.params"

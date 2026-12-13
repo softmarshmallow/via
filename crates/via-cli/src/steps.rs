@@ -483,6 +483,19 @@ pub fn trusted(config: &Path) -> std::collections::BTreeSet<String> {
 /// steps run by two graph threads never write the same folder.
 static SDK_TMP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// The SDK bytes the step will receive, independent of its trust digest.
+pub fn carried_sdk_digest() -> Digest {
+    static DIGEST: std::sync::OnceLock<Digest> = std::sync::OnceLock::new();
+    *DIGEST.get_or_init(|| {
+        let mut e = Enc::new();
+        e.str("via-sdk-1").len(carried::FILES.len());
+        for (p, b) in carried::FILES {
+            e.str(p).digest(&Digest::of(b));
+        }
+        Digest::of(&e.finish())
+    })
+}
+
 /// The carried SDK written once to `<store>/sdk/<digest>/`, or `--sdk`'s folder; the folder to put
 /// on `PYTHONPATH`. On failure, the path that could not be written and why.
 pub fn sdk_folder(store: &Store, sdk: Option<&Path>) -> Result<PathBuf, (PathBuf, std::io::Error)> {
@@ -491,12 +504,7 @@ pub fn sdk_folder(store: &Store, sdk: Option<&Path>) -> Result<PathBuf, (PathBuf
     if let Some(s) = sdk {
         return Ok(absolute(s.to_path_buf()));
     }
-    let mut e = Enc::new();
-    e.str("via-sdk-1").len(carried::FILES.len());
-    for (p, b) in carried::FILES {
-        e.str(p).digest(&Digest::of(b));
-    }
-    let d = Digest::of(&e.finish());
+    let d = carried_sdk_digest();
     let dir = store.root().join("sdk").join(d.hex());
     if !dir.join(".complete").exists() {
         let n = SDK_TMP.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -1378,8 +1386,29 @@ fn make_request(
             ),
         ]);
         // `data.pack` (2.2, M2): every asset, every fact, as `pack.query` gives it.
-        if let (Some(pack_table), J::Obj(d)) = (pack_data(s, call, grid), &mut data) {
-            d.insert("pack".into(), pack_table);
+        if let J::Obj(d) = &mut data {
+            if call.pack.is_some() {
+                if let Some(pack_table) = plain_read(
+                    s,
+                    call,
+                    grid,
+                    "pack.query",
+                    &serde_json::json!({"select": "*", "columns": "*"}),
+                ) {
+                    d.insert("pack".into(), pack_table);
+                }
+            }
+            if rank.is_none() && s.when != "generate" && call.build.cut.is_some() {
+                if let Some(cut) = plain_read(
+                    s,
+                    call,
+                    grid,
+                    "surface.terrain_cut",
+                    &serde_json::Value::Null,
+                ) {
+                    d.insert("terrain_cut".into(), cut);
+                }
+            }
         }
         m.insert("data".into(), data);
     }
@@ -1396,9 +1425,14 @@ fn make_request(
     J::Obj(m)
 }
 
-/// `data.pack` (2.2): `pack.query`'s table of every asset with every fact; `None` without a pack.
-fn pack_data(s: &StepDecl, call: &Call<'_>, grid: &Grid) -> Option<J> {
-    call.pack?;
+/// Reads included as data in a plain command's request (protocol.md 2.2).
+fn plain_read(
+    s: &StepDecl,
+    call: &Call<'_>,
+    grid: &Grid,
+    method: &str,
+    params: &serde_json::Value,
+) -> Option<J> {
     let objects = via_proto::store::Store::open(call.store.root().join("objects")).ok()?;
     let view = crate::stepview::View {
         world: call.world,
@@ -1412,12 +1446,7 @@ fn pack_data(s: &StepDecl, call: &Call<'_>, grid: &Grid) -> Option<J> {
         stratum: None,
         bad: None,
     };
-    let v = view
-        .answer(
-            "pack.query",
-            &serde_json::json!({"select": "*", "columns": "*"}),
-        )
-        .ok()?;
+    let v = view.answer(method, params).ok()?;
     let text = serde_json::to_string(&v).ok()?;
     crate::json::parse(&text).ok()
 }

@@ -21,7 +21,23 @@ SDK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SDK)
 
 import viasdk  # noqa: E402
-from viasdk import _npy, _wire  # noqa: E402
+from viasdk import _npy, _step, _wire  # noqa: E402
+
+
+class PlacementDocument(unittest.TestCase):
+    def test_instance_height_is_in_metres(self):
+        out = _step.Out("")
+        out.instance("chair", "chair", at=(-1005, 20, -3.1255))
+        self.assertIn("at = [-1.005, 0.02, -3.1255]", out.text())
+
+    def test_feature_height_and_plan_geometry(self):
+        out = _step.Out("")
+        out.feature("view", at=(1000, 2000, 3.5))
+        out.feature("path", path=[(1000, 2000), (3000, 4000)])
+        out.feature("region", region=[(1000, 2000), (3000, 4000), (5000, 6000)])
+        self.assertIn("at = [1, 2, 3.5]", out.text())
+        self.assertIn("path = [[1, 2], [3, 4]]", out.text())
+        self.assertIn("region = [[1, 2], [3, 4], [5, 6]]", out.text())
 
 
 class Framing(unittest.TestCase):
@@ -239,6 +255,14 @@ class PlainCommand(unittest.TestCase):
         p = subprocess.run([sys.executable, "-m", "viasdk", sp], env=env, capture_output=True,
                            text=True, timeout=60, stdin=subprocess.DEVNULL)
         return p, out
+
+    def test_finished_request_without_cut_data(self):
+        from viasdk._plain import PlainStep
+
+        step = PlainStep({"step": "check", "when": "lint", "out": "."})
+        self.assertIsNone(step.terrain_cut())
+        with self.assertRaises(viasdk.NotAWorker):
+            step.terrain_at([0], [0])
 
     def test_lint_reads_by_role_and_tag_and_writes_diagnostics(self):
         data = {

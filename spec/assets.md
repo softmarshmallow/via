@@ -314,6 +314,23 @@ it.
 | `repeat` | number | Metres one repeat of `file` covers, greater than 0 (`pack.range`). Required with `file`, and only with it: otherwise `pack.material_repeat`. |
 | `params` | table | Handed to the loader unread. |
 
+This binding uses `art/deck.png` under the pack root and repeats it every two metres.
+
+```toml
+[material.deck]
+colour = [0.5, 0.5, 0.5]
+file = "art/deck.png"
+repeat = 2
+```
+
+The image is a declared input (`graph.md` 1). The build records its pack-relative path and the
+BLAKE3 digest of its bytes beside the repeat distance (`build.md` 7). Replacing the image at the
+same path changes the material record even when its pack text is unchanged.
+
+For example, `params = { contact = "wood" }` on `[material.deck]` reaches a reader as
+`materials.deck.params.contact` in the build. The pack chooses the key and its meaning.
+An omitted table is an empty object in the material record.
+
 A `paint` naming a material the pack lacks is `pack.unknown_material`, with the nearest. No more
 keys are owed: one `material` field per world (`fields.md` 2.1).
 
@@ -387,15 +404,15 @@ pack = "../../village/packs/village.toml"        # its `door` is this pack's `v_
   only.
 - **Materials** are one table. A material this pack declares stands over an included one of the
   same name. Two included packs that give one name different materials, where this pack gives
-  none, is `pack.include_clash`, naming both. They are compared by what a build hands on of a
-  material, its `colour` (2.6).
+  none, is `pack.include_clash`, naming both. They are compared by their values in the build
+  (`build.md` 7), with any image path rebased to this pack's root.
 - **One id, one asset.** An included id (after its prefix) equal to an id of this pack or of
   another include is `pack.include_clash`, naming both.
 - **One root.** Every file an included pack binds, and the included pack file itself, must lie
   under this pack's `root`, read by the path's text as every pack path is (`documents.md` 7.2: a
-  kit's folder linked under the root is under it); each is written relative to it, in the facts file's `files` and the
-  manifest's pack paths (`build.md` 7), so a loader finds every model under one root. One that
-  does not is `pack.outside_root`, naming the include; the hint is a `root` that holds both.
+  kit's folder linked under the root is under it). The facts file's `files` and the manifest's
+  pack paths (`build.md` 7) are relative to this root. A file outside it is `pack.outside_root`,
+  naming the include and suggesting a `root` that holds both.
 - **One facts file.** This pack's facts file holds every model asset, its own and its includes',
   under its id here (section 4), and the included pack's own facts file is not read. A revision of
   a kit is accepted by each world that uses it, `via pack accept` on its own pack: the warning
@@ -1217,6 +1234,7 @@ checks that a clean build equals the incremental one.
 | Collision revised | 2 | Accepted; one asset's `collision` edited `none` to `hull` | `via build` | `asset.remodelled`; no `asset.revised`; no instance moved in the change report; the build's asset record holds `hull`. |
 | Usage | 2 | A pack of three assets, a build placing two of them | `via pack list PACK --build DIR` | Each line holds `instances`: the two counts, and 0 for the third; nothing built. |
 | Include | 7 | Two kits included, one with a third inside it; then one kit's text edited; then an id and a material two packs give, a cycle, a kit outside `root`, a pack name, malformed includes | `via pack accept`, `via build`, `via build --against`, `via pack check` | Ids under their prefixes, each kit's defaults on its own assets, one facts file with paths from this `root`; the edited instance `changed`, its cause at the kit's line; `pack.include_clash` (twice), `pack.include_cycle`, `pack.outside_root`, `doc.not_yet`, `doc.type`, `pack.not_found`, `identity.bad_id`, `doc.unknown_key` (case `assets/include`). |
+| Material file | 7 | A pack includes a textured material used by paint in one chunk and a generated mesh in another. Replace the image at the same path, then edit only its repeat. | `via build` on one store, `via pack check` | The material carries its rebased path, byte digest and repeat. Both edits change only the referencing chunk digests and leave the written field and mesh files equal. A missing image or a path outside either root is refused (case `assets/material_file`). |
 | Same bytes | 1 | The primitive pack case; from M2 the contract revision case | Built at 1 and 8 threads, on each system | Same build digest (`build.md` 12) (R26). |
 
 ## Changed from the spike

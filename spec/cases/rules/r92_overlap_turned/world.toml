@@ -1,0 +1,22 @@
+name       = "rules"
+extent     = [0, 0, 256, 256]
+resolution = 1
+pack       = "primitive"
+include    = ["kinds"]
+
+[field.height]
+role = "surface"
+base = 20
+
+# The same two houses, b moved 5 mm into a across their shared side (7.995 m apart, not 8):
+# (7.985455, -0.390554), rounded to the millimetre. They meet by 5 mm, more than a
+# touch (R80): place.overlap.
+[instance.a]
+asset = "house_low"
+at    = [50, 50]
+face  = 2.8
+
+[instance.b]
+asset = "house_low"
+at    = [57.985, 49.609]
+face  = 2.8

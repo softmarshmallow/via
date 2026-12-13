@@ -1,0 +1,30 @@
+format = "via-case-1"
+summary = "The carried SDK preserves a height in metres in the placement writer. The generated instance and generated point both choose the upper named level above terrain."
+milestone = 7
+actions = ["program", "trust", "build"]
+
+[copy.pack]
+from = "examples/masonry/pack.toml"
+to = "pack.toml"
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes"]
+exit = 0
+
+[action.build]
+via = ["build", "world.toml", "--out", "build/world"]
+out = "build/world"
+exit = 0
+
+[action.build.file.instance]
+path = "build/world/instances/z.npy"
+all = 3.5
+
+[action.build.file.point]
+path = "build/world/features.json"
+pointer = "/features/1/at"
+value = [2.5, 2.5, 3.5]

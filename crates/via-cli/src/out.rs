@@ -28,8 +28,13 @@ pub const FORMAT: &str = "via-build-1";
 /// K5 of `docs/plan-kits.md` (R69, R70): two instances one step returned that overlap are
 /// `place.crowded` where they were `place.overlap`, two kind surfaces at one height are one level,
 /// and only the lowest surface with `cut` is one level with the terrain, which changes what gives
-/// way, what a pin removes and the diagnostics a store may hold.
-pub const EPOCH: u64 = 4;
+/// way, what a pin removes and the diagnostics a store may hold. 5 from R80: two bodies that meet
+/// by 3 mm or less touch (`rules.md` 8.1), which changes every overlap test's answer a store may
+/// hold (a store an epoch-4 engine warmed gave its `place.overlap` back to this rule's build).
+/// 6 restores material parameters in the manifest and the digests of chunks that refer to them.
+/// 7 delivers the resolved heights of named mounts and pivots, including a mount's rise.
+/// 8 delivers material images and their repeats and includes them in chunk digests.
+pub const EPOCH: u64 = 8;
 
 /// The epoch this binary builds with: [`EPOCH`], and in a test build (debug assertions on) plus
 /// `VIA_TEST_EPOCH_OFFSET` when it is set to an integer (`graph.md` 7, case `epoch`). It goes
@@ -223,7 +228,8 @@ fn normalise_numbers(v: J) -> J {
 
 /// The surface field's samples, for the height beneath a feature (9.1), and the kind surfaces a
 /// point feature or a named place stands on (`surfaces.md` 4.1, 3.3).
-pub struct Surface {
+pub struct Surface<'a> {
+    named_heights: &'a BTreeMap<String, Option<f64>>,
     grid: Grid,
     raster: Option<Raster<f32>>,
     /// Feature id or place name to the kind surface it stands on, and whether it is a point
@@ -231,8 +237,8 @@ pub struct Surface {
     stands: BTreeMap<String, (via_model::surfaces::SurfaceOut, bool)>,
 }
 
-impl Surface {
-    pub fn new(build: &Build, grid: Grid) -> Surface {
+impl<'a> Surface<'a> {
+    pub fn new(build: &'a Build, grid: Grid) -> Self {
         let raster = build
             .fields
             .values()
@@ -253,6 +259,7 @@ impl Surface {
             })
             .collect();
         Surface {
+            named_heights: &build.named_heights,
             grid,
             raster,
             stands,
@@ -269,6 +276,19 @@ impl Surface {
 
     pub fn xyz(&self, p: (i64, i64)) -> J {
         J::Arr(vec![J::mm(p.0), J::mm(p.1), self.z(p)])
+    }
+
+    /// Name attributes have already been grounded with the other consumers of their places.
+    fn named_xyz(&self, name: &str, p: (i64, i64)) -> J {
+        match self.named_heights.get(name) {
+            Some(z) => J::Arr(vec![
+                J::mm(p.0),
+                J::mm(p.1),
+                z.and_then(J::dbl).unwrap_or(J::Null),
+            ]),
+            // Baselines written before epoch 7 delivered the surface beneath the name.
+            None => self.xyz_of(name, p),
+        }
     }
 
     /// [`Surface::xyz`] for the point of `name`: on the kind surface it stands on, if any. A
@@ -377,7 +397,7 @@ pub fn feature_json(name: &str, f: &FeatureOut, layer: Option<&str>, surface: &S
         attrs.insert(
             k.clone(),
             obj([
-                ("at", surface.xyz_of(place, *p)),
+                ("at", surface.named_xyz(place, *p)),
                 ("name", J::s(place.clone())),
             ]),
         );
@@ -397,11 +417,17 @@ fn kind_authority(world: &World, kind: &str) -> J {
         .unwrap_or_else(|| J::s("derived"))
 }
 
-fn asset_json(a: &via_model::pack::Asset, stand_ins: bool) -> J {
+pub(crate) fn asset_json(a: &via_model::pack::Asset, pack: &Pack) -> Result<J, Diag> {
     let mut m = J::obj();
     // `build.md` 7, `assets.md` 9: a model asset built with `--stand-ins` is drawn as a box of
     // its accepted `bounds` in its `colour`.
-    m.insert("stand_in".into(), J::Bool(stand_ins && a.model.is_some()));
+    m.insert(
+        "stand_in".into(),
+        J::Bool(pack.stand_ins && a.model.is_some()),
+    );
+    if let Some(binding) = pack.brought.get(&a.id) {
+        m.insert("pack".into(), J::s(binding.from.clone()));
+    }
     m.insert("source".into(), J::s(a.source.clone()));
     // `build.md` 7: the model, then each `detail` copy, by pack path and digest (M2).
     let files = a.model.as_ref().map_or_else(Vec::new, |md| {
@@ -485,17 +511,18 @@ fn asset_json(a: &via_model::pack::Asset, stand_ins: bool) -> J {
     );
     m.insert("taxon".into(), J::opt(a.taxon.as_deref()));
     m.insert("tags".into(), J::strs(a.tags.iter().map(String::as_str)));
-    m.insert(
-        "params".into(),
-        a.params.as_ref().map_or_else(
-            || J::Obj(J::obj()),
-            |p| {
-                let text = via_model::asset_facts::canonical_json(&toml::Value::Table(p.clone()));
-                crate::json::parse(&text).unwrap_or_else(|_| J::Obj(J::obj()))
-            },
-        ),
-    );
-    J::Obj(m)
+    m.insert("params".into(), params_json(a.params.as_ref())?);
+    Ok(J::Obj(m))
+}
+
+/// Preserve the pack's structured values in the build's canonical number and key order.
+fn params_json(params: Option<&toml::Table>) -> Result<J, Diag> {
+    let Some(params) = params else {
+        return Ok(J::Obj(J::obj()));
+    };
+    let text = via_model::asset_facts::canonical_json(&toml::Value::Table(params.clone()));
+    crate::json::parse(&text)
+        .map_err(|e| internal(format!("cannot write pack parameters: {}", e.reason)))
 }
 
 /// Writes every file of the `id` and the manifest's world keys.
@@ -550,7 +577,6 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
     // Fields (6).
     let mut fields = J::obj();
     let mut chunk_weights: Vec<BTreeMap<String, J>> = vec![J::obj(); layout.chunks.len()];
-    let mut used_materials: BTreeSet<String> = BTreeSet::new();
     for (name, f) in &b.fields {
         let mut e = J::obj();
         e.insert("role".into(), J::opt(f.role.as_deref()));
@@ -634,9 +660,6 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
                     }
                     let path = format!("weights/{}/{}_{}.npy", segment(name), c.cx, c.cy);
                     files.insert(path.clone(), npy::u1(&[planes.len(), rows, cols], &data));
-                    for m in &planes {
-                        used_materials.insert(mats[*m].0.clone());
-                    }
                     obj([
                         ("file", J::s(path)),
                         (
@@ -647,9 +670,6 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
                 };
                 chunk_weights[ci].insert(name.clone(), entry);
             }
-            for (m, _) in &mats {
-                used_materials.insert((*m).clone());
-            }
         }
         fields.insert(name.clone(), J::Obj(e));
     }
@@ -657,28 +677,28 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
 
     // Materials and assets (7): every pack material a weights field or a generated mesh names
     // (a loader reads a mesh's colour from `materials[material]`, 15.1).
-    for m in &b.meshes {
-        if let Some(n) = &m.material {
-            used_materials.insert(n.clone());
-        }
-    }
     let mut materials = J::obj();
-    for m in &used_materials {
-        let colour = input
-            .pack
-            .and_then(|p| p.materials.get(m))
-            .map_or(J::Null, |mat| {
-                J::Arr(
-                    mat.colour
-                        .iter()
-                        .map(|c| J::dbl(*c).unwrap_or(J::Null))
-                        .collect(),
-                )
-            });
-        materials.insert(
-            m.clone(),
-            obj([("colour", colour), ("params", J::Obj(J::obj()))]),
-        );
+    for m in b.material_names() {
+        let material = input.pack.and_then(|p| p.materials.get(m));
+        let colour = material.map_or(J::Null, |mat| {
+            J::Arr(
+                mat.colour
+                    .iter()
+                    .map(|c| J::dbl(*c).unwrap_or(J::Null))
+                    .collect(),
+            )
+        });
+        let mut entry = J::obj();
+        entry.insert("colour".into(), colour);
+        entry.insert("params".into(), params_json(material.map(|m| &m.params))?);
+        if let Some(texture) = material.and_then(|m| m.texture.as_ref()) {
+            if let Some(digest) = texture.digest {
+                entry.insert("file".into(), J::s(texture.file.clone()));
+                entry.insert("digest".into(), J::s(digest.hex()));
+                entry.insert("repeat".into(), J::dbl(texture.repeat).unwrap_or(J::Null));
+            }
+        }
+        materials.insert(m.to_string(), J::Obj(entry));
     }
     // Each material's and asset's entry digest, for the chunk digest (5.2): a pack revision that
     // changes what an instance row or a weights layer points to changes the chunks that hold it.
@@ -692,16 +712,9 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
     let mut assets = J::obj();
     let mut triangles: BTreeMap<String, u64> = BTreeMap::new();
     for i in b.instances.values() {
-        if let Some(a) = input.pack.and_then(|p| p.asset(&i.asset)) {
+        if let Some((pack, a)) = input.pack.and_then(|p| p.asset(&i.asset).map(|a| (p, a))) {
             triangles.insert(a.id.clone(), a.triangles);
-            let stand_ins = input.pack.is_some_and(|p| p.stand_ins);
-            let mut j = asset_json(a, stand_ins);
-            // An asset an import's pack binds names that import (`build.md` 7): its `files`
-            // lie under that pack's root, `locations.pack_roots`.
-            if let (Some(b), J::Obj(m)) = (input.pack.and_then(|p| p.brought.get(&a.id)), &mut j) {
-                m.insert("pack".into(), J::s(b.from.clone()));
-            }
-            assets.insert(a.id.clone(), j);
+            assets.insert(a.id.clone(), asset_json(a, pack)?);
         }
     }
     let asset_digest = entry_digest(&assets);
@@ -867,7 +880,7 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
 
     // Generated meshes (10): one per kind surface.
     let mut meshes = Vec::new();
-    let mut mesh_at: Vec<(String, Option<[i64; 4]>, String)> = Vec::new();
+    let mut mesh_at = Vec::new();
     for m in &b.meshes {
         let path = mesh_path(&m.place);
         let mat = m.material.as_deref().and_then(|n| {
@@ -878,7 +891,7 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
         // Listed by its box, as features are (5): a large triangle can span a chunk that holds
         // none of its vertices.
         let bx = box_of(m.vertices.iter().map(|v| (v[0], v[1])));
-        mesh_at.push((m.place.clone(), bx, digest_hex(&bytes)));
+        mesh_at.push((m, bx, digest_hex(&bytes)));
         files.insert(path.clone(), bytes);
         meshes.push(obj([
             ("collides", J::Bool(true)),
@@ -924,11 +937,21 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
                 }
             }
         }
-        let mesh_names: BTreeMap<String, J> = mesh_at
+        let mut mesh_names = J::obj();
+        let mut md = J::obj();
+        for (mesh, _, digest) in mesh_at
             .iter()
             .filter(|(_, bx, _)| bx.as_ref().is_some_and(meets))
-            .map(|(n, _, d)| (n.clone(), J::s(d.clone())))
-            .collect();
+        {
+            mesh_names.insert(mesh.place.clone(), J::s(digest.clone()));
+            if let Some((name, d)) = mesh
+                .material
+                .as_ref()
+                .and_then(|n| material_digest.get_key_value(n))
+            {
+                md.insert(name.clone(), J::s(d.clone()));
+            }
+        }
         let feat_names: BTreeMap<String, J> = feat_box
             .iter()
             .filter(|(_, bx, _)| meets(bx))
@@ -979,7 +1002,6 @@ pub fn write(input: &Input<'_>) -> Result<Written, Diag> {
                 ad.insert(a.clone(), J::s(d.clone()));
             }
         }
-        let mut md = J::obj();
         for e in chunk_weights[ci].values() {
             if let Some(J::Arr(ms)) = e.get("materials") {
                 for m in ms.iter().filter_map(J::as_str) {

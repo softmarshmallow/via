@@ -1269,7 +1269,8 @@ class Decks(unittest.TestCase):
     def test_a_tile_is_laid_only_where_the_whole_of_it_has_floor(self):
         """A floor with a bite 0.6 m wide between a cell's corners: its four corners have floor,
         its middle has not, and no tile is laid there. The note stands at the first such cell.
-        On a building turned off the axes no tile is laid at all, and `short` is None."""
+        A building turned off the axes is tiled the same way, in its own frame (R80; before it
+        no tile was laid there), and so is its flat roof."""
         tile = L["kit_pieces"](self.ROWS)["floor"]
         floor = [(0, 0), (900, 0), (900, 1500), (1500, 1500), (1500, 0), (12600, 0), (12600, 9600), (0, 9600)]
         insts, (short, first) = L["slab_plan"](floor, self.RECT, 300, tile, "b", "b.floor")
@@ -1279,11 +1280,12 @@ class Decks(unittest.TestCase):
         _, (short, first) = L["slab_plan"](two, self.RECT, 300, tile, "b", "b.floor")
         self.assertEqual((short, tuple(first)), (9, (1050, 1050)))            # the first, not the last, of the nine
         turned = Upward.turned(self.RECT, 30)
-        self.assertEqual(L["slab_plan"](turned, turned, 300, tile, "b", "b.floor"), ([], (None, None)))
+        insts, (short, _) = L["slab_plan"](turned, turned, 300, tile, "b", "b.floor")
+        self.assertEqual((len(insts), short), (48, 0))
         out = self.plan(turned, roof="flat")
-        self.assertEqual([(n["code"], n.get("turned"), n.get("flat")) for n in out["notes"]],
-                         [("slab_open", True, None), ("roof_none", None, False)])
-        self.assertEqual(out["roof"], None)
+        self.assertEqual([n["code"] for n in out["notes"] if n["code"] in ("slab_open", "roof_none")], [])
+        self.assertEqual(len(self.tiles(out, "hall_s0")), 48)
+        self.assertIsNotNone(out["roof"])
 
     def test_a_gable_over_a_square_and_over_a_turned_rectangle(self):
         """Of equal sides the first carries the eave. A rectangle turned off the axes, its corners

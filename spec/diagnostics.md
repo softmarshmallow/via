@@ -165,7 +165,7 @@ no `position` is a defect (TODO lesson: a lint finding with no location).
 
 - The message says what is wrong, as fact, with the numbers that show it: the value, the limit, the
   two clashing values. Numbers are written in the form `numbers.md` 3.4 fixes.
-- The hint says what to change: a key to write or remove, a value, a name, or a command (`via lock`).
+- The hint names a key to write or remove, a value to change, a name or a command such as `via trust`.
   It names the thing to edit. "Check your input" is not a hint. An info's hint says what to write
   to get another outcome.
 - Neither holds a file, line, column or byte offset. They are stored with the node's value and
@@ -580,7 +580,7 @@ Each group's codes are in its chapter's Diagnostics table.
 | `formula` | `formulas.md` | Formula syntax, names, types, rates, values. |
 | `field` | `fields.md` | Roles, types, rows, raster files, effects cut at their radius. |
 | `authority` | `authority.md` | Kinds, effects, clashes between firm statements. |
-| `identity` | `identity.md` | Ids and places, produced names, pins, clears, locks. |
+| `identity` | `identity.md` | Ids and places, produced names, pins, clears and reserved lock codes. |
 | `geom` | `geometry.md` | The kernel: shapes, networks, offsets, cells, masks. |
 | `surface` | `surfaces.md` | Surfaces, bounds, mounts, where two surfaces meet. |
 | `place`, `set`, `run`, `scatter` | `rules.md` | Placement, the three rules, overlap, relief, `keep_out`. |

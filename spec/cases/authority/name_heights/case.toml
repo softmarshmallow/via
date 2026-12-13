@@ -1,0 +1,111 @@
+format = "via-case-1"
+summary = "A named offset mount on a slope takes the scaled rise above the support at its XY; the named pivot takes the scaled sink. A vertical stock edit changes the referring attribute and identifies its cause in a warm build."
+milestone = 7
+actions = ["program", "trust", "base", "raise", "warm", "sink", "sunk", "restore_sink", "clean"]
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes"]
+exit = 0
+
+[action.base]
+via = ["build", "world.toml", "--out", "build/base"]
+out = "build/base"
+exit = 0
+
+[action.base.file.seat]
+path = "build/base/features.json"
+pointer = "/features/0/attrs/seat/at"
+value = [5, 5, 15.5]
+
+[action.base.file.pivot]
+path = "build/base/features.json"
+pointer = "/features/0/attrs/pivot/at"
+value = [4, 5, 11.5]
+
+[action.base.file.worker]
+path = "build/base/export/points/seats.json"
+pointer = "/0"
+value = [5000, 5000, 15.5, 1]
+
+[action.raise]
+replace = "pack.toml"
+find = "rise = 1.5"
+with = "rise = 2"
+
+[action.warm]
+via = ["build", "world.toml", "--against", "build/base", "--out", "build/warm"]
+out = "build/warm"
+exit = 0
+
+[action.warm.file.worker]
+path = "build/warm/export/points/seats.json"
+pointer = "/0"
+value = [5000, 5000, 16.5, 1]
+
+[action.warm.file.change]
+path = "build/warm/changes.json"
+pointer = "/entries/0"
+includes = { name = "marker", keys = ["attrs.seat"], what = ["changed"] }
+
+[action.warm.file.prior]
+path = "build/warm/changes.json"
+pointer = "/entries/0/before/values/attrs.seat/at"
+value = [5, 5, 15.5]
+
+[action.warm.file.current]
+path = "build/warm/changes.json"
+pointer = "/entries/0/after/values/attrs.seat/at"
+value = [5, 5, 16.5]
+
+[action.warm.file.cause]
+path = "build/warm/changes.json"
+pointer = "/entries/0/causes/0/cause"
+value = "asset.timber.mounts"
+
+[action.clean]
+via = ["build", "world.toml", "--store", "fresh", "--out", "build/warm"]
+out = "build/warm"
+exit = 0
+
+[action.clean.same.features]
+action = "warm"
+what = "build/warm/features.json"
+
+[action.sink]
+replace = "pack.toml"
+find = "sink = 0.25"
+with = "sink = 0.5"
+
+[action.sunk]
+via = ["build", "world.toml", "--against", "build/warm", "--out", "build/sunk"]
+out = "build/sunk"
+exit = 0
+
+[action.sunk.file.pivot]
+path = "build/sunk/features.json"
+pointer = "/features/0/attrs/pivot/at"
+value = [4, 5, 11]
+
+[action.sunk.file.seat]
+path = "build/sunk/features.json"
+pointer = "/features/0/attrs/seat/at"
+value = [5, 5, 16.5]
+
+[action.sunk.file.change]
+path = "build/sunk/changes.json"
+pointer = "/entries/0"
+includes = { name = "marker", keys = ["attrs.pivot"], what = ["changed"] }
+
+[action.sunk.file.cause]
+path = "build/sunk/changes.json"
+pointer = "/entries/0/causes/0/cause"
+value = "asset.timber.sink"
+
+[action.restore_sink]
+replace = "pack.toml"
+find = "sink = 0.5"
+with = "sink = 0.25"

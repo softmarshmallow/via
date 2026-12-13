@@ -1,0 +1,3 @@
+[kind.marker]
+requires = ["seat", "pivot"]
+names = ["seat", "pivot"]

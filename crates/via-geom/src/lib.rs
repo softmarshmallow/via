@@ -28,6 +28,7 @@
 //! | [`names`] | identity.md 2: place keys of junctions, edges, areas, cells |
 //! | [`held`] | identity.md 4: pins and clears on a producer's instances |
 //! | [`kernel`] | 7, the `via kernel` command's files |
+//! | [`touch`] | `rules.md` 8.1 (R80): when two bodies only touch |
 
 // Parallel arrays indexed by vertex, half-edge and cycle are the arrangement's form; an index loop
 // over them reads plainer than zipped iterators.
@@ -51,6 +52,7 @@ pub mod offset;
 pub mod overlay;
 pub mod pred;
 pub mod shape;
+pub mod touch;
 pub mod triangulate;
 
 pub use diag::{Code, GeomDiag};

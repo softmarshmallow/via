@@ -11,8 +11,8 @@ toward = "sea_cave.mouth"
 
 [feature.in_cave]                             # on the cave's floor, looking out
 kind    = "bookmark"
-at      = [102, 86]                           # on the floor's line; `changes/move_cave.toml` moves it too:
-surface = "sea_cave.floor"                    # placed `on` the cave it stands on the terrain (TODO)
+at      = [102, 86]                           # in the lower chamber; `changes/move_cave.toml` moves it too:
+surface = "cavern_lower.floor"
 toward  = "sea_cave.mouth"
 
 [feature.along_cliff]                         # the face from its foot, looking east along it

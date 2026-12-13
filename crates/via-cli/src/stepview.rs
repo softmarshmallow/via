@@ -161,6 +161,8 @@ pub fn traced(method: &str) -> bool {
             | "surface.meetings"
             | "surface.surfaces_at"
             | "surface.sample"
+            | "surface.terrain_at"
+            | "surface.terrain_cut"
     )
 }
 
@@ -204,7 +206,7 @@ pub fn normalise(method: &str, params: &Value, grid: &Grid) -> Value {
     let mut m: Map<String, Value> = params.as_object().cloned().unwrap_or_default();
     m.remove("call");
     m.insert("method".into(), json!(method));
-    for k in ["fields", "columns"] {
+    for k in ["fields", "columns", "resolve_names"] {
         if let Some(v) = m.get(k) {
             let s = sorted_strings(v);
             m.insert(k.into(), s);
@@ -628,7 +630,12 @@ impl<'a> View<'a> {
     }
 
     /// A feature list (4.3) of these rows, with these attribute columns.
-    fn feature_list(&self, rows: &[Row], columns: &Value) -> Result<Value, Refusal> {
+    fn feature_list(
+        &self,
+        rows: &[Row],
+        columns: &Value,
+        names: &[&str],
+    ) -> Result<Value, Refusal> {
         // The core's own columns (protocol.md 3.3): an attribute of the same name is never a
         // column, so it cannot overwrite them. Named in `columns`, or under `*`, the name gives
         // the core column, which is always there. `class` is a core column when any row is a
@@ -793,6 +800,50 @@ impl<'a> View<'a> {
                 )))?,
             );
         }
+        for name in names {
+            let points: Vec<_> = rows
+                .iter()
+                .map(|r| self.build.features.get(&r.name)?.names.get(*name))
+                .collect();
+            let heights: Vec<_> = points
+                .iter()
+                .map(|p| {
+                    p.and_then(|(target, _)| {
+                        self.build.named_heights.get(target).copied().flatten()
+                    })
+                })
+                .collect();
+            for (suffix, col) in [
+                (
+                    "x",
+                    Column::I32(
+                        points
+                            .iter()
+                            .map(|p| p.map_or(0, |(_, xy)| xy.0 as i32))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "y",
+                    Column::I32(
+                        points
+                            .iter()
+                            .map(|p| p.map_or(0, |(_, xy)| xy.1 as i32))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "z",
+                    Column::F64(heights.iter().map(|z| z.unwrap_or(0.0)).collect()),
+                ),
+                (
+                    "z?",
+                    Column::U8(heights.iter().map(|z| u8::from(z.is_some())).collect()),
+                ),
+            ] {
+                m.insert(format!("{name}.{suffix}"), put(Shaped::flat(col))?);
+            }
+        }
         Ok(Value::Object(m))
     }
 
@@ -802,7 +853,25 @@ impl<'a> View<'a> {
         if let Some(region) = self.within(p.get("within"))? {
             rows.retain(|r| meets(&region, r));
         }
-        self.feature_list(&rows, p.get("columns").unwrap_or(&Value::Null))
+        let mut names = Vec::new();
+        if let Some(want) = p.get("resolve_names") {
+            for n in want
+                .as_array()
+                .ok_or_else(|| invalid("resolve_names: a list of attribute names"))?
+            {
+                let n = n
+                    .as_str()
+                    .filter(|n| via_doc::is_id(n))
+                    .ok_or_else(|| invalid("resolve_names: expected an attribute name"))?;
+                names.push(n);
+            }
+            names.sort_unstable();
+            names.dedup();
+            if !names.is_empty() {
+                self.require_finished_build("resolve_names")?;
+            }
+        }
+        self.feature_list(&rows, p.get("columns").unwrap_or(&Value::Null), &names)
     }
 
     // ---- instances -------------------------------------------------------------------------
@@ -1068,6 +1137,66 @@ impl<'a> View<'a> {
             return Err(invalid("x and y: columns of one length"));
         }
         Ok(xs.into_iter().zip(ys).collect())
+    }
+
+    /// Delivered terrain and named endpoint heights require the final grounded build.
+    fn require_finished_build(&self, method: &str) -> Result<(), Refusal> {
+        if self.rank.is_none() && self.step.when != "generate" {
+            return Ok(());
+        }
+        let subject = format!("step.{}", self.step.id);
+        let message = format!("`{method}()` is answered at `lint` and `export` only");
+        let d = Diag::new(
+            codes::surface::TOO_EARLY,
+            Subject::entity("step", self.step.id.clone()),
+            Site::Header,
+            txt(format!(
+                "step `{}` asked for `{method}()` at `generate`",
+                self.step.id
+            )),
+            txt("ask from a `lint` or `export` step, which reads the finished build".into()),
+        );
+        Err(Refusal {
+            code: -32006,
+            message,
+            data: Some(json!({"code": "surface.too_early", "subject": subject})),
+            diag: Some(d),
+        })
+    }
+
+    /// `surface.terrain_at` (`surfaces.md` 2.8): the delivered height and presence, in point order.
+    fn terrain_at(&self, p: &Value) -> Result<Value, Refusal> {
+        self.require_finished_build("terrain_at")?;
+        let terrain = via_model::query::Terrain::of(self.build);
+        let pts = self.points(p)?;
+        let mut inside = Vec::with_capacity(pts.len());
+        let mut heights = Vec::with_capacity(pts.len());
+        for (x, y) in pts {
+            let z = terrain.as_ref().and_then(|t| t.delivered_z(x, y));
+            inside.push(u8::from(z.is_some()));
+            heights.push(z.unwrap_or(0.0));
+        }
+        Ok(json!({
+            "inside": self.terrain_column(&Shaped::flat(Column::Bool(inside)))?,
+            "z": self.terrain_column(&Shaped::flat(Column::F64(heights)))?,
+        }))
+    }
+
+    /// `surface.terrain_cut` (`surfaces.md` 2.8): the delivered mask, as an array of quad rows.
+    fn terrain_cut(&self) -> Result<Value, Refusal> {
+        self.require_finished_build("terrain_cut")?;
+        let Some(cut) = &self.build.cut else {
+            return Ok(Value::Null);
+        };
+        self.terrain_column(&Shaped {
+            shape: vec![(self.grid.ny - 1) as usize, (self.grid.nx - 1) as usize],
+            column: Column::Bool(cut.clone()),
+        })
+    }
+
+    fn terrain_column(&self, column: &Shaped) -> Result<Value, Refusal> {
+        column::write_shaped(column, self.objects)
+            .map_err(|e| refuse(-32603, format!("a terrain column could not be stored: {e}")))
     }
 
     /// `surface.surfaces_at` (`surfaces.md` 2.1): every surface in the view at each point, a
@@ -1418,10 +1547,13 @@ impl<'a> View<'a> {
         for sel in sels {
             let names = self.field_names(&sel)?;
             let [name] = names.as_slice() else {
-                return Err(invalid(format!(
-                    "`{sel}` matches {} fields; a read names one field per entry",
-                    names.len()
-                )));
+                return Err(Refusal {
+                    data: Some(json!({"selector": sel, "matches": names.len()})),
+                    ..invalid(format!(
+                        "`{sel}` matches {} fields; a read names one field per entry",
+                        names.len()
+                    ))
+                });
             };
             let scoped = self.scoped_values(name);
             if scoped.is_none() {
@@ -1582,7 +1714,7 @@ impl<'a> View<'a> {
                 v.sort_by(|x, y| x.as_bytes().cmp(y.as_bytes()));
                 v.dedup();
                 for c in &v {
-                    if !known.contains(c) {
+                    if c != "delivery" && !known.contains(c) {
                         return Err(invalid(format!("`{c}` is not a fact of the pack")));
                     }
                 }
@@ -1638,6 +1770,15 @@ impl<'a> View<'a> {
                 ),
             };
             let col = match c.as_str() {
+                "delivery" => {
+                    let records: Result<Vec<_>, _> = assets
+                        .iter()
+                        .map(|a| crate::out::asset_json(a, pack).map(|j| j.canonical()))
+                        .collect();
+                    Shaped::flat(Column::Str(records.map_err(|_| {
+                        refuse(-32603, "asset delivery record could not be serialized")
+                    })?))
+                }
                 "size" => ints(&|a| a.size.to_vec(), 3),
                 "bounds" => ints(&|a| a.bounds.to_vec(), 6),
                 "origin" => ints(&|a| a.origin.to_vec(), 3),
@@ -1963,7 +2104,7 @@ impl<'a> View<'a> {
 
     /// A feature list of found shapes: geometry columns only.
     fn found_list(&self, rows: &[Row]) -> Result<Value, Refusal> {
-        let mut v = self.feature_list(rows, &Value::Null)?;
+        let mut v = self.feature_list(rows, &Value::Null, &[])?;
         if let Value::Object(m) = &mut v {
             for k in ["name", "kind", "authority", "layer"] {
                 m.remove(k);
@@ -2116,6 +2257,8 @@ impl<'a> View<'a> {
             "surface.meetings" => self.meetings(),
             "surface.surfaces_at" => self.surfaces_at(params),
             "surface.sample" => self.sample(params),
+            "surface.terrain_at" => self.terrain_at(params),
+            "surface.terrain_cut" => self.terrain_cut(),
             m => Err(Refusal {
                 code: -32601,
                 message: format!("unknown method {m}"),
@@ -2212,7 +2355,10 @@ impl<'a> View<'a> {
                 !bad.fields.is_empty()
             }
             // The terrain and every kind surface: any failed field or feature may be one.
-            "surface.surfaces_at" | "surface.sample" => {
+            "surface.surfaces_at"
+            | "surface.sample"
+            | "surface.terrain_at"
+            | "surface.terrain_cut" => {
                 !bad.fields.is_empty() || !bad.features.is_empty() || !bad.steps.is_empty()
             }
             _ => false,

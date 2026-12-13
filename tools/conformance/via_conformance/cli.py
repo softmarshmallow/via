@@ -1,6 +1,6 @@
 """The command line of the runner (conformance.md 6).
 
-    run --via PATH --milestone N [--chapter C] [--case ID] [--jobs N] [--record DIR]
+    run --via PATH [--test-via PATH] --milestone N [--chapter C] [--case ID] [--jobs N] [--record DIR]
     compare A B
     list [--milestone N]
 
@@ -14,6 +14,7 @@ seconds.
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import os
 import sys
 import tempfile
@@ -55,6 +56,14 @@ def _selected(found: list[model.Discovered], chapter: str | None, case: str | No
     ]
 
 
+def _requires_test_binary(actions: list[model.Action]) -> bool:
+    return any(
+        key.startswith("VIA_TEST_")
+        for action in actions
+        for key in action.table.get("env", {})
+    )
+
+
 def cmd_run(ns: argparse.Namespace) -> int:
     repo = Path(ns.repo).resolve()
     via = Path(ns.via).resolve() if ns.via else _default_via(repo)
@@ -70,6 +79,13 @@ def cmd_run(ns: argparse.Namespace) -> int:
     work_root = Path(ns.work_root).resolve() if ns.work_root else Path(tempfile.gettempdir())
     work_root.mkdir(parents=True, exist_ok=True)
     settings = Settings(via=via, repo=repo, milestone=ns.milestone, work_root=work_root, timeout=ns.timeout)
+    test_settings = settings
+    if ns.test_via:
+        test_via = Path(ns.test_via).resolve()
+        if not test_via.is_file():
+            print(f"error: missing test binary {test_via}", file=sys.stderr)
+            return 2
+        test_settings = replace(settings, via=test_via)
     registry = diags.Registry(repo / "spec" / "diagnostics.toml")
     found = _selected(model.discover(repo / "spec" / "cases"), ns.chapter, ns.case)
     if not found:
@@ -79,7 +95,8 @@ def cmd_run(ns: argparse.Namespace) -> int:
     def one(d: model.Discovered) -> Outcome:
         if d.case is None:
             return Outcome(f"{d.chapter}/{d.folder.name}", "error", [d.error or "malformed"])
-        return run_case(d.case, settings, registry)
+        binary = test_settings if _requires_test_binary(d.case.actions) else settings
+        return run_case(d.case, binary, registry)
 
     if ns.jobs > 1:
         with ThreadPoolExecutor(max_workers=ns.jobs) as pool:
@@ -151,6 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run the cases against a via binary")
     r.add_argument("--via", help="the via binary (default: $CARGO_TARGET_DIR/debug/via or target/debug/via, refused when older than crates/)")
+    r.add_argument("--test-via", help="debug binary for cases that inject VIA_TEST_* variables")
     r.add_argument("--milestone", type=int, required=True, help="the milestone being worked on; cases above it are pending")
     r.add_argument("--chapter")
     r.add_argument("--case")

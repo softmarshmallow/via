@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use via_diag::{codes, Code, Diag, Site, Subject};
+use via_graph::Digest;
 
 use crate::text;
 
@@ -225,6 +226,149 @@ fn serde_json_str(s: &str) -> String {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Material {
     pub colour: [f64; 3],
+    pub texture: Option<MaterialTexture>,
+    /// Reader-owned values, empty when the pack omits `params` (2.6).
+    pub params: toml::Table,
+}
+
+/// An optional image's binding. A file that could not be read carries a pack diagnostic.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MaterialTexture {
+    /// The image's path relative to the pack's root.
+    pub file: String,
+    /// Metres covered by one repeat of the image.
+    pub repeat: f64,
+    pub digest: Option<Digest>,
+}
+
+fn material_texture(
+    r: &mut Reader<'_>,
+    subject: &str,
+    file: Option<&toml::Value>,
+    repeat: Option<&toml::Value>,
+    root: Option<&Path>,
+) -> (Option<MaterialTexture>, Option<Diag>) {
+    if file.is_some() != repeat.is_some() {
+        r.fault(
+            codes::pack::MATERIAL_REPEAT,
+            subject,
+            None,
+            "a material has `file` without `repeat`, or `repeat` without `file`",
+            "write both, or neither",
+        );
+    }
+    let repeat = repeat.and_then(|v| match double(v) {
+        Some(n) if n > 0.0 => Some(n),
+        Some(_) => {
+            r.fault(
+                codes::pack::RANGE,
+                subject,
+                Some("repeat"),
+                "`repeat` must be above 0",
+                "write the number of metres covered by one repeat of the image",
+            );
+            None
+        }
+        None => {
+            r.fault(
+                codes::doc::TYPE,
+                subject,
+                Some("repeat"),
+                "`repeat` takes a finite number",
+                "write the number of metres covered by one repeat of the image",
+            );
+            None
+        }
+    });
+    let Some(file) = file else {
+        return (None, None);
+    };
+    let Some(written) = file.as_str() else {
+        r.fault(
+            codes::doc::TYPE,
+            subject,
+            Some("file"),
+            "a material's `file` takes a path string",
+            "write the image's path relative to the pack's `root`",
+        );
+        return (None, None);
+    };
+    let file_fault = |(code, message, hint): (Code, String, String)| {
+        r.key_fault(code, subject, Some("file"), &message, &hint)
+    };
+    let parts = match crate::asset::written_parts(written) {
+        Ok(parts) => parts,
+        Err(why) => return (None, Some(file_fault(why))),
+    };
+    let (digest, fault) = match root.filter(|d| d.is_dir()) {
+        Some(root) => {
+            let missing = || {
+                (
+                    codes::pack::MISSING_FILE,
+                    format!("the material's file `{written}` cannot be read under `root`"),
+                    "write the path to a readable image under the pack's `root`".into(),
+                )
+            };
+            let content = crate::asset::open_in_root(root, &parts, written)
+                .map_err(|why| {
+                    if why.0 == codes::pack::MISSING_FILE {
+                        missing()
+                    } else {
+                        why
+                    }
+                })
+                .and_then(|path| std::fs::read(path).map_err(|_| missing()));
+            match content {
+                Ok(bytes) => (Some(Digest::of(&bytes)), None),
+                Err(why) => (None, Some(file_fault(why))),
+            }
+        }
+        None => (None, None),
+    };
+    let texture = repeat.map(|repeat| MaterialTexture {
+        file: parts.join("/"),
+        repeat,
+        digest,
+    });
+    (texture, fault)
+}
+
+/// Material parameters must be a table of document values (documents.md 1).
+fn material_params(r: &mut Reader<'_>, name: &str, value: Option<&toml::Value>) -> toml::Table {
+    fn contains_datetime(v: &toml::Value) -> bool {
+        match v {
+            toml::Value::Array(items) => items.iter().any(contains_datetime),
+            toml::Value::Table(entries) => entries.values().any(contains_datetime),
+            toml::Value::Datetime(_) => true,
+            _ => false,
+        }
+    }
+
+    let Some(v) = value else {
+        return toml::Table::new();
+    };
+    let subject = format!("material.{name}");
+    let Some(params) = v.as_table() else {
+        r.fault(
+            codes::doc::TYPE,
+            &subject,
+            Some("params"),
+            "material `params` takes a table",
+            "write `params = { ... }`",
+        );
+        return toml::Table::new();
+    };
+    if contains_datetime(v) {
+        r.fault(
+            codes::doc::TYPE,
+            &subject,
+            Some("params"),
+            "a material parameter contains a TOML date or time",
+            "quote the date or time to store it as a string",
+        );
+        return toml::Table::new();
+    }
+    params.clone()
 }
 
 /// A read pack.
@@ -261,6 +405,8 @@ pub struct Pack {
     /// lower-detail copies. A build raises an asset's only when the world uses it; `via pack
     /// check` raises them all.
     pub asset_diags: BTreeMap<String, Vec<Diag>>,
+    /// Faults opening each material image, raised when used or by `via pack check`.
+    pub material_diags: BTreeMap<String, Diag>,
     /// Built with `--stand-ins` (9): each model asset is drawn as a box of its accepted facts.
     pub stand_ins: bool,
     /// Assets an import's pack binds and this world's does not (`composition.md` 10), by id:
@@ -377,7 +523,7 @@ impl Pack {
     /// `pack.unaccepted`, the comparison with the facts file (no instances: there is no world)
     /// and `pack.stale_facts`.
     pub fn check_diagnostics(&self) -> Vec<Diag> {
-        let mut out: Vec<Diag> = self.asset_diags.values().flatten().cloned().collect();
+        let mut out: Vec<Diag> = self.bound_file_diagnostics().cloned().collect();
         out.extend(crate::asset_facts::unaccepted(self));
         out.extend(crate::asset_facts::compare(
             self,
@@ -388,32 +534,48 @@ impl Pack {
         out
     }
 
-    /// The files a build reads through the pack besides the pack file (`graph.md` 1, 2.2 "Bound
-    /// files", 4 "An input"): every bound file of every model asset, by its pack path, and the
-    /// facts file, absent or not.
-    /// A pack with no model asset binds no file and needs no facts file: it has no leaves.
-    pub fn leaves(&self) -> Vec<(String, via_graph::Digest)> {
-        let mut out: BTreeMap<String, via_graph::Digest> = BTreeMap::new();
+    /// The diagnostics of all bound assets and materials for pack commands.
+    pub fn bound_file_diagnostics(&self) -> impl Iterator<Item = &Diag> {
+        self.asset_diags
+            .values()
+            .flatten()
+            .chain(self.material_diags.values())
+    }
+
+    /// Included pack text, model files and the facts file when the pack has a model
+    /// (`graph.md` 1, `assets.md` 2.2, 2.8 and 4).
+    pub(crate) fn asset_leaves(&self) -> BTreeMap<String, Digest> {
+        let mut out = BTreeMap::new();
         // 2.8: an included pack's text is read as this pack file is, model or none.
         for (name, d) in &self.included {
             out.insert(name.clone(), *d);
         }
         if !self.assets.values().any(|a| a.model.is_some()) {
-            return out.into_iter().collect();
+            return out;
         }
         for a in self.assets.values() {
             let Some(m) = &a.model else { continue };
             for (rel, d) in &m.files {
-                let digest = via_graph::Digest::from_hex(d)
-                    .unwrap_or_else(|| via_graph::Digest::of(d.as_bytes()));
+                let digest = Digest::from_hex(d).unwrap_or_else(|| Digest::of(d.as_bytes()));
                 out.insert(self.root.pack_path(rel), digest);
             }
         }
         let facts = match std::fs::read(&self.facts_path) {
-            Ok(b) => via_graph::Digest::of(&b),
-            Err(_) => via_graph::Digest::of(b"\0absent"),
+            Ok(b) => Digest::of(&b),
+            Err(_) => Digest::of(b"\0absent"),
         };
         out.insert(self.facts_display.clone(), facts);
+        out
+    }
+
+    /// All files the pack reads besides its own text: model files, material images and texts.
+    pub fn leaves(&self) -> Vec<(String, Digest)> {
+        let mut out = self.asset_leaves();
+        for texture in self.materials.values().filter_map(|m| m.texture.as_ref()) {
+            if let Some(digest) = texture.digest {
+                out.insert(self.root.pack_path(&texture.file), digest);
+            }
+        }
         out.into_iter().collect()
     }
 
@@ -711,6 +873,18 @@ struct Reader<'a> {
 
 impl Reader<'_> {
     fn fault(&mut self, code: Code, subject: &str, key: Option<&str>, message: &str, hint: &str) {
+        self.diags
+            .push(self.key_fault(code, subject, key, message, hint));
+    }
+
+    fn key_fault(
+        &self,
+        code: Code,
+        subject: &str,
+        key: Option<&str>,
+        message: &str,
+        hint: &str,
+    ) -> Diag {
         let subj = Subject::parse(&match key {
             Some(k) => format!("{subject}.{k}"),
             None => subject.to_string(),
@@ -722,7 +896,7 @@ impl Reader<'_> {
             .and_then(|t| span_in(t.get_ref(), subject, key))
             .unwrap_or(0..0);
         let site = self.text_site(&span);
-        self.diags.push(text::diag(code, subj, site, message, hint));
+        text::diag(code, subj, site, message, hint)
     }
 
     /// The last fault with the nearest of `names` to `written` (`diagnostics.md` 1.3).
@@ -1139,31 +1313,18 @@ fn read_chain(path: &Path, display: &str, chain: &mut Chain) -> (Option<Pack>, V
                         Some(c) if c.len() == 3 => [c[0], c[1], c[2]],
                         _ => [0.8, 0.8, 0.8],
                     };
-                    // 2.6: a material's `file` is checked from M1, relative to `root`. A missing
-                    // `root` is reported once, below, and stands for its files.
-                    if let (Some(f), Some(dir)) = (m.get("file").and_then(|v| v.as_str()), &root) {
-                        if dir.is_dir() && !dir.join(f).is_file() {
-                            r.fault(
-                                codes::pack::MISSING_FILE,
-                                &format!("material.{name}"),
-                                Some("file"),
-                                &format!("the material's file `{f}` does not exist under `root`"),
-                                "write the path relative to the pack's `root`",
-                            );
-                        }
+                    let (texture, fault) = material_texture(
+                        &mut r,
+                        &format!("material.{name}"),
+                        m.get("file"),
+                        m.get("repeat"),
+                        root.as_deref(),
+                    );
+                    if let Some(fault) = fault {
+                        pack.material_diags.insert(name.clone(), fault);
                     }
-                    let has_file = m.get("file").is_some();
-                    let has_repeat = m.get("repeat").is_some();
-                    if has_file != has_repeat {
-                        r.fault(
-                            codes::pack::MATERIAL_REPEAT,
-                            &format!("material.{name}"),
-                            None,
-                            "a material has `file` without `repeat`, or `repeat` without `file`",
-                            "write both, or neither",
-                        );
-                    }
-                    pack.materials.insert(name.clone(), Material { colour });
+                    let params = material_params(&mut r, name, m.get("params"));
+                    pack.materials.insert(name.clone(), Material { colour, texture, params });
                 }
             }
             ("asset" | "root" | "defaults" | "include", _) => {}
@@ -1513,7 +1674,12 @@ fn include(
                     .chain(std::iter::once(&m.file))
                     .chain(m.detail.iter())
                     .any(|f| moved(f).is_none())
-            });
+            })
+            || sub
+                .materials
+                .values()
+                .filter_map(|m| m.texture.as_ref())
+                .any(|t| moved(&t.file).is_none());
         if outside {
             pack.failed = true;
             r.fault(
@@ -1593,8 +1759,12 @@ fn include(
             if own_materials.contains(name) {
                 continue;
             }
+            let mut m = m.clone();
+            if let Some(texture) = m.texture.as_mut() {
+                texture.file = moved(&texture.file);
+            }
             match pack.materials.get(name) {
-                Some(have) if have != m => {
+                Some(have) if *have != m => {
                     let other = material_from.get(name).cloned().unwrap_or_default();
                     r.fault(
                         codes::pack::INCLUDE_CLASH,
@@ -1608,7 +1778,10 @@ fn include(
                 }
                 Some(_) => {}
                 None => {
-                    pack.materials.insert(name.clone(), m.clone());
+                    pack.materials.insert(name.clone(), m);
+                    if let Some(d) = sub.material_diags.get(name) {
+                        pack.material_diags.insert(name.clone(), d.clone());
+                    }
                     material_from.insert(name.clone(), format!("the include `{prefix}`"));
                     if let Some(d) = sub.declared.get(&format!("material.{name}")) {
                         pack.declared.insert(format!("material.{name}"), d.clone());

@@ -51,10 +51,12 @@ path   = "build/raise/instances/names.txt"
 prefix = "row#"
 count  = 24
 
+# 11 since R80 (12 before): `bush#s2000_9_13` stands at (18.601, 26.713), and its 16-sided outline
+# clips the hut's corner at (19, 27) by under a millimetre, which is touching (rules.md 8.1).
 [action.raise.diag.removed]
 code    = "identity.pin_removed"
 subject = "pin.mark"
-data    = { count = 12 }
+data    = { count = 11 }
 
 # A box on the terrain under the hut: two levels while hall_g is the lowest.
 [action.barrel]

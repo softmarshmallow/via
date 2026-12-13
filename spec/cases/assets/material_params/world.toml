@@ -1,0 +1,28 @@
+name = "yard"
+extent = [0, 0, 192, 64]
+resolution = 1
+pack = "pack.toml"
+include = ["structure"]
+
+[feature.crossing]
+kind = "platform"
+region = [[80, 8], [90, 8], [90, 12], [80, 12]]
+
+[field.height]
+role = "surface"
+base = 0
+
+[field.finish]
+type = "weights"
+role = "material"
+
+[field.finish.then.base]
+paint = "plain"
+
+[field.finish.then.west]
+paint = "deck"
+mask = "= if(x < 60, 1, 0)"
+
+[instance.marker]
+asset = "marker"
+at = [140, 20]

@@ -1,0 +1,48 @@
+name = "reach_cut"
+extent = [0, 0, 5, 5]
+resolution = 1
+include = ["building"]
+pack = "starter"
+
+[field.height]
+role = "surface"
+base = 0
+
+[feature.room]
+kind = "storey"
+region = [[1, 0], [2, 0], [2, 2], [3, 2], [3, 5], [1, 5]]
+level = -1
+
+[feature.west]
+at = [1, 1]
+
+[feature.east]
+at = [2, 1]
+
+[feature.corner]
+at = [1, 0]
+
+[feature.floor_south]
+at = [2, 3]
+
+[feature.floor_north]
+at = [2, 4]
+
+[step.reach]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "lib:review/reach.py"]
+
+[step.reach.params]
+reach = [
+  { profile = "walker", from = "west", to = ["corner"] },
+  { profile = "walker", from = "floor_south", to = ["floor_north"] },
+]
+sealed = [{ profile = "walker", from = "west", to = ["east"] }]
+
+[step.reach.params.profiles.walker]
+grade = 0.5
+step = 0.3
+width = 0.6
+wade = 0.3
+reach = 0

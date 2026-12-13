@@ -79,9 +79,12 @@ type Why = (Code, String, String);
 
 /// Joins `written` onto `folder` (both relative to `root`, by parts) by text (`documents.md` 7.2:
 /// `..` resolved before anything is opened). `None` when it climbs out of `root`.
-fn join_in_root(folder: &[String], written: &str) -> Option<Vec<String>> {
+fn join_in_root<'a>(
+    folder: &[String],
+    parts: impl Iterator<Item = &'a str>,
+) -> Option<Vec<String>> {
     let mut out = folder.to_vec();
-    for p in written.split('/') {
+    for p in parts {
         match p {
             "" | "." => {}
             ".." => {
@@ -95,7 +98,7 @@ fn join_in_root(folder: &[String], written: &str) -> Option<Vec<String>> {
 
 /// Opens a path relative to `root`, given as parts, by `documents.md` 7.2's walk, then refuses a
 /// symbolic link on the way (2.2: the bytes in the folder are the input).
-fn open_in_root(root: &Path, parts: &[String], shown: &str) -> Result<PathBuf, Why> {
+pub(crate) fn open_in_root(root: &Path, parts: &[String], shown: &str) -> Result<PathBuf, Why> {
     let joined = parts.join("/");
     if joined.is_empty() {
         return Err((
@@ -138,14 +141,27 @@ fn open_in_root(root: &Path, parts: &[String], shown: &str) -> Result<PathBuf, W
 
 /// A pack-text path (`file`, a `detail` copy) opened under `root`.
 fn open_written(root: &Path, written: &str) -> Result<(PathBuf, Vec<String>), Why> {
-    let Some(parts) = join_in_root(&[], written) else {
+    let parts = written_parts(written)?;
+    open_in_root(root, &parts, written).map(|p| (p, parts))
+}
+
+/// The root-relative parts of a path declared in pack text.
+pub(crate) fn written_parts(written: &str) -> Result<Vec<String>, Why> {
+    if written.starts_with('/') || has_scheme(written) {
         return Err((
+            codes::pack::OUTSIDE_ROOT,
+            format!("`{written}` is not relative to the pack's `root`"),
+            "write the path relative to the pack's `root`".into(),
+        ));
+    }
+    let parts = via_doc::path_parts(written)?;
+    join_in_root(&[], parts.iter().map(String::as_str)).ok_or_else(|| {
+        (
             codes::pack::OUTSIDE_ROOT,
             format!("`{written}` climbs out of the pack's `root`"),
             "move the file under `root`, or move `root`".into(),
-        ));
-    };
-    open_in_root(root, &parts, written).map(|p| (p, parts))
+        )
+    })
 }
 
 /// Whether a URI has a scheme (RFC 3986 3.1): letters, then letters, digits, `+`, `-` or `.`,
@@ -278,7 +294,7 @@ fn read_copy(
         let outside = if d.starts_with('/') || has_scheme(d) {
             None
         } else {
-            join_in_root(&folder, d)
+            join_in_root(&folder, d.split('/'))
         };
         let Some(uparts) = outside else {
             f.in_file(

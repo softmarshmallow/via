@@ -587,14 +587,6 @@ open, and its place here is its destination.
       33's run half (cut by the extent) owed. The `kitrun` fit lint of rules.md 10 is struck: a
       kit's fit is the library's (R67).
       (From M4 slice 1, 2026-11-16, left when `run` and `set` landed.)
-- [ ] **Bodies laid edge to edge that meet by the lattice's rounding are touching** (R69, owed).
-      Until the overlap test can tell, lib/building lays no floor tile off the axes. Candidates:
-      a tolerance of a lattice unit for two things one step returned; rows of tiles as runs.
-      (From K5 of docs/plan-kits.md, 2026-11-23.)
-      K8 evidence (`examples/court`, `turned`, 16.7 degrees off the axes): it is not only
-      tiles. 40 `place.crowded` of pieces that only abut: a corner post and the first panel of
-      the run beside it, a hip and the slope beside it, two hips of a short side, a door frame
-      and its post. Every wall and roof of a turned kit laid by posts is told so.
 - [ ] **Clumps of different parents and scatters still interpenetrate** (rules.md 15). Members now
   give way to their parent and earlier siblings; a scatter giving way to lower layers' scatters is
   the next question, decided at eye height.
@@ -699,9 +691,9 @@ open, and its place here is its destination.
 - [ ] A point feature's `surface` z as a meeting's default mount (3.3 now says so); until then the
   code gives the terrain. features.json gives its surface's z since M5 slice 2.
       (From M5 slice 1, 2026-11-16.)
-- [ ] The terrain's cut (surfaces.md 1.3, 4.4 item 4) is not served to a step: reach walks a cut quad
-  as ground (a floor with `cut` under a hill). Serve the cut (a field read, or `surfaces_at` leaving
-  the terrain out where cut), then read it.
+- [x] Serve the delivered terrain's cut and triangle height to finished steps, and make reach
+  respect missing terrain while retaining supported boundary paths and kind surfaces
+  (`surfaces.md` 2.8 and 4.4; cases `terrain_delivery`, `reach_cut`).
       (From lib/review reach over kind surfaces, 2026-11-17.)
 - [ ] -> spec/surfaces.md: Design volumes: bounded 3D fields for caves, overhangs and cliffs. Context: the coast spike
       meshed a sea cliff and cave from a density field whose base is the ground, blended back to the
@@ -1166,12 +1158,6 @@ open, and its place here is its destination.
 
 ### `spec/build.md`
 
-- [ ] A material's `file` and `repeat` do not reach the build. `build.md` 7 says the manifest's
-      `materials` hold them when written; only `colour` is. No code under `crates/via-cli/src`
-      names `repeat`, and `crates/via-model/src/pack.rs` only checks that the two come together.
-      Context: found by a reader checking the ledger's claim about ground materials, then seen in
-      the code; not confirmed by a build. Either write them, or change the chapter.
-      (From the revisit, 2026-11-18.)
 - [ ] -> spec/build.md (doctrine section 6: every field is exportable): **`atlas` exported no water and nothing said so.** A master with a `water` field and a viewer with
   none is silent. Lesson: a field every loader needs should not depend on a list someone forgot.
       (From the city's exits, 2026-11-12.)
@@ -1523,13 +1509,6 @@ open, and its place here is its destination.
 
 ### `lib/building`
 
-- [ ] **No flat roof or floor on a building turned off the axes** (lay.py rule 9): tiles are
-      instances on the millimetre lattice, and two that abut off the axes overlap by the
-      rounding, which the core takes for two things in one place (rules.md 8.1). So
-      `examples/high_street` runs its streets along the axes; first built at an angle, no house
-      had a roof. Owed: lay a turned building in its own frame and let abutting pieces of one
-      step overlap by the rounding (a tolerance in rules.md 8.1, or one instance per slab), the
-      first a street at an angle needs. (From T1 of docs/plan-fixes.md, 2026-11-24.)
 - [ ] **A row's frontage starts at a share of its street** (`follows`' `span`): where it should
       start past another row's houses, it holds only for the houses of the day. In
       `examples/high_street` `module` the deeper houses reach the lane's first (2 `row_meets`).
@@ -1779,14 +1758,6 @@ open, and its place here is its destination.
   check that holds the pieces to it.
       (From K6 of docs/plan-kits.md, 2026-11-23. A building's `storey_h` and `plinth` come from
       the kit since the fix plan's F3.)
-- [ ] **No floor tile on a building turned off the axes.** A tile is an instance on the
-  millimetre lattice; off the axes two that abut overlap by the rounding, and two instances of
-  one step in one place are `place.overlap`, an error (49 on the annex at 30 degrees). Walls
-  escape it because neighbours of one run are never compared. `lay` lays none and says so
-  (`slab_open`), and refuses a flat roof there. Candidates: rows of tiles as runs (needs a run
-  along a line a step returns, standing on a named surface); a tolerance of a lattice unit in
-  the overlap test. Lesson: "touching edges do not overlap" holds on the lattice only.
-      (From the review of K4, 2026-11-23.)
 - [ ] **A flight that ends within a wall's thickness of the wall ahead cuts a gap in it.**
   `wall_stretches` takes a flight's path for a crossing where it only comes near (a stair run to
   0.3 m of the far wall: 50 mm of that wall opens on both storeys). Older than K4; met again in

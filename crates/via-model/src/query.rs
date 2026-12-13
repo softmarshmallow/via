@@ -1,5 +1,6 @@
 //! The surface questions over a finished build (`surfaces.md` 2): `surfaces_at`, `sample`,
 //! `relief` and `meetings`, on the terrain (M1: every surface is the terrain, R25, R31).
+//! The delivered terrain query reads the cut and triangle split separately (2.8).
 //!
 //! The terrain is read as `fields.md` 1.2 reads a field: the grid cell by integer arithmetic, a
 //! point on a line two cells share taking the cell to its east (north), the last column (row)
@@ -20,6 +21,7 @@ pub struct Terrain<'b> {
     pub name: &'b str,
     grid: Grid,
     values: &'b [f32],
+    cut: Option<&'b [u8]>,
 }
 
 /// One answer of `sample` (2.2).
@@ -55,7 +57,9 @@ impl<'b> Terrain<'b> {
             .iter()
             .find(|(_, f)| f.role.as_deref() == Some("surface"))?;
         let values = f.values.as_deref()?;
-        (values.len() as u64 == grid.len()).then_some(Terrain { name, grid, values })
+        let mut terrain = Self::of_values(name, grid, values)?;
+        terrain.cut = b.cut.as_deref();
+        Some(terrain)
     }
 
     fn post(&self, i: u64, j: u64) -> f64 {
@@ -73,6 +77,45 @@ impl<'b> Terrain<'b> {
     pub fn inside(&self, x: i64, y: i64) -> bool {
         let [x0, y0, x1, y1] = self.grid.extent;
         x >= x0 && x <= x1 && y >= y0 && y <= y1
+    }
+
+    /// Height on the delivered terrain mesh (2.8). A grid edge or post belongs to the
+    /// mesh if any incident quad survives; the field underneath is independent.
+    pub fn delivered_z(&self, x: i64, y: i64) -> Option<f64> {
+        if !self.inside(x, y) || self.grid.nx < 2 || self.grid.ny < 2 {
+            return None;
+        }
+        let [x0, y0, ..] = self.grid.extent;
+        let r = self.grid.resolution;
+        let i = self.cell(x - x0, self.grid.nx);
+        let j = self.cell(y - y0, self.grid.ny);
+        let dx = x - x0 - i as i64 * r;
+        let dy = y - y0 - j as i64 * r;
+        // The usual cell is east/north of an internal grid line. Also try west/south on
+        // that line, since the edge of a kept quad is still delivered at a hole's rim.
+        let west = i - u64::from(i > 0 && dx == 0);
+        let south = j - u64::from(j > 0 && dy == 0);
+        let kept = (south..=j).rev().any(|row| {
+            (west..=i).rev().any(|col| {
+                let k = (row * (self.grid.nx - 1) + col) as usize;
+                self.cut.and_then(|cut| cut.get(k)) != Some(&1)
+            })
+        });
+        if !kept {
+            return None;
+        }
+        // At a shared edge, interpolation in the usual cell gives the same edge height
+        // even if that cell was cut.
+        let u = dx as f64 / r as f64;
+        let v = dy as f64 / r as f64;
+        let sw = self.post(i, j);
+        let ne = self.post(i + 1, j + 1);
+        let z = if dx >= dy {
+            (1.0 - u) * sw + (u - v) * self.post(i + 1, j) + v * ne
+        } else {
+            (1.0 - v) * sw + (v - u) * self.post(i, j + 1) + u * ne
+        };
+        Some(via_num::positive_zero(z))
     }
 
     /// `sample` at a lattice point (2.2): height and the interpolant's own gradient.
@@ -257,7 +300,12 @@ impl<'b> Terrain<'b> {
     /// The terrain as a view gives its posts (a step's stratum, `protocol.md` 3.3), `None` when
     /// the values do not cover the grid.
     pub fn of_values(name: &'b str, grid: Grid, values: &'b [f32]) -> Option<Terrain<'b>> {
-        (values.len() as u64 == grid.len()).then_some(Terrain { name, grid, values })
+        (values.len() as u64 == grid.len()).then_some(Terrain {
+            name,
+            grid,
+            values,
+            cut: None,
+        })
     }
 }
 
@@ -302,4 +350,42 @@ pub fn meetings(b: &Build) -> Vec<&Meeting> {
     let mut m: Vec<&Meeting> = b.meetings.iter().collect();
     m.sort_by(|x, y| (x.a.as_bytes(), x.b.as_bytes()).cmp(&(y.a.as_bytes(), y.b.as_bytes())));
     m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delivered_terrain_on_millimetre_grids() {
+        let grid = Grid::new([-3, -3, 3, 0], 3).unwrap();
+        let z = 0.1_f32;
+        let posts = [0.0, z, 0.0, 0.0, 0.0, 0.0];
+        let mut terrain = Terrain::of_values("height", grid, &posts).unwrap();
+        terrain.cut = Some(&[0, 1]);
+        assert_eq!(terrain.delivered_z(0, -3), Some(f64::from(z)));
+        assert_eq!(
+            terrain.delivered_z(0, -2),
+            Some((1.0 - 1.0 / 3.0) * f64::from(z))
+        );
+        assert_eq!(
+            terrain.delivered_z(-1, -2),
+            Some((2.0 / 3.0 - 1.0 / 3.0) * f64::from(z))
+        );
+        assert_eq!(terrain.delivered_z(1, -2), None);
+        assert_eq!(terrain.delivered_z(3, 0), None);
+
+        let grid = Grid::new([0, 0, 2, 1], 1).unwrap();
+        let mut terrain = Terrain::of_values("height", grid, &posts).unwrap();
+        terrain.cut = Some(&[0, 1]);
+        assert_eq!(terrain.delivered_z(1, 0), Some(f64::from(z)));
+        assert_eq!(terrain.delivered_z(2, 0), None);
+
+        let grid = Grid::new([0, 0, 2, 2], 1).unwrap();
+        let posts = [z; 9];
+        let mut terrain = Terrain::of_values("height", grid, &posts).unwrap();
+        terrain.cut = Some(&[0, 1, 1, 1]);
+        assert_eq!(terrain.delivered_z(1, 1), Some(f64::from(z)));
+        assert_eq!(terrain.delivered_z(1, 2), None);
+    }
 }

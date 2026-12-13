@@ -440,6 +440,7 @@ def chunk_digest_recomputed(cid: str, args: dict[str, Any], work: Path, ctx: dic
               if f.get("type") == "scalar" and f.get("file")}
     cuts = {k: np.load(root / f["cut"]) for k, (f, _) in fields.items() if f.get("cut")}
     mesh_file = {e["name"]: e["file"] for e in m.get("meshes", [])}
+    mesh_material = {e["name"]: e["material"] for e in m.get("meshes", []) if e.get("material")}
 
     def d(b: bytes) -> str:
         return blake3.digest(b)
@@ -465,7 +466,8 @@ def chunk_digest_recomputed(cid: str, args: dict[str, Any], work: Path, ctx: dic
             for r in range(first, first + count):
                 rows.append([names[r], asset, int(cols["x"][r]), int(cols["y"][r]), int(cols["face"][r]),
                              bits(cols["z"][r]), bits(cols["scale"][r]), bits(cols["tint"][r])])
-        mats = sorted({x for e in c.get("weights", {}).values() for x in e.get("materials", [])})
+        mats = {x for e in c.get("weights", {}).values() for x in e.get("materials", [])}
+        mats.update(mesh_material[n] for n in c.get("meshes", []) if n in mesh_material)
         obj = {
             "assets": {a: d(cj(m["assets"][a])) for a in c.get("instances", {}) if a in m.get("assets", {})},
             "features": {n: d(cj(by_name[n])) for n in c.get("features", [])},

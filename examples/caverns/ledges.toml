@@ -1,0 +1,4 @@
+[feature.grotto]
+kind = "cavern"
+on = "approach"
+layout = "opposed_ledges"

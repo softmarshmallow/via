@@ -76,10 +76,31 @@ Rules (ours):
    is the named line feature, from its first point to its last (from its last to its first with
    `reverse = true`, for the street's other side: a `follows` line runs the way its street does),
    and the row's own point is not read. The line is typically one with no kind that `follows` a street at a setback
-   (geometry.md 4), so the core moves it when the street moves, and the row with it. The line
-   must be straight: a point of it more than 10 mm off the line from its first to its last is
-   `row_bent` (warning), and the row is not laid: a street bent under its rows is not the rows'
-   fault. `along` with `to`, a name that is no feature, or a feature of one point, is `params`.
+   (geometry.md 4), so the core moves it when the street moves, and the row with it. A line no
+   point of which stands more than 10 mm off the chord from its first point to its last is
+   straight, and the row is laid along that chord as rule 2 lays one. `along` with `to`, a name
+   that is no feature, or a feature of one point, is `params`.
+13. **A row along a bent line** (R80's milestone). Each lot stands on a chord of the line: its
+   front from the line's point where the lot starts (`t` as arc length) to the next point of the
+   line one lot's width away, its back `depth` behind that chord. Where the line bows more than
+   `BOW` (1 m) off that chord between them (a corner inside the lot), the lot starts again at
+   the line's point that stood farthest off, the corner. Where the line between bulges to the
+   lot's side of its chord (the outside of a bend), the lot stands back from the chord by that
+   much, so no front comes nearer its street than the line. Where a lot would stand in one laid
+   before it in the row (the inside of a bend, where backs close up), it moves on along the line
+   `NUDGE` (0.25 m) at a time until it does not; and where the row levels its ground (`ground =
+   "level"`), until it stands `APART` (3 m) from every lot before it, but a neighbour it stands
+   wall to wall with, in line on one straight part of the line, so that two plots never level one
+   ground (lay.py rule 19, check's `plot_lost`). So on the outside of a bend lots fan out from
+   the line; on the inside they open a gap at the front. Lots
+   past the line's end (`lots`, rule 3) are laid on along its last segment, straight, and
+   `row_open` says how far the lots reach along the line, gaps at its bends included, and how
+   many stand wholly past its end, with no number of bays: a bent line's gaps are no whole bays.
+   `widths` (rule 11) fills the line's length, read along it. A line whose points are all one
+   point is `params`. Neighbours on a bend share no side, so
+   their ends are `end`, not `party` (rule 4). Ours. Cost: the gaps at a bend are not filled, and
+   a bend tighter than a lot's depth leaves its inside lots far apart, and a curve drawn as many
+   short segments, where no two lots are in line, is a street of houses standing apart.
 11. **A row that fills its frontage** (T1). `widths = [3, 4, 5]` (bays, whole numbers) in place
    of `lots`: lots are laid from the start, each as wide as a hash of the row's name and the
    lot's number picks from the list (as rule 5 picks heights; never its neighbour's width where
@@ -101,8 +122,9 @@ Rules (ours):
 
 Codes are `step.<id>.<code>`: `params` (error: a row's attribute, or a kit with no bay, said at
 that row, and the other rows are laid; or a key the step's `params` does not take, and no row is), `row_open`, `row_stair`, `row_meets`, `row_bent` and
-`row_short` (warnings: a row's line that bends or holds no lot is not laid, the others are; it is
-not the row's text but a street moved under it), `rows` (info, what was returned).
+`row_short` (warnings: a row's line that holds no lot is not laid, the others are; it is not the
+row's text but a street moved under it), `rows` (info, what was returned). `row_bent` is no longer
+said (rule 13): kept in `EXPLAIN` for a record read from before it.
 
 Library code imports only viasdk and the standard library (R19b).
 """
@@ -115,6 +137,11 @@ import viasdk
 FIT = 5              # mm a row may differ from its frontage and still close
 STRAIGHT = 10        # mm a point of an `along` line may stand off its chord (rule 10)
 SHARE = 1000         # mm of side two buildings share for it to be a party wall
+BOW = 1000           # mm a bent line may stand off a lot's front between its corners (rule 13)
+NUDGE = 250          # mm a lot moves on along a bent line until it clears those before it (rule 13)
+APART = 3000         # mm between two lots of a bent row that share no wall, where the row levels its
+                     # ground: two plots' aprons (lay.py `PLOT_APRON`, 1.5 m each), so neither plot
+                     # levels the other's wall (rule 13)
 PASSED = ("storey_h", "ground_h", "top_h", "plinth", "porch", "walk_out", "roof", "fill", "setback", "overhang",
           "ground", "max_cut", "grade")
 ATTRS = ["to", "along", "reverse", "kit", "depth", "lots", "widths", "heights", "storeys", *PASSED]
@@ -343,7 +370,10 @@ def plan_row(name, path, attrs, facts):
     read as `attrs["_line"]`: the line's points (mm), or None where no feature has the name."""
     to = attrs.get("to")
     if attrs.get("along") not in (None, ""):
-        (x0, y0), (x1, y1) = frontage(name, attrs)
+        line = frontage(name, attrs)
+        if len(line) > 2:
+            return plan_bent(name, line, attrs, facts)
+        (x0, y0), (x1, y1) = line
     else:
         if len(path) != 1:
             raise ParamError("at", f"`{name}` is not a point", "write where the row starts as `at = [x, y]`")
@@ -380,33 +410,9 @@ def plan_row(name, path, attrs, facts):
 
         def pt(u, v):
             return (x0 + e[0] * u + n[0] * v, y0 + e[1] * u + n[1] * v)
-        # Two rings: `exact`, which rules 4 and 7 test (a ring rounded to the millimetre is no
-        # longer parallel to its neighbour's off the axes), and the one returned, on the lattice.
         exact = [pt(at, 0), pt(at + wide, 0), pt(at + wide, deep), pt(at, deep)]
-        ring = [(int(round(x)), int(round(y))) for x, y in exact]
-        stair = stair_of([wide, deep, wide, deep], high, facts)
-        a = {"storeys": high, "kit": attrs["kit"],
-             "doors": [{"storey": 0, "side": 0, "at": (r + lot["door"] * m + facts["door"] / 2) / 1000}]}
-        for key in PASSED:
-            if attrs.get(key) not in (None, "", []):
-                a[key] = attrs[key]
-        if a.get("fill"):
-            a["fill"] = fill_for(a["fill"], high)
-        for key in ("setback", "overhang"):      # a storey a lot has not is not passed to it
-            if isinstance(a.get(key), list):
-                a[key] = [e for e in a[key] if not (isinstance(e, dict) and isinstance(e.get("storey"), (int, float))
-                                                    and e["storey"] >= high)]
-                if not a[key]:
-                    del a[key]
-        if stair:
-            a["stair"] = stair
-        b = {"key": f"{name}_{i}", "ring": ring, "exact": exact, "attrs": a, "lot": i, "lots": len(lots),
-             "row": name, "from": at, "to": at + wide}
-        if stair is False:
-            notes.append({"code": "row_stair", "row": name, "lot": i, "bays": lot["bays"], "storeys": high,
-                          "at": ring[0]})
-        else:
-            out.append(b)
+        b, note = building(name, i, len(lots), exact, lot, high, attrs, facts, deep, at, at + wide)
+        (notes if note else out).append(note or b)
         at += wide
     if left is not None:
         notes.append({"code": "row_left", "row": name, "left": left})
@@ -415,8 +421,194 @@ def plan_row(name, path, attrs, facts):
     return out, notes
 
 
+class Line:
+    """A polyline (mm) read by arc length: `at(s)`, laid on past its end along its last segment;
+    `reach(s, w)`, the arc length of the next point a straight `w` from `at(s)`; and `bow(s0, s1)`,
+    how far the line between stands off the chord, with the arc length of its farthest point."""
+
+    def __init__(self, pts, name=None):
+        self.p = [pts[0]] + [q for a, q in zip(pts, pts[1:]) if q != a]
+        if len(self.p) < 2:
+            raise ParamError("along", f"the line `{name}` runs along has no length: its points are one point",
+                             "name a line of two points or more apart")
+        self.s = [0.0]
+        for a, b in zip(self.p, self.p[1:]):
+            self.s.append(self.s[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        self.length = self.s[-1]
+
+    def at(self, s):
+        k = max(0, min(len(self.p) - 2, next((i for i in range(len(self.s) - 1) if s < self.s[i + 1]), len(self.p) - 2)))
+        a, b = self.p[k], self.p[k + 1]
+        t = (s - self.s[k]) / (self.s[k + 1] - self.s[k])
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+    def reach(self, s, w):
+        P = self.at(s)
+        for k in range(len(self.p) - 1):
+            if self.s[k + 1] <= s and k < len(self.p) - 2:
+                continue
+            a, b = self.p[k], self.p[k + 1]
+            seg = self.s[k + 1] - self.s[k]
+            d = ((b[0] - a[0]) / seg, (b[1] - a[1]) / seg)
+            f = (a[0] - P[0], a[1] - P[1])
+            # |f + u d| = w, u along the segment from `a` (mm): u = -f.d + sqrt((f.d)^2 - |f|^2 + w^2)
+            fd = f[0] * d[0] + f[1] * d[1]
+            disc = fd * fd - (f[0] * f[0] + f[1] * f[1]) + w * w
+            if disc < 0:
+                continue
+            u = -fd + math.sqrt(disc)
+            last = k == len(self.p) - 2
+            if u >= max(0.0, s - self.s[k]) - 1e-6 and (u <= seg + 1e-6 or last):
+                return self.s[k] + u
+        return None
+
+    def bow(self, s0, s1):
+        """(farthest off, its arc length, farthest to the chord's left): the line's points between
+        `s0` and `s1` against the chord from `at(s0)` to `at(s1)`, in mm."""
+        P, Q = self.at(s0), self.at(s1)
+        L = math.hypot(Q[0] - P[0], Q[1] - P[1])
+        best, where, left = 0.0, None, 0.0
+        for q, sq in zip(self.p, self.s):
+            if s0 < sq < s1:
+                side = ((Q[0] - P[0]) * (q[1] - P[1]) - (Q[1] - P[1]) * (q[0] - P[0])) / L
+                left = max(left, side)
+                if abs(side) > best:
+                    best, where = abs(side), sq
+        return best, where, left
+
+
+def apart(a, b):
+    """mm between two convex rings that do not overlap: the least from a corner of one to a side of
+    the other."""
+    def to_seg(p, u, v):
+        L2 = (v[0] - u[0]) ** 2 + (v[1] - u[1]) ** 2
+        t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - u[0]) * (v[0] - u[0]) + (p[1] - u[1]) * (v[1] - u[1])) / L2))
+        return math.hypot(u[0] + t * (v[0] - u[0]) - p[0], u[1] + t * (v[1] - u[1]) - p[1])
+    return min(to_seg(p, u, v) for x, y in ((a, b), (b, a)) for p in x for u, v in zip(y, y[1:] + y[:1]))
+
+
+def plan_bent(name, pts, attrs, facts):
+    """Rule 13: one row's buildings and notes along a bent line, as `plan_row` returns them."""
+    line = Line(pts, name)
+    if attrs.get("widths") not in (None, []) and attrs.get("lots") not in (None, []):
+        raise ParamError("widths", f"`{name}` writes both `lots` and `widths`",
+                         "write `lots` to say each building, or `widths` to fill the frontage (rule 11)")
+    lots = lots_of(name, attrs)
+    fill = attrs.get("widths") not in (None, [])
+    if fill:
+        widths_of(name, attrs, 0, facts["module"], facts["reach"])      # checks `widths` (rule 11)
+    default = attrs.get("storeys", 1)
+    if not _whole(default):
+        raise ParamError("storeys", f"`storeys` of `{name}` is {default!r}", "write a whole number from 1")
+    m, r = facts["module"], facts["reach"]
+    deep = int(attrs["depth"]) * m + 2 * r
+    plots = attrs.get("ground") == "level"
+    out, notes, laid, at, i = [], [], [], 0.0, 0
+
+    def in_line(exact, e):
+        """Whether a lot stands wall to wall after the last one laid, on one straight part."""
+        o = laid[-1] if laid else None
+        return (o is not None and math.dist(o["exact"][1], exact[0]) < 1
+                and abs(o["e"][0] * e[1] - o["e"][1] * e[0]) < 1e-9)
+
+    def clear(exact, e):
+        # Lots of one straight run (each in line with the one before) are wall to wall: the 3 m
+        # holds only between runs (the review: lot k against lot k - 2 of one run was held apart).
+        run = laid[-1]["run"] if laid and in_line(exact, e) else None
+        for o in laid:
+            if overlap(exact, o["exact"]):
+                return False
+            if plots and o["run"] != run and apart(exact, o["exact"]) < APART:
+                return False
+        return True
+    while True:
+        if fill:
+            widths = [int(v) for v in attrs["widths"]]
+            before = laid[-1]["lot"]["bays"] if laid else None
+            w = pick(name, i, widths, before)
+            fit = [v for v in widths if at + v * m + 2 * r <= line.length + FIT]
+            if w not in fit:
+                w = max((v for v in fit if v != before), default=max(fit, default=None))
+            if w is None:
+                break
+            lot = {"bays": w, "storeys": None, "door": 1 if w > 1 else 0}
+        elif i < len(lots):
+            lot = lots[i]
+        else:
+            break
+        wide = lot["bays"] * m + 2 * r
+        while True:
+            end = line.reach(at, wide)
+            if end is None:
+                break
+            off, corner, left = line.bow(at, end)
+            if off > BOW:
+                at = corner
+                continue
+            P, Q = line.at(at), line.at(end)
+            e = ((Q[0] - P[0]) / wide, (Q[1] - P[1]) / wide)
+            n = (-e[1], e[0])
+            P, Q = (P[0] + n[0] * left, P[1] + n[1] * left), (Q[0] + n[0] * left, Q[1] + n[1] * left)
+            exact = [P, Q, (Q[0] + n[0] * deep, Q[1] + n[1] * deep), (P[0] + n[0] * deep, P[1] + n[1] * deep)]
+            if not clear(exact, e):
+                at += NUDGE
+                continue
+            break
+        if end is None or (fill and end > line.length + FIT):
+            break
+        run = laid[-1]["run"] if laid and in_line(exact, e) else len(laid)
+        laid.append({"exact": exact, "lot": lot, "from": at, "to": end, "e": e, "run": run})
+        at, i = end, i + 1
+    if not laid:
+        raise Unlaid("row_short", f"no lot of `{name}` fits its frontage, {line.length / 1000:g} m along its line: "
+                     "the row is not laid", "write narrower widths, or a longer frontage",
+                     {"frontage": round(line.length / 1000, 3)}, pts[0])
+    storeys = heights_of(name, [x["lot"] for x in laid], attrs.get("heights") or [], default)
+    for k, (x, high) in enumerate(zip(laid, storeys)):
+        b, note = building(name, k, len(laid), x["exact"], x["lot"], high, attrs, facts, deep, x["from"], x["to"])
+        (notes if note else out).append(note or b)
+    reach = laid[-1]["to"]                       # how far along the line the last lot ends
+    if fill:
+        notes.append({"code": "row_left", "row": name, "left": max(0.0, line.length - reach)})
+    elif abs(reach - line.length) > FIT:
+        notes.append({"code": "row_open", "row": name, "lots": reach, "path": line.length, "module": m,
+                      "bent": sum(1 for x in laid if x["from"] >= line.length - FIT),
+                      "at": tuple(int(round(v)) for v in line.at(line.length))})
+    return out, notes
+
+
+def building(name, i, count, exact, lot, high, attrs, facts, deep, start, end):
+    """Lot `i` of a row as returned (rules 1, 5, 6, 8): (building, None), or (None, a `row_stair`
+    note). Two rings: `exact`, which rules 4 and 7 test (a ring rounded to the millimetre is no
+    longer parallel to its neighbour's off the axes), and the one returned, on the lattice."""
+    m, r = facts["module"], facts["reach"]
+    wide = lot["bays"] * m + 2 * r
+    ring = [(int(round(x)), int(round(y))) for x, y in exact]
+    stair = stair_of([wide, deep, wide, deep], high, facts)
+    a = {"storeys": high, "kit": attrs["kit"],
+         "doors": [{"storey": 0, "side": 0, "at": (r + lot["door"] * m + facts["door"] / 2) / 1000}]}
+    for key in PASSED:
+        if attrs.get(key) not in (None, "", []):
+            a[key] = attrs[key]
+    if a.get("fill"):
+        a["fill"] = fill_for(a["fill"], high)
+    for key in ("setback", "overhang"):      # a storey a lot has not is not passed to it
+        if isinstance(a.get(key), list):
+            a[key] = [e for e in a[key] if not (isinstance(e, dict) and isinstance(e.get("storey"), (int, float))
+                                                and e["storey"] >= high)]
+            if not a[key]:
+                del a[key]
+    if stair:
+        a["stair"] = stair
+    if stair is False:
+        return None, {"code": "row_stair", "row": name, "lot": i, "bays": lot["bays"], "storeys": high, "at": ring[0]}
+    return {"key": f"{name}_{i}", "ring": ring, "exact": exact, "attrs": a, "lot": i, "lots": count,
+            "row": name, "from": start, "to": end}, None
+
+
 def frontage(name, attrs):
-    """Rule 10: the first and last point of the line `along` names, held straight (mm)."""
+    """Rules 10 and 13: the line `along` names (mm), in the row's direction: its first and last
+    point where it is straight, else every point of it."""
     if attrs.get("to") not in (None, []):
         raise ParamError("along", f"`{name}` writes both `to` and `along`",
                          "write `to` for a frontage of two points, or `along` for a line's")
@@ -429,18 +621,13 @@ def frontage(name, attrs):
     if len(pts) < 2:
         raise ParamError("along", f"`{line}`, which `{name}` runs along, is a point",
                          "name a line of two points or more")
-    (x0, y0), (x1, y1) = pts[0], pts[-1]
-    L = math.hypot(x1 - x0, y1 - y0)
-    if L >= 1:
-        off = max(abs((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)) / L for x, y in pts)
-        if off > STRAIGHT:
-            raise Unlaid("row_bent", f"`{line}`, which `{name}` runs along, bends: a point of it stands "
-                         f"{off / 1000:g} m off the line from its start to its end; the row is not laid",
-                         "lay one row along each straight part: a `follows` line's `span` can be one part",
-                         {"line": line, "off": round(off / 1000, 3)}, pts[0])
     if attrs.get("reverse") not in (None, True, False):
         raise ParamError("reverse", f"`reverse` of `{name}` is {attrs.get('reverse')!r}", "write `reverse = true`, or leave it out")
-    return (pts[-1], pts[0]) if attrs.get("reverse") else (pts[0], pts[-1])
+    pts = [tuple(p) for p in (pts[::-1] if attrs.get("reverse") else pts)]
+    (x0, y0), (x1, y1) = pts[0], pts[-1]
+    L = math.hypot(x1 - x0, y1 - y0)
+    straight = L >= 1 and max(abs((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)) / L for x, y in pts) <= STRAIGHT
+    return [pts[0], pts[-1]] if straight else pts
 
 
 def plan(rows, kits):
@@ -586,7 +773,21 @@ def generate(step):
     for n in notes:
         first = n["code"] not in said
         said.add(n["code"])
-        if n["code"] == "row_open":
+        if n["code"] == "row_open" and "bent" in n:
+            # Rule 13: along a bent line the lots' length is not the line's (corners and the
+            # gaps at bends take some), so no number of bays is offered.
+            over = (n["lots"] - n["path"]) / 1000
+            past = (f"; {n['bent']} lot{'s' if n['bent'] != 1 else ''} wholly past its end, laid on along its "
+                    "last segment" if n["bent"] else "")
+            step.warning("row_open", n["row"],
+                         f"the lots of `{n['row']}` reach {n['lots'] / 1000:g} m along its bent line of "
+                         f"{n['path'] / 1000:g} m, gaps at its bends included: they "
+                         + (f"run {over:g} m past its end{past}" if over > 0 else f"stop {-over:g} m short of it"),
+                         "take a lot away or lengthen the line" if over > 0 else "add a lot, or shorten the line",
+                         **placed({"data": {"lots": n["lots"] / 1000, "path": n["path"] / 1000,
+                                            "past": n["bent"]}}, n["at"]),
+                         **({"explain": EXPLAIN["row_open"]} if first else {}))
+        elif n["code"] == "row_open":
             over = (n["lots"] - n["path"]) / 1000
             bays = abs(n["lots"] - n["path"]) / n["module"]
             whole = abs(bays - round(bays)) * n["module"] <= FIT and round(bays) >= 1

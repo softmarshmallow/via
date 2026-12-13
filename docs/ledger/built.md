@@ -68,7 +68,7 @@ subsections were read from sources in 2026-11.
 | waymarker, signpost, cairn | objects that say where a way goes | Linear placement | lib | none |
 | street furniture | lamps, benches, bins, bollards along a way: elements repeated at a spacing, with room kept round each | Linear placement | lib | shown: `[run.<id>]` |
 | manhole, hydrant, utility cover | utility access in road and sidewalk | Linear placement | lib, pack | none |
-| utility pole, overhead wires, fence line | poles or posts at stations along a route, with wire or rails spanning between | Linear placement | lib | partly: `[run.<id>]`, `lib/town/kit.py` |
+| utility pole, overhead wires, fence line | poles or posts at stations along a route, with wire or rails spanning between | Linear placement | lib | shown: `[run.<id>]`, `lib/town/linear_spans.py`, `examples/linear-spans` |
 | waterway, ferry route | a route on water | Network (undirected) | lib | shown: `ways.ferry`, `examples/strait` |
 
 ### Routes
@@ -200,7 +200,7 @@ From general knowledge (2026-11-12), re-read against the first cut on 2026-11-18
 | roof, eave, ridge, gable | the top and its parts | Grammar | lib | partly: `building.roof`, `lib/building/lay.py`, `examples/kit` |
 | rooftop props | plant, tanks, vents, antennas on a flat roof | Scatter | lib, pack | none |
 | trim, cornice, plinth | strips that finish edges | Linear placement | lib | none |
-| foundation, stilts, plinth skirt | what takes up the gap under a building | Meeting | lib, pack | partly: `sink` |
+| foundation, stilts, plinth skirt | what takes up the gap under a building | Meeting | lib, pack | partly: `sink`, `lib/land/contact.py` |
 | porch, boardwalk, steps to grade | pieces that reach the door from the ground | Meeting | lib | partly: `building.doorway`, `building.footpath` |
 | storefront, awning, shop sign | the commercial ground floor and what projects from it | Grammar | lib, pack | partly: `lib/building/lay.py`, `examples/kit`, `examples/block` |
 | fire escape, external stair | stairs hung on a facade | Grammar | lib, pack | none |
@@ -218,7 +218,7 @@ From general knowledge (2026-11-12), re-read against the first cut on 2026-11-18
 | lift, ladder, balcony | other ways between levels | Meeting | lib | none |
 | skybridge, underground concourse | pedestrian links above or below the street | Representation switch | lib | none |
 | wall, fence, hedge, gate | linear boundaries | Linear placement | lib | shown: `examples/monastery`, `[run.<id>]`, `town.gate` |
-| ruins, damage states | the same place broken | Overlay | core, pack | none |
+| ruins, damage states | the same place broken | Overlay | lib, pack | partly: `lib/masonry/loss.py` |
 | wave function collapse | filling a grid with tiles under adjacency constraints | Grammar | lib | none |
 
 ## 10. Asset facts

@@ -20,7 +20,7 @@ use via_proto::worker::{CancelToken, Outcome, RpcError, Services, Worker};
 use crate::stepview::{self, View};
 
 /// The worker methods offered in `initialize` (3.2).
-pub const METHODS: [&str; 14] = [
+pub const METHODS: [&str; 16] = [
     "build.field",
     "build.features",
     "build.instances",
@@ -34,6 +34,8 @@ pub const METHODS: [&str; 14] = [
     "surface.meetings",
     "surface.surfaces_at",
     "surface.sample",
+    "surface.terrain_at",
+    "surface.terrain_cut",
     "diag.emit",
 ];
 

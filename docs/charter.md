@@ -79,8 +79,9 @@ and what, in a form their systems read (ledger section 26).
   the owner asks (doctrine section 7).
 - **The same bytes across engine versions,** or from your own steps: same text gives same bytes for
   one engine version, and a user's step is recorded, not promised (R26).
-- **Anything kept outside the text.** An edit made in the engine's editor is lost on the next build
-  (principle 1).
+- **Edits to disposable build output.** Rebuilding replaces these files (principle 1). The Godot
+  importer separately reads edits serialized in a game-owned scene. Its [reimport contract](../spec/build.md#151-godot-4-the-loader-enginesgodot)
+  covers supported overrides, child nodes and upgrading an earlier editor export.
 - **An exact port of an existing map** (doctrine section 7).
 - **Stable words and keys before the first cut** (ours): names still move (`spec/vocabulary.md`,
   ledger section 25).

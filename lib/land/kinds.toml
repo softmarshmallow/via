@@ -182,7 +182,7 @@ mask  = "= (1 - smoothstep(lip + 2, back, d)) * if(t > 0 and t < 1, 1, beyond)"
 # cliff's step there). Write the mouth on a post. Its two jambs, `left_jamb` and `right_jamb`, lie
 # on the floor's edge at the mouth (2 m either side, the default `width`): a sheer cliff ends at
 # one by name and starts at the other, so the face stays open where the cave moves. The rock round
-# the passage is assets a library places (surfaces.md 1.3, 5): none yet.
+# the passage is a separate asset (surfaces.md 1.3, 5). Coast places its shell on mouth_ground.
 [kind.cave]
 authority = "anchored"
 requires  = ["z0", "z1"]
@@ -222,3 +222,68 @@ surface = "floor"
 field = "role:surface"
 value = "= z0"
 mask  = "= (1 - smoothstep(0.5, 1, d)) * (1 - smoothstep(0.02, 0.04, t))"
+
+# An underground chamber and raised stone walks. The chamber's optional skylight cuts only
+# the overburden above the opening; elsewhere the headland's top remains in the terrain mesh.
+[kind.cavern_floor]
+authority = "anchored"
+requires  = ["level"]
+
+[kind.stone_walk]
+authority = "anchored"
+requires  = ["width", "z0", "z1"]
+
+[kind.stone_walk.surface.floor]
+base     = "= z0 + (z1 - z0) * t"
+bound    = "= width / 2"
+material = "rock"
+
+[kind.cavern_floor.surface.floor]
+base = "= level"
+material = "rock"
+
+# The floor hidden beneath the chamber owns the cut through the shaft's exact footprint.
+[kind.cavern_skylight]
+authority = "anchored"
+requires = ["foot_z", "cut_depth"]
+
+[kind.cavern_skylight.surface.foot]
+base = "= foot_z"
+cut = "= cut_depth"
+material = "rock"
+
+# Native lowering targets for the cavern authoring library.
+[kind.cavern_recipe_floor]
+authority = "anchored"
+requires = ["level", "headroom"]
+
+[kind.cavern_recipe_floor.surface.grade]
+base = "= level"
+cut = "= headroom"
+
+[kind.cavern_recipe_shelf]
+authority = "anchored"
+requires = ["level"]
+
+[kind.cavern_recipe_shelf.surface.grade]
+base = "= level"
+
+[kind.cavern_recipe_ramp]
+authority = "anchored"
+requires = ["z0", "z1", "width"]
+
+[kind.cavern_recipe_ramp.surface.grade]
+base = "= z0 + t * (z1 - z0)"
+bound = "= width / 2"
+
+[kind.cavern_recipe_aperture]
+authority = "anchored"
+requires = ["level", "headroom"]
+
+[kind.cavern_recipe_aperture.surface.grade]
+base = "= level"
+cut = "= headroom"
+
+[kind.cavern_recipe_view]
+output = "cavern_view"
+requires = ["eye", "target"]

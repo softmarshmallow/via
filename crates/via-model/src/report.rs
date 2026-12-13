@@ -107,6 +107,13 @@ impl Drape {
         }))
     }
 
+    fn named_height(&self, build: &Build, place: &str, p: (i64, i64)) -> Option<i64> {
+        match build.named_heights.get(place) {
+            Some(z) => z.map(mm),
+            None => self.heights(&[p])[0], // A pre-epoch-7 baseline draped its names.
+        }
+    }
+
     /// The height at each point in integer millimetres (`identity.md` 5: a position differs
     /// only in integer millimetres), `None` where there is no surface or the point is outside.
     fn heights(&self, points: &[(i64, i64)]) -> Vec<Option<i64>> {
@@ -248,7 +255,39 @@ pub fn compare(baseline: Option<&Build>, new: &Build) -> ChangeReport {
                 .collect(),
             _ => BTreeSet::new(),
         };
-        let (causes, facts) = causes_of(old, new, deps, &own);
+        let (mut causes, facts) = causes_of(old, new, deps, &own);
+        if table == "feature" {
+            if let (Some(a), Some(b)) = (old.features.get(name), new.features.get(name)) {
+                for (key, (target, xy)) in &b.names {
+                    let Some((prior, prior_xy)) = a.names.get(key) else {
+                        continue;
+                    };
+                    if target != prior
+                        || (xy == prior_xy
+                            && old.named_heights.get(target) == new.named_heights.get(target))
+                    {
+                        continue;
+                    }
+                    let (owner, fact) = if new.instances.contains_key(target) {
+                        (target.as_str(), "sink")
+                    } else if let Some((owner, _)) = target.rsplit_once('.') {
+                        (owner, "mounts")
+                    } else {
+                        continue;
+                    };
+                    let Some(i) = new.instances.get(owner) else {
+                        continue;
+                    };
+                    let was = old.assets.get(&i.asset).and_then(|a| a.get(fact));
+                    let now = new.assets.get(&i.asset).and_then(|a| a.get(fact));
+                    if was != now {
+                        causes.push(format!("asset.{}.{fact}", i.asset));
+                    }
+                }
+                causes.sort();
+                causes.dedup();
+            }
+        }
         // `facts` belong to an instance or footprint whose asset's facts differ (`build.md`
         // 11.2); a field depends on an asset's facts, which may be its cause, but has none.
         let facts =
@@ -290,12 +329,20 @@ pub fn compare(baseline: Option<&Build>, new: &Build) -> ChangeReport {
                         &b.points[..b.points.len().min(1)],
                     );
                 let path_z = same_plan && a.shape == "path" && z_differs(&a.points, &b.points);
-                let names_z = a.names == b.names && {
-                    let pa: Vec<(i64, i64)> = a.names.values().map(|v| v.1).collect();
-                    let pb: Vec<(i64, i64)> = b.names.values().map(|v| v.1).collect();
-                    z_differs(&pa, &pb)
-                };
-                lifted = point_z || path_z || names_z;
+                let names_z = a.names == b.names
+                    && a.names.values().any(|(place, xy)| {
+                        drape_old.named_height(old, place, *xy)
+                            != drape_new.named_height(new, place, *xy)
+                    });
+                // A height-only change to a named mount or pivot can come from its stock.
+                // Include terrain causes only where the terrain beneath that endpoint also moved.
+                let named_terrain_moved = names_z
+                    && a.names.values().any(|(place, xy)| {
+                        drape_old.named_height(old, place, *xy)
+                            != drape_new.named_height(new, place, *xy)
+                            && z_differs(&[*xy], &[*xy])
+                    });
+                lifted = point_z || path_z || named_terrain_moved;
                 Status {
                     moved: a.points != b.points
                         || a.rings != b.rings

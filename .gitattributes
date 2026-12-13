@@ -38,3 +38,8 @@
 # it keeps CRLF so cmd.exe reads it.
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# These conformance tests consume the literal CRLF byte sequences.
+/spec/cases/documents/crlf_bom/crlf/world.toml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/spec/cases/numbers/crlf/later/world.toml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/spec/cases/protocol/c09_crlf/later/lint.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

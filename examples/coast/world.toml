@@ -3,7 +3,7 @@ extent     = [0, 0, 200, 160]                 # metres: x east, y north; the sea
 resolution = 0.5
 seed       = 23
 include    = ["land", "water", "ways", "review", "map"]
-pack       = "starter"
+pack       = "pack.toml"
 
 # Coast: a headland that ends at the sea in a sheer cliff, a sea cave under it, and east of it a
 # harbour beach where a beck runs down to the sea under a bridge (docs/plan.md M5; challenges 7
@@ -14,9 +14,9 @@ pack       = "starter"
 # - The cliff says it is sheer: two `sheer_cliff`s (lib/land) whose face is a kind surface drawn
 #   along their line, the terrain's own step cut away under it (surfaces.md 1.3). The terrain alone
 #   would draw a 20 m step stair-stepped at the 0.5 m posts.
-# - The cave (lib/land `cave`, surfaces.md 6.5) is a floor under the headland, 20 m below its top,
-#   with its mouth cut open. The cave owns its mouth (R18): the two faces end at its jambs by name,
-#   so the face is open wherever the cave is (`changes/move_cave.toml`).
+# - The cave's floor runs under the headland, with a separate upper trail 5 m above it.
+#   The two cliff faces end at the cave's jambs, so the mouth stays open when the cavern moves.
+#   The skylight cuts the exterior terrain above the opening.
 # - The bridge (lib/ways `crossing`) owns a deck that is its kind surface, so the beck runs on
 #   beneath it (`changes/long_deck.toml` lengthens it).
 
@@ -68,9 +68,21 @@ mask  = "= smoothstep(30, 40, slope('height'))"
 # mouth is on a post (lib/land `cave`), at the foot's level, so the beach meets the floor at gap 0.
 [feature.sea_cave]
 kind = "cave"
-path = [[100, 70], [100, 80], [104, 92], [110, 100]]
+path = [[100, 70], [100, 78]]
+ends_at = "cavern_lower.floor"
 z0   = 1.5
-z1   = 3.0
+z1   = 1.5
+
+# The shell pivots at the beach-side sill mount, whose facing points into the cave.
+[instance.cavern_shell]
+asset = "cavern_shell"
+on = { ref = "sea_cave.mouth_ground" }
+face = "along"
+
+[instance.cavern_ramp_stone]
+asset = "cavern_ramp"
+on = { ref = "sea_cave.mouth_ground" }
+face = "along"
 
 # The cliff's face, west and east of the mouth: its foot along the line, the headland on its left,
 # oblique to the posts. Each ends at a jamb of the cave by name (R18), so the faces leave the mouth
@@ -88,6 +100,59 @@ starts_at = "sea_cave.right_jamb"
 path      = [[113, 73.7], [124, 71.2]]
 foot_z    = 1.5
 top_z     = 21.5
+
+# The mouth and lower chamber are level. The upper span crosses the floor in plan;
+# its only way up is the east ramp, through the landing and around the turn.
+
+[feature.cavern_lower]
+kind = "cavern_floor"
+region = [[97.06, 78], [102.87, 78], [104.2, 80.0], [106.47, 82.0], [111.85, 85.0], [113.46, 88.0], [113.67, 92.0], [113.27, 95.0], [113.48, 98.0], [113.92, 101.0], [113.85, 104.0], [112.22, 107.0], [109.55, 110.0], [109.55, 113.0], [91.81, 113.0], [91.81, 110.0], [90.18, 107.0], [89.16, 104.0], [88.99, 101.0], [87.6, 98.0], [86.4, 95.0], [87.33, 92.0], [86.71, 88.0], [88.78, 85.0], [92.05, 82.0], [95.27, 80.0]]
+level = 1.5
+
+[feature.cavern_upper_span]
+kind = "stone_walk"
+path = [[93, 92], [107.5, 92]]
+width = 3.0
+z0 = 6.5
+z1 = 6.5
+
+[feature.cavern_upper_east]
+kind = "stone_walk"
+path = [[106, 93.5], [106, 102]]
+starts_at = "cavern_upper_span.floor"
+ends_at = "cavern_landing.floor"
+width = 3.0
+z0 = 6.5
+z1 = 6.5
+
+[feature.cavern_landing]
+kind = "cavern_floor"
+region = [[104.5, 102], [111, 102], [111, 106], [104.5, 106]]
+level = 6.5
+
+[feature.cavern_ramp]
+kind = "stone_walk"
+path = [[109.5, 87], [109.5, 102]]
+starts_at = "cavern_lower.floor"
+ends_at = "cavern_landing.floor"
+width = 3.0
+z0 = 1.5
+z1 = 6.5
+
+[feature.cavern_below]
+at = [100, 92]
+surface = "cavern_lower.floor"
+
+[feature.cavern_above]
+at = [100, 92]
+surface = "cavern_upper_span.floor"
+
+# The shaft footprint follows the flared stone lip at the headland.
+[feature.cavern_skylight]
+kind = "cavern_skylight"
+foot_z = -1
+cut_depth = 26
+region = [[93.884, 93.85], [94.017, 93.334], [94.388, 92.833], [95.051, 92.457], [95.906, 92.148], [96.885, 91.769], [97.974, 91.884], [98.777, 92.76], [99.285, 93.483], [99.819, 93.752], [100.369, 93.883], [100.817, 94.052], [101.133, 94.264], [101.342, 94.485], [101.48, 94.691], [101.575, 94.875], [101.642, 95.034], [101.696, 95.18], [101.752, 95.343], [101.813, 95.528], [101.828, 95.575], [101.881, 95.731], [101.939, 95.889], [102.0, 96.044], [102.078, 96.233], [102.162, 96.425], [102.249, 96.625], [102.334, 96.83], [102.41, 97.036], [102.477, 97.26], [102.516, 97.438], [102.523, 97.48], [102.544, 97.676], [102.544, 97.881], [102.519, 98.073], [102.473, 98.248], [102.427, 98.368], [102.384, 98.457], [102.265, 98.646], [102.244, 98.673], [102.132, 98.802], [101.982, 98.94], [101.783, 99.084], [101.522, 99.231], [101.193, 99.375], [100.803, 99.52], [100.382, 99.699], [99.972, 99.993], [99.534, 100.468], [98.88, 100.915], [97.986, 101.01], [97.024, 101.223], [95.888, 101.667], [94.879, 101.547], [94.323, 100.92], [94.087, 100.255], [94.071, 100.195], [94.006, 99.922], [93.981, 99.813], [93.939, 99.637], [93.799, 99.151], [93.735, 98.972], [93.521, 98.401], [93.427, 98.041], [93.413, 97.944], [93.409, 97.533], [93.467, 97.234], [93.622, 96.83], [93.802, 96.487], [93.93, 96.239], [94.037, 95.944], [94.069, 95.712], [94.031, 95.259], [93.957, 94.87], [93.909, 94.583], [93.903, 94.536], [93.875, 94.235], [93.873, 94.009]]
 
 # ------------------------------------------------------------------------------------------ the harbour
 
@@ -130,7 +195,7 @@ when     = "generate"
 worker   = true
 for_each = "kind:crossing"
 command  = ["python", "-m", "viasdk", "lib:ways/parapet.py"]
-params   = { asset = "fence_post", spacing = 2 }
+params   = { asset = "starter_fence_post", spacing = 2 }
 
 [step.crossings]                              # lib/ways: water under the deck, its ends met
 when    = "lint"
@@ -151,3 +216,18 @@ ways   = { lane = "lane", crossing = "bridge", cave = "cave" }
 under  = ["cave"]                                  # the cave runs under the headland
 water  = { beck = "stream" }
 labels = { crossing = "", cave = "", sheer_cliff = "", beck = "" }
+
+[step.cavern_reach]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "lib:review/reach.py"]
+
+[step.cavern_reach.params]
+reach = [{ profile = "cavern_walker", from = "sea_cave.start", to = ["sea_cave.end", "cavern_ramp.start", "cavern_upper_span.start"] }]
+
+[step.cavern_reach.params.profiles.cavern_walker]
+grade = 0.35
+step = 0.12
+width = 0.6
+wade = 0.3
+reach = 4

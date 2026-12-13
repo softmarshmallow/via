@@ -197,9 +197,9 @@ The rules (ours, written for this library; README.md is the design note):
    middle, `surface` the storey's floor) where it lies wholly on the storey's ring and inside the
    outline moved in by `T`. A cell that lies partly on the floor holds none and the floor stands
    open there: `slab_open` (warning), with the stair width that would make its stairwell whole
-   tiles deep. Nothing is cut to fit. On a building whose side 0 lies along neither axis no tile
-   is laid and `slab_open` says so once: tiles are instances on the millimetre lattice, and off
-   the axes two that abut overlap by the rounding (rules.md 8.1).
+   tiles deep. Nothing is cut to fit. A building turned off the axes is tiled the same way, in its
+   own frame: two tiles that abut meet by the lattice's rounding, which the core takes for
+   touching (rules.md 8.1, R80; before R80 no tile was laid there).
 10. **Roofs from pieces.** Every roof piece stands at the eaves, on the `garden` of a `roof`
    feature over the footprint (`<building>_roof`). `roof = "flat"`: the kit's roof tile
    (`role:roof_flat`), or its floor tile where it has none, laid as rule 9 lays a floor over the
@@ -228,8 +228,7 @@ The rules (ours, written for this library; README.md is the design note):
    holds one run of slopes: an outer eave from one span past the outer corner to `T` short of
    its wing's free end, an inner eave from the valley's reach to the same; and two gable
    halves stand on each free end. Each run must be whole pieces, or the roof is refused with
-   the lengths that would close. A roof that cannot be laid (no kit; a flat roof on a building
-   turned off the axes, as rule 9; for a gable: a plan that is neither a rectangle nor an L, a depth that is not twice a slope's span, an eave that is not whole pieces, a
+   the lengths that would close. A roof that cannot be laid (no kit; for a gable: a plan that is neither a rectangle nor an L, a depth that is not twice a slope's span, an eave that is not whole pieces, a
    gable piece of another span, a kit without the pieces) is `roof_none` (warning) with its
    reason, and the flat roof is laid in its place where the kit has a floor tile. **The
    parapet.** Round a flat roof that was asked for, the kit's wall pieces tagged
@@ -2043,16 +2042,13 @@ def slab_plan(floor, footprint, T, tile, prefix, surface, hole=None):
     The grid is the tile's pitch, from the first corner of side 0 moved in by the wall's
     thickness, along side 0 and square to it. A cell holds a tile when every one of 25 points
     spread over it (`FIT` in from its edges) lies on the floor and inside the walls' inner face.
-    On a building whose side 0 does not lie along an axis no tile is laid, and `short` is None:
-    tiles are instances, placed on the millimetre lattice, and off the axes two that abut overlap
-    by the rounding, which the core takes for two things in one place (rules.md 8.1).
+    Off the axes too: two tiles that abut meet by the rounding, which the core takes for touching
+    (rules.md 8.1, R80).
     `hole`, a ring, is left untiled (the room inside a platform, rule 16): a cell wholly in it
     holds no tile and is not short, one partly in it is short."""
     m = tile["pitch"]
     es = edges(footprint)
     e0, n0 = es[0]["e"], es[0]["n"]
-    if min(abs(e0[0]), abs(e0[1])) > 1e-12:
-        return [], (None, None)                  # turned off the axes: see the docstring
     inner = inset(footprint, T)
     o = inner[0]
 
@@ -2899,11 +2895,7 @@ def plan(name, ring, attrs, ground_m, grid=None, kit=None, inner=INNER_DOOR, mar
         floor_k = notch_ring(outline[k], sp["notches"][k]) if k in footings and by_posts(kit_of[k]) else rings[k]
         insts, (short, first) = slab_plan(floor_k, outline[k], within, tile, f"{prefix}_s{k}", f"{prefix}_s{k}.floor")
         out["instances"].extend(insts)
-        if short is None:
-            if not any(n["code"] == "slab_open" and n.get("turned") for n in out["notes"]):
-                out["notes"].append({"code": "slab_open", "storey": k, "cells": 0, "at": rnd(outline[k][0]),
-                                     "tile": tile["pitch"], "turned": True})
-        elif short:
+        if short:
             note = {"code": "slab_open", "storey": k, "cells": short, "at": first, "tile": tile["pitch"]}
             if k in sp["notches"]:
                 side, a, b, depth = sp["notches"][k]
@@ -3002,11 +2994,8 @@ def plan(name, ring, attrs, ground_m, grid=None, kit=None, inner=INNER_DOOR, mar
                 flat_in = kt["post"]["width"] / 2 if by_posts(kt) else roof_t
                 insts, (short, first) = slab_plan(crown, crown, flat_in, tile, rkey, f"{rkey}.garden")
                 out["instances"].extend(insts)
-                laid = short is not None
-                if short is None:
-                    why = (why + "; and " if why else "") + ("the building is turned off the axes, where floor tiles "
-                                                             "do not abut to the millimetre and none is laid")
-                elif short:
+                laid = True
+                if short:
                     out["notes"].append({"code": "slab_open", "storey": -1, "cells": short, "at": first,
                                          "tile": tile["pitch"]})
             elif roof == "flat":
@@ -3315,11 +3304,7 @@ def generate(step):
                      **({"explain": EXPLAIN["gap_wide"]} if i == 0 else {}))
     for i, n in enumerate(n for n in out["notes"] if n["code"] == "slab_open"):
         what = "the flat roof" if n["storey"] < 0 else f"storey {n['storey']}"
-        if n.get("turned"):
-            said = ("no floor tile is laid: the building is turned off the axes, where tiles placed on the millimetre "
-                    "lattice do not abut and would stand in each other's place")
-            hint = "keep a building with a tiled floor square to the axes for now"
-        elif n.get("platform"):
+        if n.get("platform"):
             said = f"{n['cells']} floor tiles of the platform cannot be laid whole: "
             if n["deep"]:
                 d = n["deep"][0]

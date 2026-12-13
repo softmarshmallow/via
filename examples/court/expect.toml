@@ -731,10 +731,12 @@ band    = [128, 128]
 # ------------------------------------------------------------------------------------------ turned
 # The axis turned 16.7 degrees off the lattice. The court keeps its lengths and its mirror
 # (each piece's image within 4 mm of its twin: outlines and places are rounded to the millimetre),
-# every side still closes and every roof is laid. What is said is what any turned building is
-# told: no floor tile (`slab_open`, of each hall; 108 tiles are not laid) and `place.crowded` 40
-# times, of pieces that abut by the rounding (owed since K5: R69). `roof_double_dm2` here is the
-# measure's own 5 mm round each turned piece, along the seams, not roof laid twice.
+# every side still closes and every roof is laid. Since R80 (2026-11-25) nothing is said: pieces
+# that abut meet only by the lattice's rounding, which is touching (spec/rules.md 8.1), so the 40
+# `place.crowded` of K8 are gone, and every hall is floored, its 108 tiles in its own frame (they
+# were not laid, `slab_open` of each hall). `roof_double_dm2` here is the measure's own 5 mm round
+# each turned piece, along the seams, not roof laid twice. Measured with the release `via` of the
+# working tree after ddd18cf with R80, one fresh store, the base then this change --against it.
 
 [turned.built]
 measure = "built"
@@ -746,7 +748,7 @@ band    = [0, 0]
 
 [turned.warnings]
 measure = "warnings"
-band    = [41, 41]
+band    = [0, 0]
 
 [turned.params]
 measure = "params"
@@ -758,7 +760,7 @@ band    = [0, 0]
 
 [turned.slab_open]
 measure = "slab_open"
-band    = [3, 3]
+band    = [0, 0]
 
 [turned.wall_open]
 measure = "wall_open"
@@ -790,7 +792,7 @@ band    = [0, 0]
 
 [turned.crowded]
 measure = "crowded"
-band    = [40, 40]
+band    = [0, 0]
 
 [turned.roof]
 measure = "roof"
@@ -838,7 +840,7 @@ band    = [31, 31]
 
 [turned.tiles]
 measure = "tiles"
-band    = [0, 0]
+band    = [108, 108]
 
 [turned.yard_wall]
 measure = "yard_wall"
@@ -854,7 +856,7 @@ band    = [0, 0]
 
 [turned.removed]
 measure = "removed"
-band    = [108, 108]
+band    = [0, 0]
 
 # ------------------------------------------------------------------------------------------ short_eaves
 # The kit restated with eaves of 0.9 m over roof pieces made for 1.35 m. `check` names both

@@ -135,6 +135,7 @@ declared `inputs`, by path:
 | `data` member | JSON form |
 |---|---|
 | `fields` | An object keyed by field name, one entry per field in its view. Each entry: `type` (`"scalar"` or `"weights"`), `role` (string or `null`), `tags` (strings, sorted bytewise), `unit` (string or `null`), `blob` (the field file's digest, 4.2), `path` (its absolute path, `<objects>/ab/<digest>`, 4.1), and `i0`, `j0`, `i1`, `j1` (integers: the whole grid, `0`, `0`, `nx`, `ny`). A `weights` entry adds `materials` (names, in id order, one per plane). A bounded field (M3) adds 3.3's `cover` and `posts`. |
+| `terrain_cut` | For a finished build with terrain, the bool array column of `surface.terrain_cut` below. Omitted for a generate step or without terrain. |
 | `features` | One feature list (4.3): an object keyed by column name, each member a column in 4.3's form. Every feature in its view, every attribute included (R19b: no private door). Footprint features are features: each is a region row named `<instance>.ground` (`rules.md` 2.1), with its kind, authority, layer and pieces, as a `kind:` selection holds it. |
 | `instances` | One table (4.3): an object keyed by column name, holding 3.3's `build.instances` columns `name` to `tint`. A footprint is read from `features`, never from this table. |
 | `inputs` | A list, sorted by `path` bytewise, of objects `{"path": <as written>, "absolute": <absolute path>, "digest": <64 hex>}`. |
@@ -249,6 +250,19 @@ that one diagnostic is the call's only report (principle 8: one fault, one messa
 | `surface.meetings` (M2) | none | A table, one row per meeting, ordered by `a` then `b`: the columns of `surfaces.md` 2.4, `a`, `b` str, `x`, `y`, `gap` i64 millimetres, `z_a`, `z_b` f64; `face_a`, `face_b`, `turn` i64 millidegrees and `connector_a`, `connector_b` str, each with its `<column>?` u8 beside it (0 where the value is null, as attributes have, 4.3). Answered at `lint` and `export` only (R29); at `generate` it is refused with `surface.too_early`, naming the step, error -32006 on the wire with `data` holding `code` and `subject`, which the engine reports itself as it does `graph.read_outside`. |
 | `surface.surfaces_at` (M5) | `x`, `y` (i32 mm columns of one length n), `view` (`full` or `head`, default `full`, the terrain's view as `build.field` takes it) | `surfaces.md` 2.1 over the step's view (2.6): a table, one row per (point, surface), `point` i64 (the row in), `surface` str (the terrain's field name or `<feature>.<surface>`), `z` f64; a point's rows by `z`, then `surface` bytewise; none for a point outside the extent. A kind surface whose owner lies above the step's layer is left out, as a selector leaves it out; so is one whose owner a step returned (`<step>#<id>`) when that step runs at or above the reading step's rank, as `surface.sample` refuses it (`graph.read_outside`): the two share one test (M5 slice 3). |
 | `surface.sample` (M5) | `surface` (one place name), `x`, `y`, `view` | `surfaces.md` 2.2: a table, one row per point, `inside` bool, `z`, `gx`, `gy` f64; outside the bound `inside` 0 and the rest 0. A name that is no surface in the view is `surface.not_surface` (error -32602, `data` holding `code` and `subject`, the nearest name in the record), and an owner above the step's layer `graph.read_outside`, each reported by the engine itself. |
+| `surface.terrain_at` | `x`, `y` (i32 mm columns of one length) | `surfaces.md` 2.8: one row per point with `inside` bool and `z` f64 metres, sampled on uncut terrain mesh triangles. |
+| `surface.terrain_cut` | none | `surfaces.md` 2.8: the 4.3 bool array column of shape `(ny - 1, nx - 1)`, or null without terrain. |
+
+Both delivered-terrain methods are answered at `lint` and `export` only (`surface.too_early` at
+`generate`, as for `surface.meetings`). Each method records the digest of its answer. Replaying
+a point request compares its returned presence and height, while replaying a cut request
+compares the whole mask. A plain command can read the cut from its request data. For a request
+without the mask member, `step.terrain_cut()` gives `None`; `step.terrain_at` needs a worker.
+
+A `build.field` selector that does not match exactly one field gives the invalid-params
+error (-32602), with `data.selector` (the selector as asked) and `data.matches` (the number of
+visible fields it matched). A caller can distinguish a missing optional field from one whose
+selector is ambiguous.
 
 `build.field` by field type:
 
@@ -381,6 +395,24 @@ blob (R20: large tables never travel as JSON). An inline JSON integer never exce
 magnitude; an i64 that might is sent as a blob.
 
 A **table** is a set of columns of one length, one row per thing.
+
+**Asset delivery.** `pack.query` accepts an explicit `delivery` column. Each row is
+the canonical JSON string for the asset record defined in [build section 7](build.md#7-assets-and-materials),
+including its source files and digests, pack binding and transform into the asset frame. This
+lets an export deliver stock that has no native instance. Request the column by name. A
+wildcard fact query keeps its existing set of columns. The returned bytes participate in
+normal step reuse.
+
+**Resolved name attributes.** A lint or export worker may ask `build.features` for
+`resolve_names`, a list of name attributes (authority.md 1.2). For each, e.g. `start`, the
+additional columns `start.x`, `start.y` (i32 millimetres), `start.z` (f64 metres), and
+`start.z?` (u8) carry the same point as `features.json`. A missing name on a row gives zeroes.
+A point off the terrain may have XY but no Z: the height is then zero with `start.z?` zero.
+The ordinary attribute and its presence column can be requested through `columns` as before.
+The finished grounding is required (`surface.too_early` at generate). The returned columns
+are part of the traced answer, including presence, so moving a named endpoint invalidates an
+export that reads it. For example, `step.features("kind:span", columns=["start", "end"],
+resolve_names=["start", "end"])` reads both referenced places.
 
 **Attribute columns.** Attribute values are resolved, as the `attr` node holds them (`graph.md` 1):
 kind defaults and formula attributes applied (`spike-final:spike/FINDINGS.md`: a step could not read a street's
@@ -784,11 +816,12 @@ the engine to keep `numbers.md` 9, and every settled landscape re-banded), stays
 | `step.features(select, within=None, columns=())` | `build.features`: a feature list of NumPy columns, coordinates in millimetres, with a helper to metres. |
 | `step.instances(...)`, `step.input(path)`, `step.pack(select, columns=())` | The other traced reads. |
 | `step.meetings()`, `step.surfaces_at(x, y, view="full")`, `step.sample(surface, x, y, view="full")` | `surface.meetings`, `surface.surfaces_at`, `surface.sample`: one call per batch, a table back (M2, M5). |
+| `step.terrain_at(x, y)`, `step.terrain_cut()` | Delivered terrain (surfaces.md 2.8): worker point samples and the cut mask; a plain command reads the mask from `data.terrain_cut`. |
 | `step.eval(formula, x, y, view="full")` or `step.eval(formula, window=..., view="full")` | `expr.eval`, one call per batch. |
 | `step.derive_where(...)`, `step.route(...)`, `step.descend(...)`, `step.spill(...)` | `derived.md` 4's operations, one call per batch. |
 | `step.checks` | A lint's `checks` member (2): each checked step and the stated facts it read. |
 | `step.error(...)`, `step.warning(...)`, `step.info(...)` | `diag.emit`. `hint` is a required argument; `explain` is required the first time a code is sent (3.4: without it, `protocol.no_explain`), so a step keeps one `EXPLAIN` table and passes its entry on every call. |
-| `step.out` | A document builder: `feature(key, kind, ...)` (its points and regions in millimetres, as `step.features` gives them), `instance(key, asset, ...)`, `row(field, id, value=None, mask=None, paint=None, order=None)`, `field(name, array)`. It writes `document.toml` with lattice values exact from millimetres, and each field as a field file in `out` with `-0.0` written as `+0.0`. It writes text and fields and holds nothing else (R7). |
+| `step.out` | A document builder: `feature(key, kind, ...)` (its points and regions in millimetres, as `step.features` gives them), `instance(key, asset, ...)` (XY in millimetres), `row(field, id, value=None, mask=None, paint=None, order=None)`, `field(name, array)`. Both point features and instances take an optional third `at` component in metres to select a surface by height (`surfaces.md` 4.1). It writes `document.toml` with lattice values exact from millimetres, and each field as a field file in `out` with `-0.0` written as `+0.0`. It writes text and fields and holds nothing else (R7). |
 
 The function list `expr.eval` takes is generated from the function table (`formulas.md` section 11),
 neighbourhood functions included (`formulas.md` 8.6, R28): over a window, `expr.eval` reads each
@@ -814,10 +847,11 @@ Before the first Python step of a build it writes them, once, to `<store>/sdk/<d
 - **Why not install it.** An editable install changes the user's interpreter, needs `pip` and a
   writable environment, and leaves the SDK's version decoupled from the engine's. A path set per
   call changes nothing outside the call and gives every step the SDK that matches its engine.
-- **Keys and trust.** The carried SDK is part of the engine: its digest is fixed by the engine's
-  version, which every key already holds (`graph.md` 5.1). With `--sdk`, the folder's digest is
-  added to every step's static key and trust digest, as a library's code folder is; `via trust`
-  lists it once.
+- **Keys and trust.** The bytes of the SDK used by a build enter the step's static key and
+  the build key (`graph.md` 5.1 and 6.2). This includes the carried copy, so a development
+  build of the engine reruns steps when the carried SDK changes at the same version. Trust
+  continues to cover the project code and any explicitly substituted `--sdk` folder.
+  `via trust` lists the override digest once.
 - **What the user still installs.** Python 3.11 or later, named once with `via config program`,
   and NumPy in that interpreter. A missing NumPy is the script's import error, so
   `protocol.failed`, its message in the log.
@@ -1002,6 +1036,7 @@ by code, severity, subject, location and `data`.
 | 77 | M6 | A lint step writing `output = "player_map"`, and an export step writing `output = "Player Map"` (`c77_output_key`) | `doc.unknown_key` at the lint's `output`; `identity.bad_id` at the export's, hint `player_map`; exit 1. |
 | 78 | M7 | A lint step in a library (`lib:marks/lint.py`), trusted; a comment added to the library's `kinds.toml`; then `lint.py` edited (`library_kinds_edited`) | No diagnostic after the comment, the step still trusted; then `protocol.untrusted_skipped`. |
 | 79 | M7 | A pack whose taxon `kit/plain` writes `defaults.shared`, a taxon below it writing its own, and an asset filed elsewhere; a worker lint reading `pack.query` of `*`, columns `params` and `shared`; then the kit's `shared.module` edited; then a colour; then a pack with `shared` on an asset (`c79_pack_shared`) | Two assets of the kit read one table, though one writes its own `params`; the asset below reads its taxon's whole, with no key of the one above; the asset elsewhere reads `""`. The lint ran again on the module's edit and was reused on the colour's. `shared` on an asset: `doc.unknown_key`, exit 1; `shared = 3` in `defaults`: `doc.type`, exit 1 (`assets.md` 2.5, R66). |
+| 80 | M7 | The carried SDK writes a generated point and instance with XY millimetres and a height in metres (`sdk_output_height`). | Both select the upper surface and retain their plan coordinates. |
 
 ## Changed from the spike
 
@@ -1043,7 +1078,7 @@ Asked of the lead, so the chapters agree:
 | `graph.md` 5.1, 5.3 | `checks` and the request's `checks` member in a lint's static key; 5.3 is M2, with `for_each`'s one form (1.2). |
 | `build.md` 14 | `via step commit` and `protocol.commit_refused` (7.1). |
 | `graph.md` 4 | That a selector filters to the stratum and a name is refused (3.3). |
-| `graph.md` 5.1 | The canonical form of 4.4; the CRLF and ignore rules of section 7 for command files; with `--sdk`, the SDK folder's digest in every step's static key (8.1). |
+| `graph.md` 5.1 | The canonical form of 4.4; the CRLF and ignore rules of section 7 for command files; the runtime SDK digest in every step's static key (8.1). |
 | `build.md` 14 | `via trust`, `via config program`, `--step-deadline`, `--sdk DIR`; step logs, call folders and `<store>/sdk/` in the store. |
 | `vocabulary.md` | `message` in the diagnostic's members; `item` noted in Colliding names (the request says `for_each_item`). |
 | `diagnostics.md` 6 | `code` in place of `name` for a step diagnostic's tail. A `diagnostics.json` member not listed in section 5, or of another JSON type, is `diag.malformed`. |

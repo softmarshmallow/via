@@ -155,7 +155,7 @@ material = "<pack material>" # (new, M5) the mesh's material, a name from the pa
   data (`build.md` 6.5); a loader neither draws nor collides a cut quad.
 - **The field is untouched.** `cut` changes the terrain's export only. `sample`, `relief`, grounding,
   meetings and every effect read the terrain field as before. A walk library treats a cut quad as no
-  ground: inside a cut, the only ground is the surface that cut it.
+  ground. A kind surface can still stand there.
 - Two surfaces cutting one quad cut it once. A cut never reaches outside its surface's bound, so a
   surface cannot hide terrain it does not cover.
 - **Change.** A cut moves with its owner; the change report's field region for the terrain is
@@ -165,10 +165,10 @@ material = "<pack material>" # (new, M5) the mesh's material, a name from the pa
 
 **(M1 on the terrain; M2 through the SDK; M3 on kind surfaces; M5 for the facing columns.)**
 
-Placement, grounding, reach and export ask only these four questions of surfaces (R25). Each is a
-batch: columns in, columns out (R23). The same four are engine operations a step calls through the
-SDK (`protocol.md`, `geom.op`), so our libraries use exactly what a user's step can (R19b). Their
-names are used nowhere else (principle 9).
+The four questions of the surface model serve placement, grounding, reach and export (R25). Each
+is a batch: columns in, columns out (R23). Steps ask through the SDK (`protocol.md` 3.3), so our
+libraries use exactly what a user's step can (R19b). The delivered terrain has a separate query
+(2.8) over the cut and mesh already written to a build.
 
 Points in are plan coordinates on the millimetre lattice. Heights out are f64. Wherever a height
 becomes geometry (an instance transform, a mesh vertex, a meeting test) it is rounded to the lattice
@@ -276,7 +276,7 @@ Rows are ordered by `a`, then `b`, bytewise.
 |---|---|---|
 | Placement (`rules.md`) | `surfaces_at` | Finds which surfaces lie at a plan point (4.1). |
 | Grounding | `sample`, `relief` | Sets each instance's `z`; checks its footprint against its asset's facts and its surface's bound. |
-| A reach check (a library) | `surfaces_at`, `sample`, `meetings` | The core rule it relies on: meetings are the only edges between surfaces. How it walks, and what it calls walkable, is the library's. |
+| A reach check (a library) | `surfaces_at`, `sample`, `meetings`, delivered terrain (2.8) | The core rule it relies on: meetings are the only edges between surfaces. How it walks, and what it calls walkable, is the library's. |
 | Export (`build.md`) | `surfaces_at`, `sample`, `meetings` | The terrain as a field; every kind surface as a mesh; the meetings as data. |
 | A library lint | any | Headroom under a deck, depth on a ford, a doubled deck (R18). The core knows none of these words. |
 
@@ -300,6 +300,33 @@ A kind surface's `base` that gives a non-finite value at a point asked:
 - In a query (2.1 to 2.4, through the SDK or `via query`): the whole call fails with that
   diagnostic and that point. No partial output. Through the SDK this is the error of
   `protocol.md` 3.4.
+
+### 2.8 The delivered terrain
+
+`terrain_at(x, y)` samples the finished terrain mesh's top at points on the millimetre lattice.
+It returns one row per point, in input order: `inside` (bool) and `z` (f64 metres). A point
+outside the extent, in a hole, or in a world without terrain gives `inside = false, z = 0`.
+
+The terrain is the union of the **closed** uncut quads of `build.md` 6.5. A shared edge or post
+holds a point if any incident quad survives, including at the extent's boundary. Each surviving
+quad is split from its south-west post to its north-east post (`build.md` 15.1). With the four
+delivered f32 posts widened to f64 and fractions `u`, `v` as in 2.2, the height is:
+
+- For `u >= v`: `(1 - u) * z00 + (u - v) * z10 + v * z11`.
+- For `u < v`: `(1 - v) * z00 + (v - u) * z01 + u * z11`.
+
+On a grid edge the two incident quads agree. For example, a 1 m quad with heights 0 at
+south-west and north-east and 4 at the other posts has delivered height 0 at its centre.
+`sample` gives 2 there and still gives it if that quad is cut. `surfaces_at`, `sample` and
+`relief` retain their field semantics; kind surfaces and their meetings retain their own
+questions. Ours, using the mesh split and cut data already delivered to loaders.
+
+`terrain_cut()` reads the same cut as a bool array of shape `(ny - 1, nx - 1)`, indexed by the
+quad's south-west post in row order from the south. It returns `None` without terrain. Use the mask
+when the connectivity of grid edges matters: two supported posts can have a hole between them.
+Both reads are for `lint` and `export` only (2.6). On a worker, the trace replays the answer from
+the finished posts and cut; an edit runs the step again if any recorded answer changes. Plain
+commands receive the mask as data and use a worker for the point query (`protocol.md` 2.2, 3.3).
 
 ## 3. Where two surfaces meet
 
@@ -726,9 +753,11 @@ one surface joined as the terrain's posts are, and two surfaces joined only at a
 `meetings()` that holds (gap 0, connectors equal where both have one; facing not read), each side's
 node where the body stands at the meeting's point on the surface whose `z` is that side's, joined
 when the profile takes the rise between the two nodes. Since only a worker may ask the engine, a
-reach step declared as a plain command walks the terrain only and says so (`terrain_only`). Item 4's
-cut is not yet read: the SDK serves no cut (build.md 6.5 is the export's), so a cut quad is still
-ground to it.
+reach step declared as a plain command walks the terrain only and says so (`terrain_only`).
+For item 4 it reads the delivered cut (2.8): a terrain post is open only if an incident quad
+survives, an orthogonal edge needs a surviving quad on either side, and a diagonal needs its
+containing quad. Kind surfaces keep their own bounds. A worker only uses the terrain side of a
+meeting where the delivered terrain is present at the meeting point.
 
 ## 5. Ours and the engine's
 
@@ -1182,6 +1211,8 @@ whole: each copies `spec/vectors/surfaces/lib` (library `surfaces_test`, which h
 | door_on_floor | M5 | two huts on a 13.3 floor by `surface`; a footpath from the terrain to one door, a flight rising to 13.3 to the other | build | `surface.gap` 3300 on `walk.end`, none on `ramp` (3.2: an asset mount lies on its instance's surface). |
 | meets_warm | M5 | 6.3 with both lanes `lane`; a change raising `deck_z` to 25 | build, then the change `--against` | `meets.json`'s deck and lane rows at 25, as a clean build gives. |
 | cut | M5 | 6.4; then 6.3 | build | 6.4: the cut file's quads `[20, 20]` and `[31, 27]` are 1, `[19, 24]`, `[32, 24]`, `[25, 28]` are 0 (96 in all); 6.3: every quad 0. |
+| terrain_delivery | M7 | A saddle, a cut next to it, points at the cut rim and extent; then move the cut away twice | worker export | Triangular delivered heights, presence on kept edges and posts, no terrain outside the extent or inside the cut. The first edit invalidates both reads; the second invalidates the mask read only (2.8). |
+| reach_cut | M7 | A dry world with a cut spanning the extent, surviving edges and a replacement floor; also a world without terrain | worker and plain lint | The sides stay separated, a retained boundary edge is walkable, and a worker can walk the kind surface (4.4). With no terrain the worker reports `unmeasured`. |
 | cut_bad | M5 | 6.4 with `headroom = -1` on `hall_g` | build | `surface.cut` with the value; exit 1. |
 | roof_scatter | M5 | 6.6 | build | Every instance's `z` is 16.4 and no origin lies off the roof. |
 | passable | M5 | a `passable` instance and a scatter around it | build | Exit 0, no `doc.not_yet`; no scattered origin inside its footprint (4.4). |

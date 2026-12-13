@@ -1,0 +1,11 @@
+name = "cavern_ridge"
+extent = [0, 0, 96, 96]
+resolution = 0.5
+include = ["land"]
+
+[field.height]
+role = "surface"
+base = "= 14 * smoothstep(25, 29, y)"
+
+[feature.approach]
+at = [32, 24]

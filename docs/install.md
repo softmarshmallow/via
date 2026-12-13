@@ -1,58 +1,66 @@
-# Installing via
+# Installing Via
 
-`via` is built from source: there is no package yet (section 6). `install.sh` at the repository's
-root builds it and installs it into one folder, its prefix. The same script serves the two ways of
-using it: installed for yourself from a clone or a fork (section 2), or as a copy inside a game's
-own repository (section 3). It runs on macOS and Linux; on Windows the steps are done by hand
-(section 7).
+Build Via from a clone or a source archive. On macOS and Linux, `install.sh` puts
+the compiler, libraries and settings in one directory, the **prefix**. For Windows
+or a development checkout, follow [section 7](#7-development-and-windows).
 
-## 1. What you need
+## 1. Requirements
 
-| What | Why | Where from |
-|---|---|---|
-| Rust (rustup) | Builds `via` and `via-terrain`. The toolchain is pinned in `rust-toolchain.toml` (1.92); rustup fetches it on the first build. | https://rustup.rs |
-| uv, or Python 3.11+ | The library steps run on Python with NumPy. With uv the script makes a Python 3.12; without it, a venv from the newest `python3.11` to `python3.13` found. `--python PATH` names one of yours that has NumPy instead. | https://docs.astral.sh/uv/ |
-| Godot 4.7 (optional) | To load a build in a game. The loader is tested on 4.7.2 (`engines/godot/GODOT_VERSION`), Compatibility renderer. | https://godotengine.org |
+| Dependency | Purpose |
+|---|---|
+| [Rustup](https://rustup.rs) | Rustup reads the pinned compiler version in `rust-toolchain.toml`. Cargo builds the two binaries. |
+| [uv](https://docs.astral.sh/uv/) or Python 3.11+ | The installer creates a Python environment with NumPy. You can also pass `--python PATH` to use an existing Python 3.11+ with NumPy. |
+| [Godot](https://godotengine.org) (optional) | The loader is tested on Godot 4.7.2 with the Compatibility renderer. See `engines/godot/GODOT_VERSION`. |
 
-The SDK the steps import (`viasdk`) is carried inside the `via` binary and put on each step's path
-(`spec/protocol.md` 8.1): nothing is installed into Python but NumPy.
+The compiler supplies the Python SDK to each step. The first build may download
+the Rust toolchain and dependencies. A managed Python environment also needs
+access to Python and NumPy distributions or their local caches.
 
-## 2. For yourself, from a clone or a fork
+## 2. Install for your account
+
+Run from the root of a clone or an extracted source archive.
 
 ```sh
-git clone https://github.com/softmarshmallow/via      # or your fork
+git clone https://github.com/softmarshmallow/via
 cd via
-./install.sh                                          # builds, then installs into ~/.via
-. ~/.via/env.sh                                       # puts ~/.via/bin on PATH; add this line to ~/.zshrc or ~/.bashrc
+./install.sh
+. "$HOME/.via/env.sh"
+via --version
 ```
 
-The first run compiles the whole engine; a later run compiles only what changed. Then build a world (a copy of
-one under `examples/`, its files and never its `.via/` store):
+The default prefix is `~/.via`. To use a different one, pass `--prefix DIR`
+and source `DIR/env.sh`. Use a new or empty directory outside the Via checkout.
+You can add the line that sources `env.sh` to your shell profile.
+
+Ford uses the built-in primitive pack. From the checkout root, make a fresh
+copy of its source files and build twice. The first run may report a skipped
+lint step. Review the step code before using `via trust` if you want it to run.
+Neither build needs downloaded models.
 
 ```sh
-cp -R examples/ford ~/worlds/ford && rm -rf ~/worlds/ford/.via
-via trust ~/worlds/ford/world.toml --yes             # once per world, again after its code changes
-via build ~/worlds/ford/world.toml --out ~/worlds/ford-build
+(
+    set -e
+    mkdir -p "$HOME/worlds"
+    world=$(mktemp -d "$HOME/worlds/ford.XXXXXXXX")
+    cp -R examples/ford/world.toml examples/ford/changes examples/ford/packs "$world/"
+    via build "$world/world.toml" --out "$world/base"
+    via check "$world/base"
+    via build "$world/world.toml" --change downstream --out "$world/moved"
+    via check "$world/moved"
+    printf 'Builds saved in %s\n' "$world"
+)
 ```
 
-`--prefix DIR` installs elsewhere: a new folder, an empty one, or an earlier install. The script
-refuses any other folder, so it never writes over files it did not make.
+Via finds installed libraries beside the binary. Unset `VIA_LIB` for an
+isolated install. In a Git checkout the installer copies indexed library and
+loader files with their working-tree contents, so a fork can edit existing
+files and add new ones to the index. A clean source archive supplies the same
+payload without Git. Changing step code can require a fresh trust decision.
 
-**A fork.** Clone your fork and keep the original as a second remote:
+## 3. Pin Via inside a project
 
-```sh
-git remote add upstream https://github.com/softmarshmallow/via
-git pull upstream main                               # take upstream's changes
-./install.sh                                          # and install them, with your own edits
-```
-
-Your edits to `lib/` are installed as they are. Trust is by digest (`spec/protocol.md` 7), so a
-library you change asks to be trusted again in each world that uses it.
-
-## 3. Inside a game's repository
-
-A game that pins its own `via` keeps it as a git submodule and installs it into a folder of the
-game's:
+From your project root, with `godot/project.godot` already present, run the
+following commands. The submodule commit pins the compiler and loader together.
 
 ```sh
 git submodule add https://github.com/softmarshmallow/via third_party/via
@@ -60,68 +68,93 @@ third_party/via/install.sh --prefix .via-tools --godot godot
 . .via-tools/env.sh
 ```
 
-- **`.via-tools/`** holds the binaries, the libraries, a Python and this install's settings. It
-  ignores itself (it writes its own `.gitignore`), so nothing in it is committed. Each person runs
-  the same line once after `git submodule update --init`.
-- **`--godot godot`** copies the loader into `godot/addons/via_loader/` (the folder holding
-  `project.godot`). That copy is committed with the game: Godot needs it to open and to export the
-  project. Enable "via loader" once under Project > Project Settings > Plugins.
-- **The version** is the submodule's commit. To update: `git -C third_party/via pull` (or
-  `git submodule update --remote`), run the install line again, and commit the submodule and the
-  loader together.
-- **Settings are per install.** `.via-tools/bin/via` keeps its programs and trust in
-  `.via-tools/config/`, so two games, or a game and your own `~/.via`, never share or overwrite
-  them. A `VIA_CONFIG_DIR` you set wins over it.
+Keep the copied `godot/addons/via_loader/` directory, including its hidden
+ownership record, in version control with the submodule pointer. Enable
+**via loader** in **Project → Project Settings → Plugins**. Each team member
+runs `git submodule update --init` and the install command after checkout. The
+prefix writes its own `.gitignore`.
 
-A fork works the same way: add your fork as the submodule.
+### Update and recovery
 
-## 4. Into the engine
+Run the installer again with the same destinations and interpreter choice.
+It checks the ownership records and file hashes before replacing managed files.
+The prefix, the copied loader and the Via source must occupy disjoint paths.
+Keep the loader in a real directory. Updates carry Godot-generated
+`.uid` sidecars forward with their matching scripts and shaders. If a destination has local edits or belongs
+to an older installer without a verifiable record, the installer stops. Keep the
+old copy, install to a new prefix or move the old plugin outside the project,
+then compare the copies and reapply the edits you need. Review the old
+configuration before moving any settings. Let each new install ask for trust.
 
-| Engine | How a build gets in | What you get |
-|---|---|---|
-| Godot | The loader, `addons/via_loader/` (`--godot DIR`, or copy `engines/godot/addons/via_loader/` yourself). At run time it loads a build directory, whole or streamed; in the editor, Project > Tools > "Load via build..." saves one as a scene. | Everything a build holds: streaming by chunk, the far stand-ins, reload of changed chunks after a rebuild, the player map, collision (`spec/build.md` 15.1). |
-| Any other | `python3 engines/gltf/export.py BUILD --out world.glb` (standard library only), from the clone. | One glTF scene of the whole build: no streaming, no reload, no player map (`spec/build.md` 15.3). |
+Updates preserve the prefix's configuration, trust decisions and managed
+Python environment. Close the editor and stop builds while installing. The
+installer prepares sibling directories, keeps previous copies during activation
+and restores them on a failed command. After a hard interruption, inspect any
+`.<name>.via-update` folder beside a destination. Save both copies before
+restoring `previous` or retrying the installation.
 
-## 5. What goes where
+## 4. Load a build
 
-| In the prefix | What |
+| Reader | Use |
 |---|---|
-| `bin/via` | Runs `libexec/via` with this install's settings folder. |
-| `libexec/via`, `libexec/via-terrain` | The engine and the erosion program, built in release. |
-| `lib/` | The libraries. `via` finds them beside its binary (`spec/documents.md` 4, the shipped root), so no `VIA_LIB` is needed. A `VIA_LIB` you set is searched first; the script warns when one is set. |
-| `python/` | A Python with NumPy, named as the program `python`. Kept when the script runs again. |
-| `config/` | `config.toml` (the programs `python` and `via-terrain`) and `trust.toml`. Kept when the script runs again. |
-| `env.sh` | `. env.sh` puts `bin/` first on PATH. |
+| Godot | Load a build directory in full or stream chunks. In the editor, use **Project → Tools → Load via build…** to save a scene. |
+| Static glTF | From the checkout, run `python3 engines/gltf/export.py BUILD --out world.glb`. The exported scene omits streaming, incremental reload and the player map. |
 
-Running the script again rebuilds and replaces `bin/`, `libexec/` and `lib/`. `./install.sh
---uninstall [--prefix DIR]` removes a prefix the script made, and only such a folder; the loader
-copied into a Godot project and the line in your shell's profile stay.
+A game can bind selected asset IDs to its own PackedScene resources with the Godot
+project setting `via_loader/scene_bindings` or the loader's `scene_bindings` dictionary.
+For a kit of individually editable parts, call `load_placements` and save the result with
+`scene_import.gd`'s `save_scene`. Keep scenes with overrides in version control.
+See [the Godot reader contract](../spec/build.md#151-godot-4-the-loader-enginesgodot).
 
-## 6. Not yet
+## 5. Installed files and removal
 
-- **crates.io and PyPI.** Deferred. The crates name each other by path and carry no publishing
-  metadata. `viasdk` has a `pyproject.toml` but is not published, and is not needed to run steps
-  (it is carried by the binary).
-- **Released binaries.** None. A released binary would carry its libraries' digests and trust them
-  without `via trust` (`spec/protocol.md` 7); an install from source trusts by `via trust`, as here.
-- **An Unreal loader.** None; Unreal reads the glTF export.
+| Path | Contents |
+|---|---|
+| `bin/via`, `bin/via-cavern` | Launchers for the compiler and the cavern authoring command |
+| `libexec/`, `tools/` | Compiled programs and supporting tools |
+| `lib/` | Library steps, data and stock assets |
+| `python/` | Managed Python environment, if created |
+| `config/` | Program paths and trust settings. An explicit `VIA_CONFIG_DIR` overrides this at run time. |
+| `env.sh` | Shell script for setting PATH |
+| `LICENSE`, `ASSETS.md` | Software license and asset credits |
 
-## 7. By hand, on Windows, or while working on via itself
+To uninstall, run `./install.sh --uninstall` with the same `--prefix DIR` if
+you specified one. This removes the verified prefix, including its settings
+and managed Python. Back up settings you wish to keep. An external interpreter,
+the project's loader and your shell profile stay in place.
 
-The steps `install.sh` takes, in a clone, without installing anything: the binaries stay in
-`target/release`, and `VIA_LIB` names the repository's `lib/` (`spec/documents.md` 4.1). This is
-also the setup for changing `via` itself (`CONTRIBUTING.md`).
+## 6. Distribution
+
+The supported distribution is source. The SDK is embedded in Via. The project
+does not currently publish prebuilt binaries, crates or Python packages.
+Use the static glTF export for Unreal.
+
+## 7. Development and Windows
+
+To use a checkout directly, keep the binaries in `target/release` and point
+`VIA_LIB` at the checkout. From the repository root on macOS or Linux, run
 
 ```sh
-cargo build --release -p via-cli -p via-terrain
-export VIA_LIB=$PWD/lib                             # a cargo-built via has no shipped root
-export PATH=$PWD/target/release:$PATH                # or your --target-dir's release folder
-uv sync --project sdk/python --python 3.12          # a Python 3.12 with NumPy (sdk/python/.venv)
-via config program python $PWD/sdk/python/.venv/bin/python
-via config program via-terrain $PWD/target/release/via-terrain
+cargo build --release --locked -p via-cli -p via-terrain
+export VIA_LIB="$PWD/lib"
+export PATH="$PWD/target/release:$PATH"
+uv sync --project sdk/python --python 3.12
+via config program python "$PWD/sdk/python/.venv/bin/python"
+via config program via-terrain "$PWD/target/release/via-terrain"
 ```
 
-On Windows the same, with `set`/`$env:` for the variables, `target\release\via.exe`, and
-`sdk\python\.venv\Scripts\python.exe`. These settings go to the user's settings folder
-(`~/Library/Application Support/via` on macOS, `~/.config/via` on Linux, `%APPDATA%\via` on
-Windows), shared by every `via` that does not set `VIA_CONFIG_DIR`.
+In Windows PowerShell, run
+
+```powershell
+cargo build --release --locked -p via-cli -p via-terrain
+$env:VIA_LIB = "$PWD\lib"
+$env:Path = "$PWD\target\release;$env:Path"
+uv sync --project sdk/python --python 3.12
+via config program python "$PWD\sdk\python\.venv\Scripts\python.exe"
+via config program via-terrain "$PWD\target\release\via-terrain.exe"
+```
+
+Use the corresponding absolute paths if you set a different Cargo target
+directory. Without `VIA_CONFIG_DIR`, a development binary uses the account's
+settings folder on each platform. Set that variable to a dedicated directory
+to keep a checkout isolated.

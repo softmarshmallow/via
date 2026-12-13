@@ -1,0 +1,4 @@
+[feature.grotto]
+kind = "cavern"
+on = "approach"
+layout = "low_entry_chamber"

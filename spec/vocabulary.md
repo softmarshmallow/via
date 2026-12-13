@@ -52,7 +52,7 @@ Two words for what makes things:
   build file names on a case-insensitive file system (R20). An id holds no `.`, `:`, `#`, `@` or
   `/`.
 - One namespace per world holds every field, feature, instance, set, run, scatter, network, cells
-  table, pin, clear, lock, import, step and layer. Two of them with one id is an error that names both. Kinds (in libraries)
+  table, pin, clear, import, step and layer. Two of them with one id is an error that names both. Kinds (in libraries)
   and changes each have their own namespace. A pack's asset ids are the pack's own namespace
   (`assets.md` 2.1). A `let` name that equals a field name is an error.
 - Reserved ids: `world` (the world file's own layer). Reserved place names: `start` and `end` (the
@@ -315,7 +315,7 @@ One grammar for features, instances, sets, rules and hand edits.
 | `[instance.<id>]` | table | One asset or set placed by hand: `asset` or `set`, `at` or `on`, `face`, `scale`, `tint`, `ground`, `margin`. | rules |
 | `asset` | name | An asset id the pack binds. | assets |
 | `set` | name | A set to place, in place of `asset`. On a set item: a nested set. | rules |
-| `[set.<id>]` | table | A template: items placed as one unit wherever an instance, run or pin names it. Never placed by itself. Items: `[set.<id>.item.<name>]` with `asset` or `set`, `at` (in the set's frame), `face` (added to the set's), `scale`, `tint` (multiplied by the placing thing's). An item is named `<instance>.<name>`. | rules |
+| `[set.<id>]` | table | A template placed as one unit wherever an instance or run names it. Each `[set.<id>.item.<name>]` has `asset` or `set`, `at` (in the set's frame), `face` (added to the set's), `scale`, `tint` (multiplied by the placing thing's). An item is named `<instance>.<name>`. | rules |
 | `scale`, `tint` | number, or 2 numbers on a scatter | On an instance, run or set item, the value (default 1). On a scatter, a number fixes it and `[lo, hi]` draws each instance's value: the pair rule, which covers `scale`, `tint` and `clump.members`; elsewhere a pair is `place.range` (`rules.md` 1.1). | rules |
 | `ground` | name | A kind: the instance's footprint is also a feature of that kind, grown by `margin`, named `<instance>.ground`. | rules |
 | `margin` | length | How far `ground` grows the footprint. Default 0. Only with `ground`. | rules |
@@ -362,24 +362,20 @@ library gives them. Both are named in `of` and `within`; neither is a producer (
 | Key | Takes | Meaning | Chapter |
 |---|---|---|---|
 | `[change.<name>]` | table | A difference shaped like the world, merged on request (2.5). A change file holds the same tables at its top. | documents |
-| `[pin.<id>]` | table | An instance at a place, whatever producers do: `asset` or `set`, `at` or `on`, `face`, `by`. | identity |
+| `[pin.<id>]` | table | Places one `asset` using `at` or `on`, with optional `face` and `by`. The `set` key is reserved. | identity |
 | `[clear.<id>]` | table | `at` or `on` with `radius`; or `region`; or `on` a region (a region feature, or an `area`, `cell`, `rest` or `piece` selection) without `radius`; and `by`. | identity |
-| `[lock.<id>]` | table | `region` and `by`: a replayed record of what producers placed there; a producer change reports what it would do there (R4). | identity |
+| `[lock.<id>]` | table | Reserved for area replay (`identity.md` 4.4). The parser rejects this table. | identity |
 | `by` | list of names | The producers an instance came from, or a hand edit speaks to: run, scatter or step ids, never a set (`identity.not_a_producer`). On a hand edit, default every producer in its own layer or below; naming one in a higher layer is the upward-reference error (`identity.md` 4.1). | identity |
 
 - A pin places its instance and removes every instance of the producers in `by` whose footprint
-  overlaps its own. An overlap with an instance of any other producer is a warning naming both
+  overlaps its own on the same level (`identity.md` 4.2). A clash with any other producer warns about both
   (R13: a pin inside a building is reported). A pin inside a clear, or where `keep_out` is above 0,
   is a warning naming both; inside a clear the later edit wins and says so (R31). Two pins whose footprints overlap are an error.
 - A clear removes every instance of the producers in `by` whose origin lies within `radius` of its
-  place, inside its `region`, or inside the region it is `on` (`identity.md` 4.3). Whether it also
-  removes generated features: (open) decided with M3's `quay`.
-- A lock's record is text in the repository, written by `via lock`, never by hand (principle 1):
-  `locks/<lock id>.toml` beside the file that declares the lock, one table per item keyed by its
-  produced name, with exactly `asset`, `at`, `face`, `scale`, `tint` and `recorded_height` (the
-  surface height when recorded; compared, never placed) (`identity.md` 4.4).
+  place, inside its `region`, or inside the region it is `on` (`identity.md` 4.3). Generated features stay.
+- `pin.set` and `[lock.<id>]` both raise `doc.not_yet`. The CLI has no `via lock` command.
 - Hand edits are intent at a place, never against a generated name (R3). Produced names exist for
-  the change report, diagnostics, lock records and the command line.
+  the change report, diagnostics and the command line.
 
 ### Imports and composition (`composition`)
 
@@ -470,7 +466,7 @@ accept`.
 | `<import>.<place>` | A place inside an import (`a.quay_road.end`, `a.west_gate`), through nested imports too (`a.b.<place>`). Never its coordinates (R8). `<import>.footprint` is its footprint as placed; in a formula, `<import>.<field>` is its finished field. | composition |
 | `given:<name>` | In a fill: the features a parent gave under `[given.<name>]`, or its default. | composition |
 | `lib:<library>/<path>` | In a step's `command`: a file in a library named in `include`, resolved in that library's folder (`protocol.md` 1). | protocol |
-| `<maker>#<place key>` | A produced name. **Never written in text** (R3, `identity.key_in_text`): it appears only in diagnostics, the change report, lock records, the command line and the messages between the engine and a step. | identity |
+| `<maker>#<place key>` | A produced name. **Never written in text** (R3, `identity.key_in_text`). It appears only in diagnostics, the change report, the command line and the messages between the engine and a step. | identity |
 
 ### Produced names (`identity`)
 
@@ -503,7 +499,8 @@ chapter named decides it, for M1 track A unless said.
 
 ## 5. Not in M1
 
-The M1 parser rejects each key or value below with `doc.not_yet` at its span, naming its milestone. It never ignores one.
+This historical table lists the original milestones for words rejected in M1. The current parser
+still reserves `[lock.<id>]` and `set` on a pin. See Hand edits in section 3 for current support.
 
 | Words | Milestone |
 |---|---|
@@ -567,7 +564,7 @@ A second top-level `surface` field is not here: it is `surface.two_terrains` in 
 | `[variant.<n>]`, overlay file | `[change.<n>]`, change file | One concept. |
 | `--variant`, `--overlay` | `--change C`, repeatable: a path if `C` holds `.` or `/`, else a name (`build.md`, flags) | As above. |
 | `[[override]]` | dropped | R3: a hand edit is intent at a place. |
-| `[[pin]]`, `[[clear]]`, `[[lock]]` | `[pin.<id>]`, `[clear.<id>]`, `[lock.<id>]` | R1. |
+| `[[pin]]`, `[[clear]]`, `[[lock]]` | `[pin.<id>]`, `[clear.<id>]`, `[lock.<id>]` (reserved) | R1. |
 | hand edit `scatter` | `by` | Speaks to every producer, steps included (R13). |
 | kinds `poi`, `bookmark` | library kinds with `output` | Principle 5. |
 | `[[expect]]`, `[profile.*]`, `--lint reach` | review library lints | Principle 5. |
@@ -640,7 +637,7 @@ From `docs/ledger/names.md` section 25, and from review of this page.
 | accessory | Prose only: a change file that places a set on a named socket of its host (`assets.md` 12.3; R42). | A change and a set already say it (principle 10). |
 | passable | A value of `solidity` (core): claims ground as `solid` does; only a walk reads the difference (`surfaces.md` 4.4; R41). | Not a library tag beside `solid`: one fact stated once. |
 | along | `face = "along"` (core, `geometry.md` 2.6); dropped as a spike placement word (section 6); a review-library bookmark attribute naming a path to walk, read as text by the loader (`build.md` 15.1; R41). | Three senses, which principle 9 asks to part: (open), for the owner (R41). The bookmark's is a library word. |
-| set | Kept, as a core rule: a template placed by an instance, run or pin. Prose says "collection" or "group" for the everyday sense. | The doctrine names it among the three rules. |
+| set | Kept as a core rule for a template placed by an instance or run. Prose says "collection" or "group" for the everyday sense. | The doctrine names it among the three rules. |
 | portal | Dropped: an interior is an import placed on a mount. | Engines use portal for visibility culling. |
 | layer | Kept for a document only; field rows are `then`. | An engine's terrain layer is a `weights` field with `role = "material"` here. |
 | face | Orientation only. A region between a network's paths is an area. | Doctrine section 6 keeps `face` for orientation. |

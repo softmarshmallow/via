@@ -492,9 +492,13 @@ runners are allowed (`docs/plan.md`, "Comes back to you later").
   `via_conformance/blake3.py`, used on small files only (a manifest, a blob a raw worker writes). It lives in
   `tools/conformance/` (R33). It is not under `spec/`, because it is a tool, not part of the
   contract.
-- **Command.** `run --via PATH --milestone N [--chapter C] [--case ID] [--jobs N] [--record DIR]`,
+- **Command.** `run --via PATH [--test-via PATH] --milestone N [--chapter C] [--case ID] [--jobs N] [--record DIR]`,
   and `compare A B`. Cases run in bytewise order of chapter, then case id; `--jobs` runs cases side
-  by side, never the actions of one case.
+  by side, never the actions of one case. When a case declares a `VIA_TEST_*` environment
+  variable, `--test-via` selects a debug build for **all** actions in that case. This keeps
+  the baseline and the injected run on the same binary. Other cases use `--via`. With only
+  `--via`, that executable runs every case. For example, CI builds the release CLI and uses
+  `--test-via target/debug/via` for the epoch and interrupted-write tests.
 - **Outcomes.** Each case is `pass`, `fail` (a check did not hold; the message names the action, the
   check's id and both values), `pending` (with its milestone or reason), or `error` (the case itself
   is malformed: an unknown key, a `find` not found once, an unknown named check, an action id not

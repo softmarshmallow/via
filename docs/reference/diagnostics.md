@@ -2751,12 +2751,12 @@ Fixed: via build world.toml --store build/store
 | `identity.duplicate_id` | error | 1 |  | Two tables in one namespace share an id; names both, with file and line, across layers too. |
 | `identity.key_collision` | error | 2 |  | One step gave two things one key; names both positions (M2). |
 | `identity.key_in_text` | error | 1 |  | A produced name is written in a key that takes a name. |
-| `identity.lock_asset_missing` | error | 3 |  | A recorded item's asset is no longer bound by the pack (M3). |
-| `identity.lock_differs` | info | 3 |  | What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3). |
-| `identity.lock_ground_moved` | warning | 3 |  | Recorded items stand on ground that moved; count and largest change (M3). |
-| `identity.lock_pin_clash` | error | 3 |  | A recorded item overlaps a pin; names both (M3). |
-| `identity.lock_rerecorded` | info | 3 |  | A record was replaced; counts of the difference (M3). |
-| `identity.lock_unrecorded` | error | 3 |  | A lock has no record (M3). |
+| `identity.lock_asset_missing` | error | 3 |  | Reserved. A recorded item's asset is no longer bound by the pack (M3). |
+| `identity.lock_differs` | info | 3 |  | Reserved. What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3). |
+| `identity.lock_ground_moved` | warning | 3 |  | Reserved. Recorded items stand on ground that moved, with count and largest change (M3). |
+| `identity.lock_pin_clash` | error | 3 |  | Reserved. A recorded item overlaps a pin, naming both (M3). |
+| `identity.lock_rerecorded` | info | 3 |  | Reserved. A record was replaced, with counts of the difference (M3). |
+| `identity.lock_unrecorded` | error | 3 |  | Reserved. A lock has no record (M3). |
 | `identity.near_none` | error | 1 |  | A maker has no candidate of the class asked for; lists every selection left with nothing. |
 | `identity.no_place` | error | 1 |  | A selection's `class` is `field` or `row`, which have no place (2.4). |
 | `identity.no_previous` | info | 1 |  | No baseline to report changes against. |
@@ -2770,7 +2770,7 @@ Fixed: via build world.toml --store build/store
 | `identity.pins_overlap` | error | 1 |  | Two pins' footprints overlap; names both. |
 | `identity.reselected` | warning | 1 |  | A selection resolved to another name than in the baseline; names both and the distance moved. A run diagnostic (`build.md` 11.1). |
 | `identity.reserved` | error | 1 | `nearest` | An id is `world`, an import id is a collection's name (a top table's name, or `asset`, `kind`, `material`, `step`, `world`: an import's diagnostics name it as their collection, `composition.md` 2), or a mount, set item or kind surface is named `start`, `end` or `ground` (vocabulary 2.1, `rules.md` r65, `surfaces.md` 1). |
-| `identity.unknown_lock` | error | 3 | `nearest` | `via lock` was given an id that is no lock (M3). |
+| `identity.unknown_lock` | error | 3 | `nearest` | Reserved. The proposed lock id is unknown (M3). |
 | `identity.unknown_maker` | error | 1 | `nearest` | `of` names nothing. |
 | `identity.unknown_place` | error | 1 | `nearest` | A part of a place name names nothing. |
 | `identity.unknown_producer` | error | 1 | `nearest` | `by` names nothing. |
@@ -2856,10 +2856,10 @@ Fixed: on = { of = "s", class = "edge", near = [40, 12] }
 error, milestone 3, `spec/identity.md`.
 
 ```text
-A recorded item's asset is no longer bound by the pack.
-To fix: Bind the asset again, or re-record with via lock.
-Bad:   [asset.oak_old] removed from the pack; locks/old_grove.toml records asset = "oak_old"
-Fixed: bind oak_old again, or run: via lock world.toml old_grove
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.lock_differs`
@@ -2867,10 +2867,10 @@ Fixed: bind oak_old again, or run: via lock world.toml old_grove
 info, milestone 3, `spec/identity.md`.
 
 ```text
-What the producers would now do inside a lock, and live names dropped for a recorded one, as counts.
-To fix: Re-record with via lock, or leave it.
-Bad:   [scatter.oaks] density 0.6 -> 0.3 with [lock.old_grove] recorded at 0.6
-Fixed: via lock world.toml old_grove   (or leave the record as it is)
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.lock_ground_moved`
@@ -2878,10 +2878,10 @@ Fixed: via lock world.toml old_grove   (or leave the record as it is)
 warning, milestone 3, `spec/identity.md`.
 
 ```text
-Recorded items stand on ground that moved; count and largest change.
-To fix: Re-record with via lock, or edit the ground's cause.
-Bad:   [feature.hill] raised 2 m under [lock.old_grove]
-Fixed: via lock world.toml old_grove   (or move the hill back)
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.lock_pin_clash`
@@ -2889,10 +2889,10 @@ Fixed: via lock world.toml old_grove   (or move the hill back)
 error, milestone 3, `spec/identity.md`.
 
 ```text
-A recorded item overlaps a pin; names both.
-To fix: Move the pin, or re-record with via lock.
-Bad:   [pin.oak] at = [60, 132]   (a recorded item of old_grove stands there)
-Fixed: [pin.oak] at = [70, 132]
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.lock_rerecorded`
@@ -2900,10 +2900,10 @@ Fixed: [pin.oak] at = [70, 132]
 info, milestone 3, `spec/identity.md`.
 
 ```text
-A record was replaced; counts of the difference.
-To fix: None needed; review the record's diff.
-Bad:   via lock world.toml old_grove   (a second time, after a change)
-Fixed: nothing to change: read the counts, then review locks/old_grove.toml's diff
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.lock_unrecorded`
@@ -2911,10 +2911,10 @@ Fixed: nothing to change: read the counts, then review locks/old_grove.toml's di
 error, milestone 3, `spec/identity.md`.
 
 ```text
-A lock has no record.
-To fix: via lock <world> <id>.
-Bad:   [lock.old_grove] region = [...], by = ["oaks"]   (no locks/old_grove.toml)
-Fixed: via lock world.toml old_grove
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.near_none`
@@ -3081,10 +3081,10 @@ Fixed: [feature.world_a]
 error, milestone 3, `spec/identity.md`.
 
 ```text
-via lock was given an id that is no lock.
-To fix: The nearest lock id.
-Bad:   via lock world.toml old_grov
-Fixed: via lock world.toml old_grove
+Reserved for the lock proposal in identity.md section 4.4. The current CLI cannot record or replay locks.
+To fix: Remove the lock declaration from the active world. A pin can retain an individual placement.
+Bad:   [lock.old_grove] in a world sent to this compiler
+Fixed: Omit [lock.old_grove] and its keys. Rebuild and review the placements.
 ```
 
 ### `identity.unknown_maker`

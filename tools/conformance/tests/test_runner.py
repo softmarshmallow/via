@@ -1087,6 +1087,15 @@ class RecordTests(Base):
         self.assertEqual(list(self.work_root.iterdir()), [], "a passing case's folders are deleted")
 
 
+class BinarySelectionTests(unittest.TestCase):
+    def test_hook_selects_debug_for_the_whole_case(self):
+        standard = model.Action("base", "via", {"via": ["build", "world.toml"]})
+        hook = model.Action("rebuild", "via", {"env": {"VIA_TEST_EPOCH_OFFSET": "1"}})
+        regular = model.Action("configured", "via", {"env": {"VIA_LIB": "lib"}})
+        self.assertTrue(cli._requires_test_binary([standard, hook]))
+        self.assertFalse(cli._requires_test_binary([standard, regular]))
+
+
 class DefaultViaTests(unittest.TestCase):
     """The default binary follows CARGO_TARGET_DIR and is refused when older than crates/: a stale
     default once failed a correct case (documents/change_file_layer)."""

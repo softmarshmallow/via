@@ -1,0 +1,17 @@
+name = "sand-sea"
+extent = [0, 0, 2304, 2304]
+resolution = 1.5
+seed = 23
+pack = "starter"
+
+[field.height]
+role = "surface"
+file = "height.npy"
+outside = 0
+
+[field.ground]
+type = "weights"
+role = "material"
+
+[field.ground.then.base]
+paint = "sand"

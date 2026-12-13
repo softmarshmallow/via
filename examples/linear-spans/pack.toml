@@ -1,0 +1,30 @@
+[asset.post]
+primitive = "box"
+size = [0.12, 0.12, 2]
+[asset.post.mount.seat]
+at = [0, 0]
+rise = 1
+[asset.post.mount.upper]
+at = [0, 0]
+rise = 1.55
+[asset.post.mount.tip]
+at = [0, 0]
+rise = 1.9
+
+[asset.high_post]
+primitive = "box"
+size = [0.12, 0.12, 2.4]
+[asset.high_post.mount.seat]
+at = [0, 0]
+rise = 1.4
+[asset.high_post.mount.upper]
+at = [0, 0]
+rise = 1.95
+[asset.high_post.mount.tip]
+at = [0, 0]
+rise = 2.3
+
+[asset.rail]
+file = "rail.gltf"
+collision = "box"
+pivot = "origin"

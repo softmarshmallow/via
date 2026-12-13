@@ -1,54 +1,65 @@
-# viasdk: writing a step in Python
+# Writing a Via step in Python
 
-`viasdk` is the Python side of the step protocol (`spec/protocol.md`, `via-step-1`): pure Python,
-NumPy its one dependency, never linking the engine. Every library under `lib/` speaks it and
-nothing else; a step of your own does the same. The contract is `spec/protocol.md` sections 3 to 9;
-this page is the short way in. If the two disagree, the chapter wins and this page is fixed.
+`viasdk` implements [the step protocol](../../spec/protocol.md) (`via-step-1`).
+It needs Python 3.11+ and NumPy. The engine makes the SDK available to each step.
 
 ## Setting up
 
-The engine puts the SDK on the interpreter's path for each call (`protocol.md` 8.1): nothing is
-installed into it. `install.sh` makes a Python with NumPy and names it (`docs/install.md`). By hand,
-you name a Python 3.11 or later that has NumPy, once:
+[Installing Via](../../docs/install.md) registers the Python interpreter. For a source
+checkout, run these commands at the repository root with `via` on your path.
 
 ```sh
-uv sync --project sdk/python --python 3.12                      # makes sdk/python/.venv (3.12, NumPy)
-via config program python $PWD/sdk/python/.venv/bin/python
+uv sync --project sdk/python --python 3.12
+via config program python "$PWD/sdk/python/.venv/bin/python"
 ```
 
-Any Python 3.11+ with NumPy will do (`python -m venv v && v/bin/pip install numpy`). Without one,
-a build that reaches a Python step says `protocol.no_program`. A step you write is run only once
-you `via trust` the world (`protocol.md` 7).
+If you use another Python environment, register its interpreter instead. Without a registered
+interpreter the engine reports `protocol.no_program` when it reaches a Python step.
 
-## A step
+## Check the grade of a path
 
-A world declares it; the script defines the function named after `when`:
+Work in a copy of [Ford](../../examples/ford). Append this table to the copy of `world.toml`.
+The lint samples each lane every four metres and warns when the grade exceeds one percent.
 
 ```toml
-[step.grades]                         # a lint over every road
+[step.grades]
 when    = "lint"
-worker  = true                        # the same script runs plain without it (protocol.md 8)
+worker  = true                        # step.eval calls the engine
 command = ["python", "-m", "viasdk", "steps/grade.py"]
-params  = { every = 4, limit = 0.15 }
+params  = { every = 4, limit = 0.01 }
 ```
 
+Create `steps/grade.py` beside the world file with these contents.
+
 ```python
-# steps/grade.py: the steepest grade along each road, sampled every `every` metres
 import math
 
 EXPLAIN = {
-    "steep": "A road rises or falls more steeply than `limit` between two samples `every` metres "
+    "steep": "A lane rises or falls more steeply than `limit` between two samples `every` metres "
              "apart. Reroute it, grade the ground, or fix the join it crosses (an import's `lift`).",
 }
 
+def resample(pts, every):
+    out, want, done = [pts[0]], every, 0.0
+    for a, b in zip(pts, pts[1:]):
+        seg = math.dist(a, b)
+        while seg > 0 and want <= done + seg:
+            u = (want - done) / seg
+            out.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u))
+            want += every
+        done += seg
+    if math.dist(out[-1], pts[-1]) > every / 2:
+        out.append(pts[-1])
+    return out
+
 def lint(step):
     every = float(step.params.get("every", 4)) * 1000        # millimetres, as the geometry is
-    limit = float(step.params.get("limit", 0.15))
+    limit = float(step.params.get("limit", 0.01))
     (h,) = step.fields(["role:surface"], window=[0, 0, 1, 1]) # only to learn the surface's name
-    roads = step.features(select="kind:road")
-    for f, name in enumerate(roads.names):
-        pts = [tuple(map(int, p)) for p in roads.points(f)]   # (n, 2) millimetres
-        s = resample(pts, every)                               # see "Sampling along a path"
+    lanes = step.features(select="kind:lane")
+    for f, name in enumerate(lanes.names):
+        pts = [tuple(map(int, p)) for p in lanes.points(f)]   # (n, 2) millimetres
+        s = resample(pts, every)
         z = step.eval(f"= f('{h.name}')", x=[round(p[0]) for p in s], y=[round(p[1]) for p in s])
         worst, at = 0.0, s[0]
         for i in range(1, len(s)):
@@ -61,13 +72,22 @@ def lint(step):
                          position=(at[0] / 1000, at[1] / 1000), explain=EXPLAIN["steep"])
 ```
 
-`examples/ford` has lanes and no road, so there this lint finds nothing: try it with
-`select="kind:lane"` and a small `limit` (`0.01` warns on both lanes).
+This example needs `worker = true` because `step.eval` sends a request to the engine.
+A plain step reads preloaded inputs. Calling `step.eval` there raises `viasdk.NotAWorker`.
+The `step.ground` helper also uses `step.eval` to sample a surface.
 
-## Three reads every library wrote
+Review the code before granting trust. From the copied world's directory run the following.
 
-Plumbing, not policy: each is one engine read, decoded (`viasdk/_kit.py`; the fix plan's F4,
-where lib/building and lib/town had six, five and six copies of them).
+```sh
+via trust world.toml
+via build world.toml
+via explain step.grades.steep world.toml
+```
+
+Both Ford lanes should produce `step.grades.steep`. If the lint is skipped, check whether
+you granted trust for the current code and parameters.
+
+## Reading kit pieces, attributes and terrain
 
 ```python
 pieces = step.kit("structure/plain")          # pack.query of a taxon's pieces: id, taxon, tags,
@@ -83,33 +103,28 @@ Each is also a function, `viasdk.kit(step, taxon)`, `viasdk.attrs(fl, f, names)`
 so a test's fake step that answers those serves. What a kit's `shared` table means, and what two
 of them among one kit's pieces mean, stays the library's.
 
-## What bites
+## Coordinates and bearings
 
-- **Units.** Feature geometry is millimetres, in and out: `step.features(...).points(f)` gives
-  millimetres, and `step.out.feature(..., region=...)`, `path=` and `at=` take millimetres.
-  `step.eval(formula, x, y)` takes millimetre integers. A diagnostic's `position` is metres.
+| API | Units |
+| --- | --- |
+| `step.features(...).points(f)`, `step.eval(..., x=..., y=...)` | Integer XY in millimetres |
+| `step.out.feature` with `path` or `region` | Integer XY in millimetres |
+| `step.out.feature` or `step.out.instance` with `at` | Integer XY in millimetres and optional Z in metres |
+| `step.out.instance` with `face` | Degrees clockwise from north |
+| `step.instances()` | Integer XY in millimetres, Z in metres, `face` in integer millidegrees |
+| Diagnostic `position` | Metres |
+
+For example, `at=(2000, 3500, 4.5)` selects the surface nearest 4.5 m at XY (2 m, 3.5 m).
+The surface determines the placement height. An instance written with `face=90` points east
+and reads back as `90000` millidegrees.
+
+## Common questions
+
 - **`explain` is required.** The first `step.warning`, `step.error` or `step.info` of a code in a
   call carries its `explain` text; without it the build says `protocol.no_explain`. Keep one
   `EXPLAIN` table and pass its entry every time. `hint` is a required argument too.
-- **Sampling along a path.** A routed path (`route`, `smooth = true`) has vertices about 0.25 m
-  apart; reading a grade per segment divides a few centimetres of noise by a quarter metre. Resample
-  by arc length first. The SDK computes nothing itself (`protocol.md` 8), so the helper is yours:
-
-  ```python
-  def resample(pts, every):
-      out, want, done = [pts[0]], every, 0.0
-      for a, b in zip(pts, pts[1:]):
-          seg = math.dist(a, b)
-          while seg > 0 and want <= done + seg:
-              u = (want - done) / seg
-              out.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u))
-              want += every
-          done += seg
-      if math.dist(out[-1], pts[-1]) > every / 2:
-          out.append(pts[-1])
-      return out
-  ```
-
+- **Sampling along a path.** A smoothed route has vertices about 0.25 m apart. At that spacing
+  a few centimetres of noise can dominate the grade. The example resamples by arc length first.
 - **What an import brought.** `step.features(...)` lists an import's features too, under dotted
   names (`college.approach`). A diagnostic on one (`college.approach` or
   `feature.college.approach`) lands on the import, `import.college`, with `approach` in

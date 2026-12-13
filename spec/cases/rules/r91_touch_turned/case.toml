@@ -1,0 +1,11 @@
+format    = "via-case-1"
+summary   = "Two hand instances turned 2.8 degrees, laid edge to edge: they meet only by the lattice's rounding, so no place.overlap, exit 0 (R80)."
+milestone = 7
+actions   = ["build"]
+
+# place.overlap is an error: exit 0 is its absence.
+[action.build]
+via         = ["build", "world.toml", "--lib", "{work}/libs", "--out", "build/w"]
+exit        = 0
+diagnostics = "any"
+out         = "build/w"

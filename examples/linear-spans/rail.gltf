@@ -1,0 +1,116 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Via linear placement fixture"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "timber",
+      "mesh": 0
+    },
+    {
+      "name": "mount_near",
+      "translation": [
+        -0.25,
+        0.06,
+        0
+      ]
+    },
+    {
+      "name": "mount_far",
+      "translation": [
+        -2.75,
+        0.06,
+        0
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "ochre_timber",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.56,
+          0.24,
+          0.07,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "indices": 1,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 168,
+      "uri": "data:application/octet-stream;base64,ZmY2wAAAAADNzEy9ZmY2wAAAAADNzEw9ZmY2wI/C9T3NzEy9ZmY2wI/C9T3NzEw9mpkZvgAAAADNzEy9mpkZvgAAAADNzEw9mpkZvo/C9T3NzEy9mpkZvo/C9T3NzEw9AAABAAMAAAADAAIABAAGAAcABAAHAAUAAAAEAAUAAAAFAAEAAgADAAcAAgAHAAYAAAACAAYAAAAGAAQAAQAFAAcAAQAHAAMA"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 96,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 96,
+      "byteLength": 72,
+      "target": 34963
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 8,
+      "type": "VEC3",
+      "min": [
+        -2.85,
+        0,
+        -0.05
+      ],
+      "max": [
+        -0.15,
+        0.12,
+        0.05
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        7
+      ]
+    }
+  ]
+}

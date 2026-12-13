@@ -11,7 +11,7 @@ import json
 import os
 import traceback
 
-from ._columns import _NP_DTYPE
+from ._columns import _NP_DTYPE, from_wire
 from ._errors import NotAWorker
 from ._step import Step
 
@@ -108,6 +108,13 @@ class PlainStep(Step):
         if i1 <= i0 or j1 <= j0:
             raise ValueError("window: empty, or outside the grid")
         return i0, j0, i1, j1
+
+    def terrain_cut(self):
+        """The mask handed to a finished plain command, or None if its request has no mask."""
+        if self.when == "generate":
+            raise NotAWorker("terrain_cut needs the finished build (lint or export)")
+        cut = self.data.get("terrain_cut")
+        return None if cut is None else from_wire(cut, self.objects).view("?")
 
     def fields(self, names, view="full", window=None, halo=0):
         """Read-only mapped arrays (rows from the south), one per selector, each cut to ``window``

@@ -1,0 +1,23 @@
+name       = "rules"
+extent     = [0, 0, 256, 256]
+resolution = 1
+pack       = "primitive"
+include    = ["kinds"]
+
+[field.height]
+role = "surface"
+base = 20
+
+# Two houses 8 m wide, side by side, turned 2.8 degrees: b's origin is a's plus (8, 0) turned,
+# (7.990446, -0.390780), rounded to the millimetre. Each footprint's corners are rounded too, and
+# here they meet along their shared side by a sliver 1 mm wide and 6 m long: they touch (rules.md
+# 8.1, R80). Before R80 this was place.overlap.
+[instance.a]
+asset = "house_low"
+at    = [50, 50]
+face  = 2.8
+
+[instance.b]
+asset = "house_low"
+at    = [57.99, 49.609]
+face  = 2.8

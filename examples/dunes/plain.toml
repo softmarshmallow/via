@@ -1,0 +1,28 @@
+name = "dunes"
+extent = [0, 0, 256, 256]
+seed = 23
+pack = "starter"
+
+[field.gravel]
+unit = "m"
+base = "= 0.24 * fbm(64, 3, seed = 'plain') + 0.035 * fbm(4, 2, seed = 'grit')"
+
+[field.sand]
+unit = "m"
+file = "sand.npy"
+outside = 0
+
+[field.height]
+role = "surface"
+base = "= f('gravel') + f('sand')"
+
+[field.ground]
+type = "weights"
+role = "material"
+
+[field.ground.then.base]
+paint = "gravel"
+
+[field.ground.then.drift]
+paint = "sand"
+mask = "= smoothstep(0, 0.06, f('sand'))"

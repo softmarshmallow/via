@@ -1,0 +1,6 @@
+# Knob: the high street's line, bent. It rises north to the middle of the town and falls away to
+# its east end, so no house stands square to the axes and the church lane leaves it at a slant;
+# every row follows its frontage round the bend (lib/building row.py rule 13), and every turned
+# house is roofed and floored (R80).
+[feature.high_street]
+path = [[45, 110], [240, 150], [435, 110]]

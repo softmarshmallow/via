@@ -1,0 +1,10 @@
+# The lower and upper walks still cross at different heights but have no meeting.
+[feature.cavern_ramp]
+remove = true
+
+[instance.cavern_ramp_stone]
+remove = true
+
+[step.cavern_reach.params]
+reach = [{ profile = "cavern_walker", from = "sea_cave.start", to = ["sea_cave.end"] }]
+sealed = [{ profile = "cavern_walker", from = "sea_cave.start", to = ["cavern_upper_span.start"] }]

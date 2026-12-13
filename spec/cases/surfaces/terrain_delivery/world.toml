@@ -1,0 +1,23 @@
+name = "terrain_delivery"
+extent = [0, 0, 4, 3]
+resolution = 1
+include = ["building"]
+
+[field.height]
+role = "surface"
+base = "= 4 * (max(0, 1 - abs(x - 1) - abs(y)) + max(0, 1 - abs(x) - abs(y - 1)))"
+
+[feature.room]
+kind = "storey"
+region = [[1, 0], [2, 0], [2, 1], [1, 1]]
+level = 0
+
+[step.probe]
+when = "export"
+worker = true
+command = ["python", "-m", "viasdk", "steps/probe.py"]
+
+[step.mask]
+when = "export"
+worker = true
+command = ["python", "-m", "viasdk", "steps/mask.py"]

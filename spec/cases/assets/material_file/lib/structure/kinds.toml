@@ -1,0 +1,6 @@
+[kind.platform]
+authority = "anchored"
+
+[kind.platform.surface.top]
+base = 2
+material = "deck"

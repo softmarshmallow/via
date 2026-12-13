@@ -40,9 +40,10 @@ be LF or CRLF; both read the same. Every file is flat and keyed by id (R1): `[fe
 | pack | the keys `assets.md` 2.1 lists (`root`, `[defaults]`, `[taxon."<path>"]`, `[asset.<id>]`, `[material.<name>]`, `[include.<prefix>]`) | `pack` | `assets.md` |
 | change file | a change body (section 6) | the command line (`build.md`), by path | the path given |
 
-World tables are: `[let]`, `[field.*]`, `[feature.*]`, `[instance.*]`, `[set.*]`, `[run.*]`,
-`[scatter.*]`, `[pin.*]`, `[clear.*]`, `[lock.*]`, `[import.*]`, `[step.*]`, `[given.*]` and
-`[change.*]`. The vocabulary's section 5 says which M1 rejects with `doc.not_yet`.
+World tables include `[let]`, `[field.*]`, `[feature.*]`, `[instance.*]`, `[set.*]`, `[run.*]`,
+`[scatter.*]`, `[network.*]`, `[cells.*]`, `[pin.*]`, `[clear.*]`, `[import.*]`, `[step.*]`,
+`[given.*]` and `[change.*]`. The parser rejects the reserved `[lock.*]` table and the `set`
+key on a pin with `doc.not_yet` (`identity.md` 4).
 
 Required keys, and what an absent optional key means:
 
@@ -176,7 +177,7 @@ codes for a bad, reserved or duplicate id, are `identity.md` (`identity.bad_id`,
 
 | Namespace | Holds | Scope |
 |---|---|---|
-| world | fields, features, instances, sets, runs, scatters, pins, clears, locks, imports, steps, layers | One per world, across the world file and all its layers. |
+| world | fields, features, instances, sets, runs, scatters, networks, cells tables, pins, clears, imports, steps, layers | One per world, across the world file and all its layers. |
 | let | top-level `let` names | One per world, across the world file and all its layers. |
 | kind | kinds | One per world, across all its included libraries. |
 | change | inline changes from every layer, and each change file requested in this build | One per world. |

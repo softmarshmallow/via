@@ -386,15 +386,16 @@ of one object:
 | `weights` | `{ <field>: <the digest of its chunk file, or null> }`. |
 | `instances` | The digest of the canonical JSON list of its rows: for each row in file order, one list `[name, asset, x, y, face, z, scale, tint]`, with `x` and `y` in integer millimetres (the plan origin), `face` in integer millidegrees taken modulo 360000 into `0..359999`, and `z`, `scale`, `tint` as the integers of their single-precision bits (IEEE 754, unsigned). |
 | `assets` | `{ <asset id>: <digest of its entry in the manifest's assets, canonical JSON> }` for each asset in its `instances`: what a row points to (model `files` and their digests, `bounds`, collision, colour). |
-| `materials` | `{ <material>: <digest of its entry in the manifest's materials> }` for each material a `weights` entry of the chunk lists. A generated mesh's material colour is in its file, so its digest covers it. |
+| `materials` | `{ <material>: <digest of its entry in the manifest's materials> }` for each material named by a `weights` entry or a generated mesh of the chunk. The mesh file contains its colour; its reader-owned material parameters are in the manifest. |
 | `meshes` | `{ <name>: <its file's digest> }` for the meshes it lists. |
 | `features`, `footprints` | `{ <name or instance>: <digest of its canonical JSON object in features.json> }` for those it lists. |
 
 So a change that moves one tree within a chunk changes that chunk's digest only, a change that
 moves nothing a chunk is handed keeps its digest, and a pack revision of an asset changes the digest
 of every chunk holding it. `assets` and `materials` were added in M6 slice 1: without them a reader
-reloading by digest kept stale models after a pack revision (review). Ours. The digest is in the manifest and so in the `id`
-(section 12); it adds nothing the `files` digests do not already cover.
+reloading by digest kept stale models after a pack revision (review). Ours. The digest combines
+each chunk's payload digests and referenced manifest entries. It is in the manifest and so in
+the `id` (section 12).
 
 ## 6. Fields
 
@@ -499,8 +500,13 @@ so a loader reads one rule. The terrain's manifest entry adds `cut` (the file's 
 | `pack` | Only on an asset an import's pack binds and the world's does not (`composition.md` 10): that import's scoped id. Its `files` are pack paths of that pack, found under `locations.pack_roots`. Ours, M6. |
 | `stand_in` | `true` when built with `--stand-ins` (M2): draw a `box` of `bounds` in `colour` (`assets.md` 9). |
 
-`materials` holds every pack material a `weights` field or a generated mesh (10) names: `colour`, `file` (a pack path, with
-`digest`) and `repeat` when written, and `params` passed through unread (`assets.md` 2.6).
+`materials` holds every pack material a `weights` field or a generated mesh (10) names. Each
+record holds `colour` and `params`, with the latter passed through unread. A textured material
+also holds `file` (a string relative to `locations.pack_root`), `digest` (BLAKE3 of the image
+bytes) and `repeat` (metres covered by one tile, `assets.md` 2.6). An included material's image
+path is relative to the including pack's root (`assets.md` 2.8). The chunk digest covers the
+whole record (5.2), so replacing the image at the same path or changing `repeat` changes the
+digest of each chunk whose weights or generated meshes name the material.
 
 ## 8. Instances
 
@@ -560,7 +566,8 @@ produced, guides included, sorted by name:
 
 **A name attribute** (`authority.md` 1.2: an attribute the kind lists in `names`) is written
 resolved, as `{ "at": [x, y, z], "name": "<place name>" }`: `name` as the text wrote it, `at` the
-point `authority.md` 1.2 gives for it, in the units of `at` above. The core resolves it; a reader
+point `authority.md` 1.2 gives for it, in the units of `at` above. A mount takes its own height (including its scaled rise), and an instance or set item
+takes its placed pivot height after sink. The core resolves it; a reader
 reads `at` and never resolves a name itself. The review library's bookmark `toward = "ford"` is
 written `"toward":{"at":[153.63,115.48,…],"name":"ford"}`: the ford's lattice point by `numbers.md`
 5.5, (153630, 115480) mm, its height left out here.
@@ -1039,7 +1046,7 @@ owns what it does. A form that chapter has not settled is marked (open). Exit st
 |---|---|---|---|
 | `via build WORLD` | Builds. Writes the directory, the run report and the store. | this chapter; `graph.md` | M1 |
 | `via merge WORLD` | Prints the merged document in canonical JSON (`documents.md` 8). | `documents.md` 8 | M1 |
-| `via lock WORLD LOCK` | Builds, then writes the record of `[lock.LOCK]` (`identity.md` 4.4). | `identity.md` 4.4 | M3 |
+| `via step commit WORLD [--change C]... [--step ID]...` | Builds and writes the results of the selected generate steps to `gen/`. | `protocol.md` 7.1 | M2 |
 | `via check DIR` | Reads a build directory alone and writes nothing into it. Below. | this chapter | M1 |
 | `via explain [CODE] [WORLD]` | Prints a code's registry row; with no code, every code by group; `step.<id>.<name> WORLD` prints a step's text from the last build (the world's default build directory, or `--out`'s); with no build there it is `cli.usage` naming the directory looked in (M5 close). | `diagnostics.md` 2 | M1 |
 | `via explain NODE WORLD` | Prints a node's cause in the last build and its chain of causes back to a leaf, from the run report beside the world's default build directory, or `--out`'s. An argument holding `:` is a node id; a code never holds one. A node the last build did not hold is `cli.usage`, naming the nearest node id. | `graph.md` 6.3 | M1 |
@@ -1057,11 +1064,18 @@ owns what it does. A form that chapter has not settled is marked (open). Exit st
 
 The glTF reader is not a `via` command: it lives under `engines/gltf/` (15.3).
 
-Flags of commands other than `build`, `merge`, `lock`, `check`, `eval` and `vectors` are their
-owner's and are listed there: `via pack list`'s `--taxon` and `--tag` (`assets.md` 8.2), `via trust`'s `--change`,
-`--yes` and `--json` (`protocol.md` 6.3), `via query`'s `--in` and `--out` (`surfaces.md` 7),
-`via explain`'s `--json` (`diagnostics.md` 2), `via kernel`'s `--in` and `--out` (`geometry.md` 7).
-`--diagnostics` is on every command.
+`via merge` takes `--change`, `--diagnostics`, `--lib`, `--origins` and `--sdk`. The current
+CLI rejects `merge --lowered` and `via lock` with `cli.usage`. Section 4.4 of `identity.md`
+describes the reserved lock design.
+
+`via step commit` writes every generate step unless you select one or more with `--step ID`.
+Each result replaces `gen/<id>/` beside the declaring document, with a subfolder per item for
+`for_each`. Build errors leave those folders unchanged (`protocol.commit_refused`). Review the
+files before committing them to version control. The command itself makes no Git commit.
+In addition to `--step`, it takes `--change`, `--diagnostics`, `--info`, `--json`, `--lib`,
+`--out`, `--sdk`, `--step-deadline` and `--store`.
+
+See each command's owning chapter for its other flags. Every command takes `--diagnostics`.
 
 **Where diagnostics go.** Every command prints its records to standard error (`diagnostics.md` 7).
 `--diagnostics FILE` also writes `diagnostics.md` 7's `--json` document to `FILE`: world and run
@@ -1074,15 +1088,14 @@ directory is replaced whole. A `FILE` that cannot be written is `build.write_fai
 error only. The conformance runner passes `--diagnostics` to every `via` action and reads both
 kinds of record from it (`conformance.md` 3.5).
 
-Flags, on `build`, `merge` and `lock` where they apply:
+The following flags apply to `build`, `merge` and `step commit` as indicated above and below.
 
 | Flag | Meaning |
 |---|---|
 | `--origins` | On `merge`: prints, beside the merged document, each value's span and chain (`documents.md` 8). |
-| `--lowered` | On `merge`: prints the document after forms are lowered (`rules.md` 10). (open): whether `merge` prints this, or the lowered statements are read from the graph, is decided with `rules.md`'s first form in M3. |
 | `--rerun-step ID` | On `build`: runs that step even when its trace matches, and compares (`graph.md` 5.2). Repeatable. An import's step is named by its prefixed id, `a.make` (`composition.md` 12). Not in the build key: it changes no output unless the step is unstable, which `graph.step_unstable` reports. |
-| `--step-deadline SECONDS` | On `build`: how long a step call may run before it is cancelled; default 600 (`protocol.md` 6.2). A whole number from 1 to 86,400 (one day); anything else is `cli.usage`. Not in the build key. |
-| `--sdk DIR` | On `build`, `lock`, `eval`, `query`, `merge` and `trust`: a working copy of the SDK in place of the carried one; its digest is in every step's static key and trust digest (`protocol.md` 8.1). |
+| `--step-deadline SECONDS` | On `build` and `step commit`, how long a step call may run before cancellation. Default 600 (`protocol.md` 6.2). Use a whole number from 1 to 86,400 (one day). Other values raise `cli.usage`. The deadline does not affect the build key. |
+| `--sdk DIR` | On `build`, `step commit`, `eval`, `query`, `merge` and `trust`, use a working copy of the SDK. Its digest enters every step's static key and trust digest (`protocol.md` 8.1). |
 | `--change C` | Request a change. Repeatable; order changes nothing (changes commute). `C` holding a `.` or `/` is a change file's path, otherwise a change name: ids hold neither (`vocabulary.md` 2.1), so the two never mix. |
 | `--out DIR` | The build directory. Default: `build/<name>` beside the world file, with `+<change>` appended for each requested change, sorted (a file by its stem). When `name` cannot be read, `<name>` is the world file's stem. |
 | `--lib DIR` | A library root (`documents.md` 4), searched in the order given. Repeatable. |
@@ -1484,6 +1497,67 @@ scopes a name there, ours: M7 close, a step's `along = "walk"` gave `load.bad_ta
 The milestone sheet (`docs/plan.md`: plan, eye-height views, numbers) takes its eye-height views
 from this tool; the plan image and the numbers are made apart from it.
 
+**Looking up a placement from a physics hit (Godot reader).** Read the physics result's
+`collider` and `shape` together, for example
+`preload("res://addons/via_loader/placement.gd").id_from_hit(hit.collider, hit.shape)`.
+The result is the original instance name from section 7, with every `.` and `#` intact.
+A native instance body stores it as string metadata `via_instance`. A bound game scene already
+stores it on its root. A consumer which combines several placements on one collision body
+stores it on each corresponding Godot shape owner, commonly a `CollisionShape3D`. Two hulls
+cut from the same piece carry the same name. The function reads the hit's shape owner first,
+then the collider and its ancestors, nearest first. An invalid shape, a freed collider or a hit
+with no placement returns the empty string. A physics shape index or a render slot is local to the current load.
+The native render batch's `names` metadata gives the placement names in slot order.
+
+**Binding a game scene to an asset (Godot reader).** The game can set
+`loader.scene_bindings = {"lamp_post": "res://fixtures/lamp.tscn"}` before loading a build.
+The editor reads the same dictionary from the project setting `via_loader/scene_bindings`.
+It draws water when a scalar field has the `water_level` tag and can load dry assemblies.
+Multiple matching water surfaces still require an explicit choice.
+Each selected path names an instantiable PackedScene with a Node3D root, authored in the
+asset's pivot frame expressed in Godot axes. Section 8 supplies the resolved placement,
+including scale and sink. The game owns the scene's materials, collision and behavior.
+A bound root carries the stable name in `via_instance`, its asset id in `via_asset` and the
+resolved tint in `via_tint` metadata. A full load batches unbound assets as before.
+A request for stand-ins continues to draw stand-ins. Streaming instantiates game scenes
+on the main thread. Bindings belong to the reader and never enter world text or the build key.
+
+For a kit assembly, `loader.load_placements(build_dir)` returns only original scene
+instances grouped by the segments of their stable names. It requires a binding for each
+placed asset. A bad binding fails the import and identifies the asset and the remedy.
+No terrain or other review geometry is part of that assembly.
+
+The editor and an unattended importer can call `scene_import.gd`'s
+`save_scene(root, path)` on a versioned game scene. Match native placements by stable
+instance id even when they change chunk. The incoming build owns their membership,
+placement transforms, binding and Via metadata. A surviving placement of the same source
+retains its stored Godot overrides, such as an exported lamp switch. A removed placement
+disappears and a new placement starts from its source defaults. Rebinding to a different
+scene starts from its defaults. An independent authored destination is never silently
+replaced. For scenes saved by the earlier Godot editor plugin, first import the original compiled build
+with its original loader settings and no scene bindings. Its world name, build id and generated
+node layout identify the baseline. The generated collision bodies in those scenes have no
+placement metadata. On first import match them by their original paths and types and assign the
+incoming placement IDs. Reject conflicting IDs and unmatched nodes without rewriting the file.
+Preserve game properties and authored children on surviving nodes. For example, a marker added
+under a generated body remains there when its shape is refreshed. Subsequent imports can change
+the world and the bindings.
+The save reads serialized edits whether made through the editor or by an agent.
+The game owns that text as input to subsequent imports. The Via build directory remains
+disposable. This reader convention is ours (principles 1, 4, 6 and 12).
+
+**Linear placement assemblies.** For each manifest export with `output = "linear_spans"`
+the reader loads its `spans.json` under the manifest's declared export folder. The
+[linear placement contract](linear-spans.md) defines its asset records, placed stock and
+cord points. The reader converts Via's world axes to Godot axes once. Source scenes in
+`scene_bindings` keep the stable member name for reimport. Unbound stock uses its pack mesh
+and declared collision, with the full basis applied to collision vertices. A cord carries
+its three points in `via_points` and draws one line strip. All members live once under the
+world's `LinearSpans` node, including in a streamed world. Their render bounds cover their
+placed geometry and the assembly stays resident as terrain chunks stream. Empty gaps
+create no geometry. A reused member or native placement ID, invalid record or conflicting
+stock binding fails the import.
+
 ### 15.2 Unreal (on paper)
 
 Set aside until after the first cut (doctrine section 7, challenge 41). Written so the format does
@@ -1509,7 +1583,12 @@ Unreal `(X, Y, Z) = (100x, -100y, 100z)`. A world transform `M` becomes `S M S` 
 A script under `engines/gltf/`, in Python with its standard library only, writes the whole build as
 one glTF 2.0 scene: the check that the directory alone describes the world. It is written apart
 from the Godot loader and uses none of its terms. It reads only what this chapter defines; a fact it
-needs that is not here is a defect of this chapter, not of the reader. It knows no output name.
+needs that is not here is a defect of this chapter, not of the reader. Feature outputs retain their names and geometry. The
+reader also projects the library-owned [linear placement export](linear-spans.md) under
+`LinearSpans`, with each member's identity in `extras.via.instance`. Stock carries its asset
+ID and the pack geometry under its resolved affine. When a diagonal stock axis is stretched,
+two nested TRS-compatible nodes express that affine. A cord is a three-vertex line strip.
+The instance count in the export summary counts the native instance columns.
 
 ```
 python3 engines/gltf/export.py BUILD --out FILE.glb [--pack DIR]

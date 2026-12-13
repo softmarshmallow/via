@@ -6,7 +6,9 @@
 # rows lie on 1.2 m in 100 m: their houses stand on the ground as it lies (`max_relief` 0.5 m across
 # a footprint), with no terrace. A terrace reads every other terrace (`inside('kind:terrace')`), and
 # the core's graph lists every member of a selector for each entry that reads it: terraces under
-# the whole city did not build (README, "Build"). The old town's hill is terraced, as townland's.
+# the whole city did not build (README, "Build"). The old town also uses the existing ground.
+# Its 1.0 m placement limit keeps hillside rows above the starter pack's 0.6 m tolerance,
+# so the build reports them as place.relief and expect.toml counts them.
 # Each runs once per block (`for_each`, houses.py "Per block"): a change re-runs the blocks whose
 # lots or streets it touches, not the district (M6: move_avenue re-ran all three, 64 to 80 s each).
 [step.houses_down]
@@ -30,8 +32,8 @@ for_each = "kind:block"
 command = ["python", "-m", "viasdk", "lib:town/houses.py"]
 params  = { lots = "lots_old", setback = 0.5, gap = 0.25, max_relief = 1.0, assets = ["house_row", "house_narrow"], streets = ["kind:main_street", "kind:street"] }
 
-[step.review_houses]                        # the houses step returns terraces, which change the
-when    = "lint"                            # ground: a lint must check it (authority.md 7)
+[step.review_houses]                        # Review all three districts on the final terrain.
+when    = "lint"
 command = ["python", "-m", "viasdk", "lib:review/checks.py"]
 checks  = ["houses_down", "houses_rows", "houses_old"]
 

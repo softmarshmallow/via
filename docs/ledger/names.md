@@ -128,6 +128,15 @@ has and on which fields, its surfaces, its mounts, and whether it is an exit or 
 | `cliff` | `land` | Profile | shaped; 1 effect on role:surface |
 | `sheer_cliff` | `land` | Profile, Representation switch | shaped; 1 effect on role:surface; surface face with a cut |
 | `cave` | `land` | Representation switch, Meeting | anchored; 1 effect on role:surface; surface floor with a cut; 4 mounts |
+| `cavern_floor` | `land` | Representation switch | anchored; surface floor |
+| `stone_walk` | `land` | Profile, Meeting | anchored; surface floor |
+| `cavern_skylight` | `land` | Representation switch | anchored; surface foot with a cut |
+| `cavern_recipe_floor` | `land` | Representation switch | anchored; surface grade with a cut |
+| `cavern_recipe_shelf` | `land` | Profile | anchored; surface grade |
+| `cavern_recipe_ramp` | `land` | Profile, Meeting | anchored; surface grade |
+| `cavern_recipe_aperture` | `land` | Representation switch | anchored; surface grade with a cut |
+| `cavern_recipe_view` | `land` | Markup | output |
+| `masonry_layout` | `masonry` | Grammar, Markup | attributes only |
 | `poi` | `map` | Markup | output |
 | `spawn_zone` | `map` | Markup | output |
 | `area` | `map` | Markup | output |
@@ -146,6 +155,7 @@ has and on which fields, its surfaces, its mounts, and whether it is an exit or 
 | `enclosure` | `town` | Profile | anchored; 2 effects on role:surface |
 | `gate` | `town` | Meeting | attributes only |
 | `entry` | `town` | Meeting | exit |
+| `linear_span` | `town` | Linear placement, Meeting | attributes only |
 | `wood` | `vegetation` | Area partition | 1 effect on tag:cover |
 | `clearing` | `vegetation` | Area partition | 1 effect on role:keep_out |
 | `green` | `vegetation` | Area partition | 1 effect on tag:cover |
@@ -177,8 +187,18 @@ A library declares no step; a world restates the step's table (`spec/protocol.md
 | `lib/building/court.py` | generate | Grammar | Every court becomes its buildings: the yard and each hall sized in the kit's bays about one axis, a wing written once and returned as two mirror images |
 | `lib/building/pipe.py` | generate | Linear placement, Grammar, Meeting | One pipe becomes level legs, each a path with its own surface at a height, with straight and slip pieces along it, an elbow at each turn, a riser at each change of height, a flange or a cap on each end and supports under it |
 | `lib/building/check.py` | lint | Measure | Whether every storey and room can be reached, and stairs, doors and kit are within their limits |
+| `lib/land/dunes.py` | optional authoring helper | Field | Samples sand thickness over a fixed bed from supply, site seed and wind bearing |
+| `lib/land/dune_ridge.py` | optional authoring helper | Profile, Field | Samples a turning sand crest with independent height controls and attenuates smaller dunes near its summit |
+| `lib/land/wind_ripples.py` | optional authoring helper | Field | Samples signed wind-ripple relief in metres, including forked and ending crests |
+| `lib/land/contact.py` | optional authoring helper | Measure | Measures gaps, burial and protected clearance at named samples against one ground source |
+| `lib/land/rock.py` | optional authoring helper | Profile, Measure | Fits layered sections along a crest and checks their clearance from protected routes and their contact with ground |
+| `lib/land/rock_surface.py` | optional authoring helper | Profile, Measure | Builds indexed surfaces between fitted sections and measures bedding, exposure, fractures and ground contact |
+| `lib/land/rockfall.py` | optional authoring helper | Profile, Measure | Places fallen blocks from a source scar and measures runout and ground contact |
 | `lib/land/uplands.py` | generate | Field | A hillside made from noise and the water that runs off it |
 | `lib/land/weather.py` | generate | Simulation | Ground steeper than its angle of repose sheds downhill |
+| `lib/masonry/interference.py` | optional authoring helper | Measure | Checks the signed clearance of independently placed convex prisms in a common frame |
+| `lib/masonry/lay.py` | generate, lint | Linear placement, Grammar, Measure | Fills fixed spans in level courses or terrain-grounded lines, and checks final placed instances |
+| `lib/masonry/loss.py` | optional authoring helper | Overlay, Measure | Cuts straight courses, records the source of each loss and checks support and interference on surviving stone and rubble |
 | `lib/map/export.py` | export | Delivery | The player map as data |
 | `lib/review/checks.py` | lint | Measure | The measures a world is judged by beside the eye |
 | `lib/review/form.py` | lint | Measure | How a town's ways are shaped, as numbers |
@@ -186,6 +206,7 @@ A library declares no step; a world restates the step's table (`spec/protocol.md
 | `lib/review/reach.py` | lint | Measure | Whether a declared body can walk between the places a world states |
 | `lib/town/houses.py` | generate | Recipe | One house on each lot, its front to the street |
 | `lib/town/kit.py` | generate | Linear placement | A kit of pieces laid along a path, with ends, corners, fillers and steps |
+| `lib/town/linear_spans.py` | export | Linear placement, Meeting, Delivery | Fits stock or a hanging cord between named mounts and exports each member under its feature name |
 | `lib/town/streets.py` | generate | Network (undirected) | Local streets inside a district, laid on the land |
 | `lib/vegetation/clumps.py` | generate | Scatter | Things placed in groups, as a scatter's `clump` does in the engine |
 | `lib/water/fill.py` | generate | Derivation (global) | Each tarn becomes a lake filled to where its hollow would run over |

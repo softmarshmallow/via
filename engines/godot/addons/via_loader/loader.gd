@@ -18,6 +18,7 @@ extends RefCounted
 
 const Npy := preload("res://addons/via_loader/npy.gd")
 const Diagnostics := preload("res://addons/via_loader/diagnostics.gd")
+const LinearSpans := preload("res://addons/via_loader/linear_spans.gd")
 const Primitives := preload("res://addons/via_loader/primitives.gd")
 const TERRAIN_SHADER := preload("res://addons/via_loader/terrain.gdshader")
 const INSTANCE_SHADER := preload("res://addons/via_loader/instance.gdshader")
@@ -54,11 +55,16 @@ const JOIN_SEGMENTS := 32
 ## Degrees a path's line turns at a vertex beyond which its strip adds a disc there (_strip).
 const TURN_DISC := 30.0
 const OPTION_NAMES := ["diagnostics", "features", "fields", "paths", "water"]
+const DEFAULT_OPTIONS := {"fields": [], "water": "", "features": false, "paths": [], "diagnostics": ""}
 
 var diags := Diagnostics.new()
-var options := {"fields": [], "water": "", "features": false, "paths": [], "diagnostics": ""}
+var options := DEFAULT_OPTIONS.duplicate(true)
 ## Where the pack's root is when the manifest's `pack_root` is null (build.md 4).
 var pack_dir := ""
+## Asset ids mapped to game-owned PackedScene paths. A bound scene is authored in the asset
+## frame in Godot axes; it supplies its own materials, scripts and collision.
+var scene_bindings: Dictionary = {}
+var _bound_scenes: Dictionary[String, PackedScene] = {}
 var option_error := ""
 
 var _dir := ""
@@ -74,6 +80,8 @@ var _height := PackedFloat32Array()
 var _cut := PackedByteArray()
 var _water := PackedFloat32Array()
 var _asset_mesh := {}
+var _model_faces := {}
+var _model_vertex_colours := {}
 var _asset_material := {}
 var _albedo := {}
 var _water_material: StandardMaterial3D
@@ -160,8 +168,24 @@ func load_build(build_dir: String, opts := {}) -> Node3D:
 	return root
 
 
+func load_editor_build(build_dir: String) -> Node3D:
+	## The editor draws features and the conventional water field when the world has one.
+	var caller_options := options
+	options = DEFAULT_OPTIONS.duplicate(true)
+	var root := _make(build_dir, {"features": true, "water": "tag:water_level"}, true)
+	options = caller_options
+	diags.print_all()
+	return root
+
+
 func make(build_dir: String, opts := {}) -> Node3D:
 	## Loads without reporting; diagnostics stay in `diags`. Null when no tree can be made.
+	return _make(build_dir, opts, false)
+
+
+func _make(build_dir: String, opts: Dictionary, water_optional: bool) -> Node3D:
+	option_error = ""
+	diags.records.clear()
 	for k in opts:
 		if not k in OPTION_NAMES:
 			option_error = "no loader option `%s`" % k
@@ -170,6 +194,15 @@ func make(build_dir: String, opts := {}) -> Node3D:
 	_dir = build_dir.trim_suffix("/")
 	if not _read_manifest():
 		return null
+	_height.clear()
+	_cut.clear()
+	_water.clear()
+	_albedo.clear()
+	_features_cache = null
+	_asset_mesh.clear()
+	_asset_material.clear()
+	_model_faces.clear()
+	_model_vertex_colours.clear()
 	var root := Node3D.new()
 	root.name = String(_manifest.get("world", "world"))
 	root.set_meta("id", _manifest.get("id", ""))
@@ -183,12 +216,13 @@ func make(build_dir: String, opts := {}) -> Node3D:
 	if options.water != "":
 		var hits := _select(fields, options.water)
 		var scalars := hits.filter(func(n): return fields[n].get("type") == "scalar")
-		if scalars.size() != 1:
+		if scalars.size() == 1:
+			water = scalars[0]
+		elif not (water_optional and hits.is_empty()):
 			option_error = "water: `%s` selects %d scalar fields in this build (%s); it must select one" % [
 				options.water, scalars.size(), ", ".join(hits)]
 			root.free()
 			return null
-		water = scalars[0]
 	if surface != "":
 		_height = _scalar(surface, fields[surface])
 		_cut = _cut_of(fields[surface])
@@ -204,6 +238,9 @@ func make(build_dir: String, opts := {}) -> Node3D:
 	if material != "":
 		drawn[material] = true
 	var cols := _instance_columns()
+	if not _prepare_bindings(cols, false):
+		root.free()
+		return null
 	_material_field = material
 	_cols = cols
 	_with_water = not water.is_empty()
@@ -213,6 +250,9 @@ func make(build_dir: String, opts := {}) -> Node3D:
 		for chunk in _manifest.get("chunks", []):
 			root.add_child(_chunk(chunk, material, cols, not water.is_empty()))
 		_meshes(root)
+	if not _add_linear_exports(root, cols, false):
+		root.free()
+		return null
 	_features(root)
 	if not _paths(root):
 		root.free()
@@ -230,6 +270,11 @@ func make(build_dir: String, opts := {}) -> Node3D:
 			"%d field(s) neither drawn nor kept: %s" % [not_drawn.size(), ", ".join(not_drawn)],
 			"name them in the `fields` option to keep them as data, or `water` to draw a water surface",
 			{"fields": not_drawn})
+	# An unversioned editor export stored no option list. Only this complete original
+	# projection can certify its generated tree on first re-import. The flag is never saved.
+	if not _streamed and scene_bindings.is_empty() and options.features and options.water == "tag:water_level" \
+			and options.fields.is_empty() and options.paths.is_empty() and water != "":
+		root.add_to_group(&"_via_legacy_editor_projection", false)
 	return root
 
 
@@ -239,13 +284,16 @@ func prepare(build_dir: String, opts := {}) -> Node3D:
 	## images, the water material) is made here, so a chunk can be made on another thread while
 	## nothing else touches the loader.
 	_streamed = true
-	return make(build_dir, opts)
+	var root := make(build_dir, opts)
+	_streamed = false
+	return root
 
 
 func _warm() -> void:
 	for chunk in _manifest.get("chunks", []):
 		for asset in chunk.get("instances", {}):
-			_asset_mesh_of(asset)
+			if not _bound_scenes.has(asset):
+				_asset_mesh_of(asset)
 		for w in chunk.get("weights", {}).values():
 			for m in w.get("materials", []):
 				_material_image(m, _manifest.get("materials", {}).get(m, {}))
@@ -257,10 +305,23 @@ func chunk_list() -> Array:
 	return _manifest.get("chunks", [])
 
 
-func make_chunk(n: int) -> Node3D:
+func make_chunk(n: int, defer_scenes := false) -> Node3D:
 	## Chunk n of the manifest's list as `make` adds it: `c_<cx>_<cy>` with its ground, water,
-	## instances and their bodies. Not in the tree, so it may be made on a worker thread.
-	return _chunk(_manifest.chunks[n], _material_field, _cols, _with_water)
+	## instances and their bodies. The streamer defers native scenes until attaching on the main thread.
+	return _chunk(_manifest.chunks[n], _material_field, _cols, _with_water, defer_scenes)
+
+
+func attach_chunk_scenes(node: Node3D, n: int) -> void:
+	_add_chunk_scenes(node, _manifest.chunks[n], _cols)
+
+
+func chunk_scene_paths(n: int) -> Dictionary:
+	## As loaded, independent of a caller editing scene_bindings before its next build.
+	var paths := {}
+	for asset: String in _manifest.chunks[n].get("instances", {}):
+		if _bound_scenes.has(asset):
+			paths[asset] = _bound_scenes[asset].resource_path
+	return paths
 
 
 ## Ours: the far ground's posts lie at most FAR_STEP metres apart. Eight quads a chunk side was
@@ -555,8 +616,11 @@ func _far_parts(asset: String):
 	## Neighbouring bands of the same rings and colour are one.
 	var a: Dictionary = _manifest.get("assets", {}).get(asset, {})
 	var b: Array = a.get("bounds", [])
-	var mesh := _asset_mesh_of(asset)
-	if mesh == null or b.size() != 6:
+	# The game may supply a different appearance and may not ship the pack's source glTF.
+	# A bound asset's declared bounds are its far proxy.
+	var bound := _bound_scenes.has(asset)
+	var mesh: Mesh = null if bound else _asset_mesh_of(asset)
+	if (not bound and mesh == null) or b.size() != 6:
 		return null
 	var model: bool = a.get("source") == "model" and not a.get("stand_in", false)
 	var c: Array = a.get("colour", [0.8, 0.8, 0.8])
@@ -564,8 +628,8 @@ func _far_parts(asset: String):
 	var z0: float = b[2]
 	var dz: float = (float(b[5]) - z0) / FAR_BANDS
 	var whole := [b[0], b[1], b[3], b[4], float(b[0]) + float(b[1]), float(b[3]) + float(b[4]), float(b[0]) - float(b[4]), float(b[3]) - float(b[1])]
-	if dz <= 0.0:
-		return [[b, flat, not model, whole, whole]]
+	if bound or dz <= 0.0:
+		return [[b, flat, bound or not model, whole, whole]]
 	var lo: Array[Vector2] = []
 	var hi: Array[Vector2] = []
 	var dlo: Array[Vector2] = []   # per ring: the least (x + y, x - y) of the surface about it
@@ -971,7 +1035,7 @@ func _h(i: int, j: int) -> float:
 	return _height[clampi(j, 0, _ny - 1) * _nx + clampi(i, 0, _nx - 1)]
 
 
-func _chunk(chunk: Dictionary, material: String, cols: Dictionary, with_water: bool) -> Node3D:
+func _chunk(chunk: Dictionary, material: String, cols: Dictionary, with_water: bool, defer_scenes := false) -> Node3D:
 	var at: Array = chunk.get("at", [0, 0])
 	var node := Node3D.new()
 	node.name = "c_%d_%d" % [int(at[0]), int(at[1])]
@@ -996,9 +1060,13 @@ func _chunk(chunk: Dictionary, material: String, cols: Dictionary, with_water: b
 	var assets := groups.keys()
 	assets.sort()
 	for asset in assets:
+		if _bound_scenes.has(asset):
+			continue
 		var r: Array = groups[asset]
 		node.add_child(_multimesh(asset, int(r[0]), int(r[1]), cols))
 		_bodies(node, asset, int(r[0]), int(r[1]), cols)
+	if not defer_scenes:
+		_add_chunk_scenes(node, chunk, cols)
 	return node
 
 
@@ -1354,6 +1422,297 @@ func _instance_transform(cols: Dictionary, n: int, with_scale: bool) -> Transfor
 	return Transform3D(basis, g(cols.x[n] / 1000.0, cols.y[n] / 1000.0, cols.z[n]))
 
 
+func load_placements(build_dir: String) -> Node3D:
+	## An editable assembly of original Godot scenes, without terrain or review geometry.
+	option_error = ""
+	_dir = build_dir.trim_suffix("/")
+	if not _read_manifest():
+		option_error = "cannot read Via build manifest in %s" % _dir
+		return null
+	var cols := _instance_columns()
+	if not _prepare_bindings(cols, true):
+		return null
+	var root := Node3D.new()
+	root.name = String(_manifest.get("world", "world"))
+	for chunk in _manifest.get("chunks", []):
+		_add_bound_rows(root, chunk, cols)
+	if not _add_linear_exports(root, cols, true):
+		root.free()
+		return null
+	return root
+
+
+func _prepare_bindings(cols: Dictionary, require_all: bool) -> bool:
+	_bound_scenes.clear()
+	if scene_bindings.is_empty() and not require_all:
+		return true
+	if not cols.has("names"):
+		option_error = "cannot bind scenes: check the instance columns in %s" % _dir
+		return false
+	var seen := {}
+	var id_pattern := RegEx.create_from_string("^[a-z][a-z0-9_#]*(\\.[a-z][a-z0-9_#]*)*$")
+	for chunk in _manifest.get("chunks", []):
+		var groups: Dictionary = chunk.get("instances", {})
+		for asset: String in groups:
+			var record: Dictionary = _manifest.get("assets", {}).get(asset, {})
+			if record.get("stand_in", false):
+				if require_all:
+					option_error = "asset '%s' is a stand-in; rebuild with the original assets for a scene assembly" % asset
+					return false
+				continue
+			if not scene_bindings.has(asset):
+				if require_all:
+					option_error = "asset '%s' needs a Node3D PackedScene path in scene_bindings" % asset
+					return false
+				continue
+			if not _bound_scenes.has(asset) and not _load_binding(asset):
+				return false
+			var span = groups[asset]
+			if not span is Array or span.size() != 2 or int(span[0]) < 0 or int(span[1]) < 0 or int(span[0]) + int(span[1]) > int(cols.count):
+				option_error = "invalid instance range for asset '%s' in %s/manifest.json; rebuild the world" % [asset, _dir]
+				return false
+			for n in range(int(span[0]), int(span[0]) + int(span[1])):
+				var id: String = cols.names[n]
+				if seen.has(id) or id_pattern.search(id) == null:
+					option_error = "duplicate or invalid placement name '%s' for asset '%s'; rebuild the world" % [id, asset]
+					return false
+				seen[id] = true
+	if require_all and seen.size() != int(cols.count):
+		option_error = "chunk enumeration omits placement rows in %s/manifest.json; rebuild the world" % _dir
+		return false
+	# A native root must never become a loader-owned grouping node.
+	for id: String in seen:
+		var end := id.find(".")
+		while end >= 0:
+			if seen.has(id.left(end)):
+				option_error = "placement '%s' is also a group in '%s'; rebuild the world" % [id.left(end), id]
+				return false
+			end = id.find(".", end + 1)
+	return true
+
+
+func _load_binding(asset: String) -> bool:
+	var path = scene_bindings[asset]
+	var scene: PackedScene = null
+	if path is String and path.begins_with("res://") and ResourceLoader.exists(path, "PackedScene"):
+		scene = ResourceLoader.load(path, "PackedScene") as PackedScene
+	if scene != null and scene.can_instantiate():
+		# An inherited scene's type lives in its base scene. Inspect the state so an authored
+		# script's constructor runs only when its placement is actually instantiated.
+		var state := scene.get_state()
+		while state != null and state.get_node_count() > 0:
+			var root_type := state.get_node_type(0)
+			if root_type != &"":
+				if ClassDB.is_parent_class(root_type, &"Node3D"):
+					_bound_scenes[asset] = scene
+					return true
+				break
+			state = state.get_base_scene_state()
+	option_error = "asset '%s': bind an instantiable Node3D PackedScene at a res:// path (got '%s')" % [asset, path]
+	return false
+
+
+func _add_chunk_scenes(chunk_root: Node3D, chunk: Dictionary, cols: Dictionary) -> void:
+	if _bound_scenes.is_empty():
+		return
+	var scenes := Node3D.new()
+	scenes.name = "BoundScenes"  # Asset ids are lower-case, so an unbound batch cannot share this name.
+	_add_bound_rows(scenes, chunk, cols)
+	if scenes.get_child_count() == 0:
+		scenes.free()
+	else:
+		chunk_root.add_child(scenes)
+
+
+func _add_bound_rows(root: Node3D, chunk: Dictionary, cols: Dictionary) -> void:
+	# The editor binary (also running headless scripts) can retain the source SceneState.
+	# Then a first pack inherits the original properties instead of writing them as overrides.
+	var edit_state := PackedScene.GEN_EDIT_STATE_INSTANCE if OS.has_feature("editor") else PackedScene.GEN_EDIT_STATE_DISABLED
+	var groups: Dictionary = chunk.get("instances", {})
+	var assets := groups.keys()
+	assets.sort()
+	for asset: String in assets:
+		if not _bound_scenes.has(asset):
+			continue
+		var span: Array = groups[asset]
+		for n in range(int(span[0]), int(span[0]) + int(span[1])):
+			var id: String = cols.names[n]
+			var parts := id.split(".")
+			var parent := root
+			for i in parts.size() - 1:
+				var group := parent.get_node_or_null(NodePath(parts[i])) as Node3D
+				if group == null:
+					group = Node3D.new()
+					group.name = parts[i]
+					parent.add_child(group)
+				parent = group
+			var placed := _bound_scenes[asset].instantiate(edit_state) as Node3D
+			placed.name = parts[-1]
+			placed.transform = _instance_transform(cols, n, true)
+			placed.set_meta("via_instance", id)
+			placed.set_meta("via_asset", asset)
+			placed.set_meta("via_tint", cols.tint[n])
+			parent.add_child(placed)
+
+
+func _add_linear_exports(root: Node3D, cols: Dictionary, bindings_only: bool) -> bool:
+	var exports: Dictionary = _manifest.get("exports", {})
+	if not exports.values().any(func(entry): return entry is Dictionary and entry.get("output") == "linear_spans"):
+		return true
+	var used := {}
+	for id in cols.get("names", []):
+		used[id] = true
+	var steps := exports.keys()
+	steps.sort()
+	var group: Node3D
+	var native_id := RegEx.create_from_string("^[a-z][a-z0-9_.#]*$")
+	for step in steps:
+		var entry: Dictionary = exports[step]
+		if entry.get("output") != "linear_spans":
+			continue
+		var folder := String(entry.folder).trim_suffix("/")
+		if not _relative_span_path(folder):
+			option_error = "invalid linear span export folder: %s" % folder
+			return false
+		var file := _dir.path_join(folder).path_join("spans.json")
+		var assembly: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+		var issue := LinearSpans.validate(assembly)
+		if not issue.is_empty():
+			option_error = "%s: %s" % [file, issue]
+			return false
+		var assets: Dictionary = _manifest.assets
+		for aid: String in assembly.get("assets", {}):
+			var asset: Variant = assembly.assets[aid]
+			if not asset is Dictionary or (assets.has(aid) and assets[aid] != asset):
+				option_error = "invalid or conflicting source for asset %s in %s" % [aid, file]
+				return false
+			for source in asset.get("files", []):
+				if not source is Dictionary or not _relative_span_path(source.get("path", "")):
+					option_error = "invalid source path for asset %s in %s" % [aid, file]
+					return false
+			assets[aid] = asset
+		var ids: Array = assembly.members.keys()
+		ids.sort()
+		for id in assembly.gaps + ids:
+			if used.has(id):
+				option_error = "duplicate placement or gap %s in %s" % [id, file]
+				return false
+			used[id] = true
+		if group == null and not ids.is_empty():
+			group = Node3D.new()
+			group.name = "LinearSpans"
+			root.add_child(group)
+		for id: String in ids:
+			var member: Dictionary = assembly.members[id]
+			var placed: Node3D
+			if member.kind == "stock":
+				placed = _linear_stock(id, member, bindings_only)
+			else:
+				placed = _linear_cord(id, member)
+			if placed == null:
+				return false
+			# IDs can be opaque in the portable API. Native Via IDs use reversible node names.
+			placed.name = node_name(id) if native_id.search(id) != null else "Member-" + id.sha256_text()
+			group.add_child(placed)
+	return true
+
+
+static func _relative_span_path(value: Variant) -> bool:
+	if not value is String or value.is_empty() or value.contains("\\") or value.contains(":"):
+		return false
+	for part in value.split("/"):
+		if part in ["", ".", ".."]:
+			return false
+	return true
+
+
+func _linear_stock(id: String, member: Dictionary, bindings_only: bool) -> Node3D:
+	var aid: String = member.asset
+	var a: Dictionary = _manifest.assets.get(aid, {})
+	var pose := LinearSpans.stock_transform(member)
+	var node: Node3D
+	if a.is_empty():
+		option_error = "missing source for stock %s on span %s" % [aid, id]
+		return null
+	if scene_bindings.has(aid) and not a.get("stand_in", false):
+		if not _bound_scenes.has(aid) and not _load_binding(aid):
+			return null
+		var state := PackedScene.GEN_EDIT_STATE_INSTANCE if OS.has_feature("editor") else PackedScene.GEN_EDIT_STATE_DISABLED
+		node = _bound_scenes[aid].instantiate(state) as Node3D
+		node.transform = pose
+	elif bindings_only:
+		option_error = "span %s requires a source scene binding for asset %s" % [id, aid]
+		return null
+	else:
+		var mesh := _asset_mesh_of(aid)
+		if mesh == null:
+			option_error = "cannot read mesh for stock %s on span %s" % [aid, id]
+			return null
+		var display := MeshInstance3D.new()
+		display.name = "Mesh"
+		display.mesh = mesh
+		if a.get("source") != "model" or a.get("stand_in", false):
+			var colour: Array = a.get("colour", [0.8, 0.8, 0.8])
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(colour[0], colour[1], colour[2]).linear_to_srgb()
+			display.material_override = mat
+		var collision = collision_of(a)
+		if collision != null:
+			var shape := _linear_collision(mesh, a, pose.basis, collision)
+			if shape == null:
+				display.free()
+				option_error = "cannot build %s collision for span %s" % [collision, id]
+				return null
+			node = StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			cs.name = "Shape"
+			cs.shape = shape
+			node.add_child(cs)
+		else:
+			node = Node3D.new()
+		node.position = pose.origin
+		display.transform = Transform3D(pose.basis, Vector3.ZERO)
+		node.add_child(display)
+	node.set_meta("via_instance", id)
+	node.set_meta("via_asset", aid)
+	node.set_meta("via_tint", 1.0)
+	return node
+
+
+static func _linear_collision(mesh: Mesh, asset: Dictionary, basis: Basis, kind: String) -> Shape3D:
+	# Bake axial scale into the geometry so the physics body has a rigid transform.
+	var points := Primitives.points("box", asset.bounds, 1.0) if kind == "box" else mesh.get_faces()
+	if points.is_empty():
+		return null
+	for i in points.size():
+		points[i] = basis * points[i]
+	if kind == "mesh":
+		var surface := ConcavePolygonShape3D.new()
+		surface.set_faces(points)
+		surface.backface_collision = asset.get("source") == "model"
+		return surface
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	return hull
+
+
+static func _linear_cord(id: String, member: Dictionary) -> MeshInstance3D:
+	var points := LinearSpans.cord_points(member)
+	var display := MeshInstance3D.new()
+	display.position = points[0]
+	display.set_meta("via_span", id)
+	display.set_meta("via_points", points)
+	for i in points.size():
+		points[i] -= display.position
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINE_STRIP, arrays)
+	display.mesh = mesh
+	return display
+
+
 func _asset_mesh_of(id: String) -> Mesh:
 	if _asset_mesh.has(id):
 		return _asset_mesh[id]
@@ -1365,7 +1724,7 @@ func _asset_mesh_of(id: String) -> Mesh:
 	elif a.get("source") == "primitive" and bounds.size() == 6:
 		mesh = Primitives.mesh(String(a.get("primitive", "")), bounds)
 	elif a.get("source") == "model":
-		mesh = _model_mesh(a)
+		mesh = _model_mesh(id, a)
 		_asset_mesh[id] = mesh
 		return mesh   # drawn with the model's own materials
 	# An engine-made asset has no mesh here; its rows are still held.
@@ -1379,7 +1738,7 @@ func _asset_mesh_of(id: String) -> Mesh:
 	return mesh
 
 
-func _model_mesh(a: Dictionary) -> Mesh:
+func _model_mesh(id: String, a: Dictionary) -> Mesh:
 	## A model asset's mesh (build.md 7): its first file read as glTF from the pack's root, every
 	## surface's vertices taken by `to_asset` from the file's node space to the asset frame, then
 	## to Godot's axes. Null, with load.bad_file, when the file is missing or unreadable.
@@ -1403,8 +1762,13 @@ func _model_mesh(a: Dictionary) -> Mesh:
 		return null
 	var m: Array = a.get("to_asset", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
 	var out := ArrayMesh.new()
-	_add_model_surfaces(scene, Transform3D.IDENTITY, m, out)
+	var faces := PackedVector3Array()
+	var collect_faces: bool = collision_of(a) == "mesh"
+	if _add_model_surfaces(scene, Transform3D.IDENTITY, m, out, collect_faces, faces):
+		_model_vertex_colours[id] = true
 	scene.free()
+	if collect_faces:
+		_model_faces[id] = faces
 	return out if out.get_surface_count() > 0 else null
 
 
@@ -1417,37 +1781,91 @@ static func _to_godot(m: Array, v: Vector3, translate: bool) -> Vector3:
 	return g(x, y, z)
 
 
-func _add_model_surfaces(node: Node, parent: Transform3D, m: Array, out: ArrayMesh) -> void:
+func _add_model_surfaces(node: Node, parent: Transform3D, m: Array, out: ArrayMesh,
+		collect_faces: bool, faces: PackedVector3Array) -> bool:
+	var uses_colours := false
 	var xf := parent
 	if node is Node3D:
 		xf = parent * (node as Node3D).transform
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
 		var src: Mesh = (node as MeshInstance3D).mesh
+		var asset_basis := Basis(Vector3(m[0], m[4], m[8]), Vector3(m[1], m[5], m[9]), Vector3(m[2], m[6], m[10]))
+		var draw_basis := Basis(g(1.0, 0.0, 0.0), g(0.0, 1.0, 0.0), g(0.0, 0.0, 1.0)) * asset_basis * xf.basis
+		var determinant := draw_basis.determinant()
 		for si in src.get_surface_count():
 			var arrays := src.surface_get_arrays(si)
+			var material := src.surface_get_material(si)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			for k in verts.size():
 				verts[k] = _to_godot(m, xf * verts[k], true)
 			arrays[Mesh.ARRAY_VERTEX] = verts
-			if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+			var tangents = arrays[Mesh.ARRAY_TANGENT]
+			var has_normal_frame: bool = material is BaseMaterial3D and material.normal_enabled \
+				and material.normal_texture != null \
+				and arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array \
+				and tangents is PackedFloat32Array and tangents.size() == verts.size() * 4 \
+				and is_finite(determinant) and determinant != 0.0
+			if has_normal_frame:
+				var normal_basis := draw_basis.inverse().transposed()
+				var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+				for k in verts.size():
+					var normal := (normal_basis * normals[k]).normalized()
+					normals[k] = normal
+					var offset := k * 4
+					var tangent := draw_basis * Vector3(tangents[offset], tangents[offset + 1], tangents[offset + 2])
+					tangent = (tangent - normal * tangent.dot(normal)).normalized()
+					tangents[offset] = tangent.x
+					tangents[offset + 1] = tangent.y
+					tangents[offset + 2] = tangent.z
+					tangents[offset + 3] *= signf(determinant)
+				arrays[Mesh.ARRAY_NORMAL] = normals
+				arrays[Mesh.ARRAY_TANGENT] = tangents
+			elif arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
 				var nrm: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 				for k in nrm.size():
 					nrm[k] = _to_godot(m, xf.basis * nrm[k], false).normalized()
 				arrays[Mesh.ARRAY_NORMAL] = nrm
-			arrays[Mesh.ARRAY_TANGENT] = null
+			if not has_normal_frame:
+				arrays[Mesh.ARRAY_TANGENT] = null
 			# A turn of axes may flip the winding: keep the faces' fronts outward.
-			var det := Basis(Vector3(m[0], m[4], m[8]), Vector3(m[1], m[5], m[9]), Vector3(m[2], m[6], m[10])).determinant()
-			if det < 0.0 and arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
-				var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var det := determinant if has_normal_frame else asset_basis.determinant()
+			if det < 0.0:
+				var idx := PackedInt32Array()
+				if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
+					idx = arrays[Mesh.ARRAY_INDEX]
+				if idx.is_empty() and has_normal_frame:
+					for k in verts.size():
+						idx.append(k)
 				for k in range(0, idx.size() - 2, 3):
 					var tmp := idx[k + 1]
 					idx[k + 1] = idx[k + 2]
 					idx[k + 2] = tmp
-				arrays[Mesh.ARRAY_INDEX] = idx
+				if not idx.is_empty():
+					arrays[Mesh.ARRAY_INDEX] = idx
+			if collect_faces:
+				# Use the transformed draw arrays while they are on the CPU. Stream workers
+				# share these cached faces and never read them back from the renderer.
+				var indices = arrays[Mesh.ARRAY_INDEX]
+				if indices is PackedInt32Array and not indices.is_empty():
+					for k in indices:
+						faces.append(verts[k])
+				else:
+					faces.append_array(verts)
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
+			var colours = arrays[Mesh.ARRAY_COLOR]
+			if material is BaseMaterial3D and colours is PackedColorArray and not colours.is_empty():
+				uses_colours = true
+				# glTF COLOR_0 is linear and multiplies the material's base colour.
+				if not material.vertex_color_use_as_albedo or material.vertex_color_is_srgb:
+					var coloured := material.duplicate() as BaseMaterial3D
+					coloured.vertex_color_use_as_albedo = true
+					coloured.vertex_color_is_srgb = false
+					material = coloured
+			out.surface_set_material(out.get_surface_count() - 1, material)
 	for c in node.get_children():
-		_add_model_surfaces(c, xf, m, out)
+		if _add_model_surfaces(c, xf, m, out, collect_faces, faces):
+			uses_colours = true
+	return uses_colours
 
 
 func _multimesh(asset: String, first: int, count: int, cols: Dictionary) -> MultiMeshInstance3D:
@@ -1457,6 +1875,8 @@ func _multimesh(asset: String, first: int, count: int, cols: Dictionary) -> Mult
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _asset_mesh_of(asset)
+	# Compatibility multiplies vertex colour by the instance slot when using custom data.
+	mm.use_colors = _model_vertex_colours.has(asset)
 	var ok := cols.has("names") and first >= 0 and first + count <= int(cols["count"])
 	mm.instance_count = count if ok else 0
 	var names := PackedStringArray()
@@ -1465,6 +1885,8 @@ func _multimesh(asset: String, first: int, count: int, cols: Dictionary) -> Mult
 			var n := first + k
 			mm.set_instance_transform(k, _instance_transform(cols, n, true))
 			mm.set_instance_custom_data(k, Color(cols.tint[n], 0, 0, 0))
+			if mm.use_colors:
+				mm.set_instance_color(k, Color.WHITE)
 			names.append(cols.names[n])
 	mmi.multimesh = mm
 	if _asset_material.has(asset):
@@ -1486,50 +1908,64 @@ static func collision_of(a: Dictionary):
 
 func _bodies(node: Node3D, asset: String, first: int, count: int, cols: Dictionary) -> void:
 	## Collision from the asset's record (collision_of): box from bounds, hull a convex shape,
-	## mesh a concave one, each on a StaticBody3D named after the instance. No collision, no
-	## body. The scale is put into the shape, not the body.
+	## mesh a concave one, each on a StaticBody3D named after the instance. The scale is baked
+	## into the shape so physics receives a rigid body transform.
 	var a: Dictionary = _manifest.get("assets", {}).get(asset, {})
 	var kind = collision_of(a)
 	if kind == null or not cols.has("names"):
 		return
+	var stand_in: bool = a.get("stand_in", false)
+	var model_mesh: bool = kind == "mesh" and a.get("source") == "model" and not stand_in
 	var bounds: Array = a.get("bounds", [])
-	if bounds.size() != 6:
+	if not model_mesh and bounds.size() != 6:
 		return
 	var p = a.get("primitive")
-	var prim := "box" if a.get("stand_in", false) else (String(p) if p is String else "")
+	var prim := "box" if stand_in else (String(p) if p is String else "")
+	var faces := PackedVector3Array()
+	if kind == "mesh":
+		if model_mesh:
+			faces = _model_faces.get(asset, PackedVector3Array())
+		else:
+			for tri in Primitives.triangles(prim, bounds):
+				for v in [tri[0], tri[2], tri[1]]:
+					faces.append(Primitives.g(v))
+		if faces.is_empty():
+			return
 	for k in count:
 		var n := first + k
 		var s: float = cols.scale[n]
-		var cs := CollisionShape3D.new()
-		cs.name = "shape"
+		var shape: Shape3D
+		var offset := Vector3.ZERO
 		match kind:
 			"box":
 				var box := BoxShape3D.new()
 				box.size = Vector3(bounds[3] - bounds[0], bounds[5] - bounds[2], bounds[4] - bounds[1]) * s
-				cs.shape = box
-				cs.position = g((bounds[0] + bounds[3]) / 2.0, (bounds[1] + bounds[4]) / 2.0, (bounds[2] + bounds[5]) / 2.0) * s
+				shape = box
+				offset = g((bounds[0] + bounds[3]) / 2.0, (bounds[1] + bounds[4]) / 2.0, (bounds[2] + bounds[5]) / 2.0) * s
 			"hull":
 				var pts := Primitives.points(prim, bounds, s)
 				if pts.is_empty():
 					continue
 				var hull := ConvexPolygonShape3D.new()
 				hull.points = pts
-				cs.shape = hull
+				shape = hull
 			"mesh":
-				# The faces Primitives.mesh draws, taken from its triangles, not read back from
-				# the mesh: a read back waits on the renderer, which a worker thread must not.
-				var tris := Primitives.triangles(prim, bounds)
-				if tris.is_empty():
-					continue
-				var faces := PackedVector3Array()
-				for tri in tris:
-					for v in [tri[0], tri[2], tri[1]]:
-						faces.append(Primitives.g(v) * s)
+				var scaled := faces
+				if s != 1.0:
+					scaled = faces.duplicate()
+					for i in scaled.size():
+						scaled[i] *= s
 				var con := ConcavePolygonShape3D.new()
-				con.set_faces(faces)
-				cs.shape = con
+				con.backface_collision = model_mesh
+				con.set_faces(scaled)
+				shape = con
+		var cs := CollisionShape3D.new()
+		cs.name = "shape"
+		cs.shape = shape
+		cs.position = offset
 		var body := StaticBody3D.new()
 		body.name = node_name(cols.names[n])
+		body.set_meta(&"via_instance", cols.names[n])
 		body.transform = _instance_transform(cols, n, false)
 		body.add_child(cs)
 		_bodies_holder(node).add_child(body)
@@ -1741,7 +2177,7 @@ func solid_without_body() -> Array:
 		var groups: Dictionary = chunk.get("instances", {})
 		for asset in groups:
 			var a: Dictionary = assets.get(asset, {})
-			if a.get("solidity", "solid") != "solid" or collision_of(a) != null:
+			if _bound_scenes.has(asset) or a.get("solidity", "solid") != "solid" or collision_of(a) != null:
 				continue
 			var fp: Array = a.get("footprint", [])
 			if fp.size() < 3:

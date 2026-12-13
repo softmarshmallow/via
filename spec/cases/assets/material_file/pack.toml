@@ -1,0 +1,7 @@
+root = "."
+
+[include.kit]
+pack = "kit/pack.toml"
+
+[material.plain]
+colour = [0.5, 0.5, 0.5]

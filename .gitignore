@@ -21,3 +21,13 @@ sdk/python/.venv/
 .via/
 /examples/**/build/
 /spec/vectors/*/**/build/
+
+# Local authoring output and machine-specific settings
+/build/
+/records/
+/drafts/
+/VIA_FEEDBACKS.md
+/.claude/
+.env
+.env.*
+!.env.example

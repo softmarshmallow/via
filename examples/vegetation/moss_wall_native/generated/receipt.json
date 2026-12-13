@@ -1,0 +1,56 @@
+{
+  "ashlar_triangles": 2940,
+  "coverage_channels": {
+    "a": "course density weighted by course occupancy",
+    "b": "front density weighted by front occupancy",
+    "g": "course occupancy",
+    "r": "front occupancy"
+  },
+  "coverage_course_depth_m": [
+    -0.025,
+    0.16
+  ],
+  "coverage_source_triangles": [
+    113082,
+    77769
+  ],
+  "files": {
+    "coverage.png": {
+      "bytes": 496207,
+      "sha256": "a48b085780648e1ce79c72e5876f09b8235c51239ac5e14cba2666e4fc050628"
+    },
+    "tufts.json": {
+      "bytes": 5914,
+      "sha256": "45fcf7d07778deda82e1c553091f7e3f16f0a5123d5591abcf113cd704bd0dbf"
+    },
+    "wall.glb": {
+      "bytes": 414472,
+      "sha256": "f086a546e1a4ca2c705c536c130c7c4546b03c358d80cdf93dff2b244bf48012"
+    }
+  },
+  "frame": "Godot metres (x, source_z, -source_y)",
+  "moss_base_triangles": 0,
+  "near_margin_spread_m": 0.011407,
+  "nonzero_coverage_texels": [
+    128338,
+    194826
+  ],
+  "opening_xy_m": [
+    0.62,
+    1.35,
+    0.79,
+    1.88
+  ],
+  "reserved_xy_m": [
+    -0.385,
+    -0.065,
+    1.26,
+    1.413
+  ],
+  "scan_tile_m": 0.094921875,
+  "seed": 173,
+  "stone_mortar_and_earth_triangles": 2990,
+  "tuft_exclusion_radius_m": 0.018,
+  "tuft_instances": 58,
+  "wall_geometry_sha256": "090f12c523f568e71a223779191583cbf154c2c8a056021b4f6fd8ec16b0a958"
+}

@@ -1,0 +1,7 @@
+[step.fit]
+when = "generate"
+worker = true
+command = ["python", "-m", "viasdk", "lib:masonry/lay.py"]
+
+[step.fit.params]
+lines_feature = "layout#lines"

@@ -389,6 +389,11 @@ pub fn text_key(
     e.len(decls.len());
     for s in &decls {
         e.str(&s.id);
+        if sdk.is_none() {
+            // An override already enters the trust digest below. The bytes carried by the
+            // binary can change without changing the program's trust.
+            e.digest(&steps::carried_sdk_digest());
+        }
         match steps::code_of(s, &roots, &wdir, sdk) {
             Ok(c) => {
                 let t = trusted.contains(&c.trust.hex());

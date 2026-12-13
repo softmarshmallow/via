@@ -231,12 +231,24 @@ pub struct Build {
     /// The kind surface a point feature or a named place stands on (`surfaces.md` 4.1, 3.3), by
     /// feature id or place name: its `z` in `features.json` is that surface's.
     pub place_surface: BTreeMap<String, String>,
+    /// Final heights of the places referenced by name attributes (authority.md 1.2).
+    /// A missing surface at the referenced point has no height.
+    pub named_heights: BTreeMap<String, Option<f64>>,
     /// The kind surface each placed instance stands on, by instance name (`surfaces.md` 4.1):
     /// placed in a parent, it stands on that surface brought (`composition.md` 6.1).
     pub stands: BTreeMap<String, String>,
 }
 
 impl Build {
+    /// Materials named by a weights field or a generated mesh (`build.md` 7).
+    pub fn material_names(&self) -> BTreeSet<&str> {
+        self.fields
+            .values()
+            .flat_map(|f| f.weights.keys().map(String::as_str))
+            .chain(self.meshes.iter().filter_map(|m| m.material.as_deref()))
+            .collect()
+    }
+
     /// Whether any diagnostic is an error (exit status 1).
     pub fn has_error(&self) -> bool {
         self.diagnostics
@@ -258,6 +270,33 @@ fn attr_text(a: &Attr) -> String {
         Attr::YesNo(b) => b.to_string(),
         Attr::Text(t) | Attr::Json(t) => t.clone(),
     }
+}
+
+/// A nonzero rise lifts from the supporting surface at the mount's XY, on the millimetre lattice.
+fn mount_height(z: f64, rise: i64) -> f64 {
+    if rise == 0 {
+        return z;
+    }
+    match via_num::round_to_lattice(z * 1000.0) {
+        Ok(mm) => (mm + rise) as f64 / 1000.0,
+        Err(_) => z + rise as f64 / 1000.0,
+    }
+}
+
+fn scaled_rise(asset: &crate::pack::Asset, mount: &str, scale: f64) -> i64 {
+    asset.rises.get(mount).map_or(0, |r| {
+        via_num::round_to_lattice(*r as f64 * scale).unwrap_or(*r)
+    })
+}
+
+/// A scoped instance uses the pack of the world that placed it, including nested imports.
+fn instance_pack<'a>(decls: &'a Decls, pack: &'a Pack, name: &str) -> &'a Pack {
+    if let Some((scope, rest)) = name.split_once('.') {
+        if let Some(imp) = decls.imported.get(scope) {
+            return instance_pack(&imp.alone.decls, &imp.alone.pack, rest);
+        }
+    }
+    pack
 }
 
 /// The statements of the merged world, key by key (`graph.md` 1, by canonical text).
@@ -1269,9 +1308,7 @@ pub(crate) fn finish_from(
             let Ok(w) = f.to_world(*at) else { continue };
             let p = P::new(w.0, w.1);
             // Its `rise` (3.2, R75), scaled as its `at` is: above what the instance stands on.
-            let rise = asset.rises.get(mn).map_or(0, |r| {
-                via_num::round_to_lattice(*r as f64 * pl.scale).unwrap_or(*r)
-            });
+            let rise = scaled_rise(asset, mn, pl.scale);
             mounts.insert(
                 format!("{iid}.{mn}"),
                 crate::surfaces::Side {
@@ -1279,16 +1316,7 @@ pub(crate) fn finish_from(
                     // In millimetres, so a risen height is exact (10 + 4.499 was
                     // 14.498999999999999 in `meets.json` and in `surface.gap`'s message). With
                     // no rise the height is the surface's own, as it always was.
-                    z: stands_z(iid, p, &mut diags).map(|z| {
-                        if rise == 0 {
-                            z
-                        } else {
-                            match via_num::round_to_lattice(z * 1000.0) {
-                                Ok(mm) => (mm + rise) as f64 / 1000.0,
-                                Err(_) => z + rise as f64 / 1000.0,
-                            }
-                        }
-                    }),
+                    z: stands_z(iid, p, &mut diags).map(|z| mount_height(z, rise)),
                     face: Some(f.facing_to_world(*face)),
                     connector: asset.connectors.get(mn).cloned(),
                     mount: true,
@@ -1297,6 +1325,46 @@ pub(crate) fn finish_from(
                 },
             );
         }
+    }
+    for (place, p) in out.features.values().flat_map(|f| f.names.values()) {
+        if out.named_heights.contains_key(place) {
+            continue;
+        }
+        let ground = || terrain(P::new(p.0, p.1));
+        let height = if let Some(i) = out.instances.get(place) {
+            Some(i.z)
+        } else if let Some(m) = mounts.get(place) {
+            m.z
+        } else if let Some((owner, mount, i, asset)) =
+            place.rsplit_once('.').and_then(|(owner, m)| {
+                let i = out.instances.get(owner)?;
+                let asset = instance_pack(decls, &pk, owner).assets.get(&i.asset)?;
+                asset.mounts.contains_key(m).then_some((owner, m, i, asset))
+            })
+        {
+            // Imported mounts use their owner's brought surface, or the parent's finished terrain.
+            let support = match out.stands.get(owner).and_then(|s| out.surfaces.get(s)) {
+                Some(s) => s.z_in_build(*p, &mut diags).ok().flatten(),
+                None => ground(),
+            };
+            support.map(|z| mount_height(z, scaled_rise(asset, mount, i.scale)))
+        } else {
+            let on = out
+                .place_surface
+                .get(place)
+                .and_then(|s| out.surfaces.get(s));
+            let point = out
+                .features
+                .get(place)
+                .map_or(!out.surfaces.contains_key(place), |f| f.shape == "point");
+            on.and_then(|s| match s.z(*p) {
+                Ok(Some(z)) => Some(z),
+                Ok(None) if point => s.base.eval(&[*p]).ok().and_then(|v| v.first().copied()),
+                _ => None,
+            })
+            .or_else(ground)
+        };
+        out.named_heights.insert(place.clone(), height);
     }
     let round_mm = |z: f64| via_num::round_to_lattice(z * 1000.0).unwrap_or(0);
     let path_end = |id: &str, end: &str| -> Option<(P, i64)> {
@@ -1827,6 +1895,13 @@ pub(crate) fn finish_from(
                 .or_default()
                 .insert(String::new(), imp.alone.digest.clone());
         }
+    }
+    if !pk.failed && !pk.material_diags.is_empty() {
+        diags.extend(
+            out.material_names()
+                .into_iter()
+                .filter_map(|name| pk.material_diags.get(name).cloned()),
+        );
     }
     out.diagnostics = diags;
     out.changes = Some(report::compare(baseline, &out));

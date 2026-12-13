@@ -9,8 +9,10 @@ scale   = [0.75, 1.3]
 
 [scatter.fallen_rock]                     # boulders lie where the weathering says material came to rest
 assets  = [{ id = "rock_a", weight = 3 }, { id = "rock_b", weight = 1 }]
-spacing = 5
-density = "= 0.5 * smoothstep(0.5, 0.95, f('tag:talus'))"
+# The narrow deposition bands can fall between coarse samples. Talus is
+# relative to this build. For a minimum depth in metres, use tag:shed.
+spacing = 2
+density = "= smoothstep(0.15, 0.60, f('tag:talus'))"
 scale   = [0.5, 1.4]
 
 # ---- bookmarks (lib/review): eye height 1.7 m unless written

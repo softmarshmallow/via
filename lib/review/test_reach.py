@@ -1,6 +1,7 @@
 """Tests for reach.py, each from a row of its docstring, on small made-up worlds with a stand-in
 for the SDK's ``step`` (it answers ``fields``, ``features``, ``instances``, ``pack``,
-``surfaces_at`` and ``meetings`` as protocol.md 3.3 and 4.3 shape them, and records what is said).
+``surfaces_at``, ``meetings`` and the delivered terrain reads as the protocol shapes them,
+and records what is said).
 
     PYTHONPATH=sdk/python python3 -B -m unittest discover -s lib/review -p 'test_*.py'
 """
@@ -9,6 +10,7 @@ import json
 import os
 import runpy
 import unittest
+from unittest.mock import patch
 
 R = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "reach.py"))
 
@@ -83,6 +85,12 @@ class FakeStep:
         h = self._f["role:surface"]
         return h[min(max(round(y / 1000), 0), N - 1)][min(max(round(x / 1000), 0), N - 1)]
 
+    def terrain_cut(self):
+        return None
+
+    def terrain_at(self, xs, ys):
+        return Cols(inside=[0 <= x <= 40000 and 0 <= y <= 40000 for x, y in zip(xs, ys)])
+
     def surfaces_at(self, xs, ys):
         rows = []
         for k, (x, y) in enumerate(zip(xs, ys)):
@@ -156,6 +164,22 @@ class Reach(unittest.TestCase):
         self.assertEqual(s.one("walked")["data"], {"posts": N * N, "open": N * N, "pieces": 1,
                                                    "held": 1, "pairs": 1, "surfaces": 0,
                                                    "joins": 0})
+
+    def test_water_read_propagates_unrelated_rpc_errors(self):
+        from viasdk import RpcError
+
+        for error in (
+            RpcError(-32603, "internal error"),
+            RpcError(-32602, "invalid params"),
+            RpcError(-32602, "wrong selector", {"selector": "role:surface", "matches": 0}),
+            RpcError(-32602, "ambiguous water", {"selector": "tag:water_level", "matches": 2}),
+        ):
+            with self.subTest(error=error):
+                step = FakeStep(flat())
+                with patch.object(step, "fields", side_effect=[[flat()], error]):
+                    with self.assertRaises(RpcError) as raised:
+                        R["lint"](step)
+                self.assertIs(raised.exception, error)
 
     def test_cliff_stops_walk_and_says_steep(self):
         h = [[10.0 if i < 20 else 12.0 for i in range(N)] for _ in range(N)]  # a 2 m face at x = 20

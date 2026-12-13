@@ -1,0 +1,26 @@
+name = "span_parent"
+extent = [0, 0, 48, 48]
+resolution = 0.5
+include = ["town"]
+
+[field.height]
+role = "surface"
+base = 12
+
+[import.garden]
+file = "world.toml"
+at = [16, 32]
+face = 90
+lift = 2
+
+[step.spans]
+when = "export"
+output = "linear_spans"
+worker = true
+command = ["python", "-m", "viasdk", "lib:town/linear_spans.py"]
+
+[step.spans.params.stocks.slat]
+asset = "rail"
+start = "near"
+end = "far"
+fit = "axial"

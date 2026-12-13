@@ -1,0 +1,17 @@
+# Written by via pack accept. Do not edit.
+
+[asset.tree_oak]
+bounds = [-4.408, -4.325, -0.044, 3.913, 3.736, 7.544]
+origin = [0, 0, 0]
+footprint = [[-0.373, -0.373], [0.373, -0.373], [0.373, 0.373], [-0.373, 0.373]]
+triangles = 20300
+front = "-z"
+up = "+y"
+pivot = "origin"
+solidity = "solid"
+collision = "none"
+sink = 0
+colour = [0.8, 0.8, 0.8]
+taxon = "plant/tree"
+tags = []
+files = { "tree_oak.glb" = "dab87abf30a1e7ca3c7261b4a3b3ecdcaee0e96cb46830e9f795d76ca8cba379" }

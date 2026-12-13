@@ -1,0 +1,19 @@
+# Assets and credits
+
+Via's code and documentation use the [MIT license](LICENSE). This page identifies the inputs to the included material and model examples. A build can embed texture data in exported models. Keep the source records with any pipeline that repackages those assets.
+
+## Included materials
+
+| Material | Source | Terms |
+|---|---|---|
+| Oak bark | Charlotte Baglioni, [Jolcham Oak Bark 01](https://polyhaven.com/a/jolcham_oak_bark_01), Poly Haven | [CC0 1.0](https://polyhaven.com/license) |
+| Moss | [Moss 001](https://ambientcg.com/a/Moss001), ambientCG | [CC0 1.0](https://docs.ambientcg.com/license/) |
+| Ivy | [Ivy source and conversion record](lib/packs/vegetation/materials/ivy029.md), ambientCG | [CC0 1.0](https://docs.ambientcg.com/license/) |
+
+The [material catalogue](lib/packs/vegetation/materials/README.md) distinguishes the scan-derived maps from the procedural bark, leaf sprays and meadow blades. It records the authoring recipes and source digests. Some recipe links refer to the full source checkout.
+
+## Optional models
+
+The [Kenney Modular Buildings](https://kenney.nl/assets/modular-buildings) models used in the street and town examples are available separately under CC0. The source distribution includes pack descriptions, measurements and rendered demonstrations. To reproduce those demonstrations, review and run `examples/borrowed/fetch.py` in the source checkout. It verifies a pinned archive and keeps the downloaded models outside the Git index.
+
+The photographs and papers linked from the study notes are references. Follow their individual source terms when obtaining them separately.

@@ -24,7 +24,7 @@ memory.
 | erosion | water and slumping shaping the land, simulated at build time | Simulation | lib, game | shown: `lib/terrain/kinds.toml`, `examples/basin` |
 | deposition, talus, alluvial fan | where eroded material comes to rest: broken rock piled at its resting angle below a cliff, a fan where a stream leaves the hills | Simulation | lib | partly: `lib/land/weather.py` |
 | erosion masks: flow, wear, deposit | by-products of erosion that drive ground and scatter | Simulation | core | none |
-| strata, bedrock, outcrop | rock type and layering showing through the soil | Field | lib, pack | none |
+| strata, bedrock, outcrop | rock type and layering showing through the soil | Field | lib, pack | partly: `lib/land/rock.py` |
 | cliff | a face too steep or overhanging for a height field, replaced by mesh geometry | Representation switch | lib | shown: `land.sheer_cliff`, `examples/coast` |
 | overhang, cave, arch | ground above ground, with air beneath it | Representation switch | core | partly: `land.cave`, `surfaces.md 6` |
 | pit, chasm, sinkhole | a vertical opening joining surface and underground | Representation switch | core | none |
@@ -34,7 +34,7 @@ memory.
 | natural or farmed terrace | stepped ground made by a river or by farming | Profile | lib | partly: `town.terrace` |
 | stamp | a reusable shape pressed into the terrain | Field | core | shown: `examples/relief` |
 | weight map, splat map | how much of each ground material lies at each post | Field | core | shown: `type`, `fields.md 1` |
-| ground material, terrain layer | one material the ground is painted with, with its own small repeating texture | Asset | pack | partly: `[material.<name>]` |
+| ground material, terrain layer | one material the ground is painted with, with its own small repeating texture | Asset | pack | shown: `[material.<name>]`, `engines/godot/tests/test_material_albedo.gd` |
 | material limit per tile | a cap on how many materials meet in one terrain piece | Delivery | core, loader | none |
 | rule-driven ground material | material chosen by slope, height and wetness, not painted | Derivation (local) | lib | shown: `lib/land/ground.md`, `paint` |
 | height blend, layer blend | how two ground materials mix at their border | Meeting | pack, loader | none |
@@ -136,15 +136,15 @@ be exposed. The layer-stack rows are from Peytavie et al. 2009.
 
 | Term | Meaning | Archetype | Whose | Now |
 |---|---|---|---|---|
-| stratum (bed) | one layer of rock laid down over a period; strata stack like pages | Field | lib | none |
-| bedding plane | the flat boundary between two strata | Field | lib | none |
-| dip and strike | the tilt of the strata: how steeply they lean and along which compass line | Field | lib | none |
+| stratum (bed) | one layer of rock laid down over a period; strata stack like pages | Field | lib | partly: `lib/land/rock.py` |
+| bedding plane | the flat boundary between two strata | Field | lib | partly: `lib/land/rock.py` |
+| dip and strike | the tilt of the strata: how steeply they lean and along which compass line | Field | lib | partly: `lib/land/rock.py` |
 | rock hardness | how well a stratum resists erosion | Field | lib | none |
 | differential erosion | soft strata wear back faster than hard ones, so a rock face becomes stepped | Simulation | lib | none |
-| ledge / bench | the shelf a hard stratum leaves standing out | Derivation (local) | lib | none |
+| ledge / bench | the shelf a hard stratum leaves standing out | Derivation (local) | lib | partly: `lib/land/rock_surface.py` |
 | fold, fault | strata bent, or broken and shifted, by movement of the crust | Field | lib | none |
-| strata function | layer chosen from a position's distance along the tilted stacking direction, with noise to bend the bands | Derivation (local) | lib | none |
-| band displacement | each stratum on a cliff mesh pushed out or in by its hardness, forming ledges and recesses | Derivation (local) | lib | none |
+| strata function | layer chosen from a position's distance along the tilted stacking direction, with noise to bend the bands | Derivation (local) | lib | partly: `lib/land/rock_surface.py` |
+| band displacement | each stratum on a cliff mesh pushed out or in by its hardness, forming ledges and recesses | Derivation (local) | lib | partly: `lib/land/rock_surface.py` |
 | terracing | the same stepping applied to a heightfield: heights snapped towards levels | Derivation (local) | lib | none |
 | layered heightfield | per column, a thickness for each material in a fixed order (bedrock, sand, water); still no air gaps | Field | core | none |
 | layer stack | per column, an ordered list of material intervals that may include air, so rock can sit above a gap (Peytavie et al. 2009) | Field | core | none |
@@ -162,7 +162,7 @@ from what stands on the ground.
 
 | Term | Meaning | Archetype | Whose | Now |
 |---|---|---|---|---|
-| tiling texture | a small detail image repeated across the ground; sharp up close, visibly repetitive from afar | Asset | pack | partly: `repeat` |
+| tiling texture | a small detail image repeated across the ground; sharp up close, visibly repetitive from afar | Asset | pack | shown: `repeat`, `engines/godot/tests/test_material_albedo.gd` |
 | tint map | a low-resolution colour field over the whole terrain, multiplied onto the detail textures | Field | core | none |
 | ground-colour inheritance | grass and small plants take the tint of the ground beneath so they blend in | Scatter | loader | none |
 | ground footprint | the material an object asks for beneath itself; placing it stamps that into the weight map | Derivation (local) | lib | partly: `ground`, `paint` |
@@ -249,6 +249,7 @@ subsections were read in 2026-11 from the talk on *Far Cry 5*'s procedural world
 | species mix, palette | which plants, in what share | Recipe | lib, pack | shown: `assets`, `weight` |
 | per-species settings | a plant's density, draw distance and collision | Asset | pack, loader | none |
 | growth stage, size variation | the same species young, mature and dying | Scatter | pack, lib | partly: `scale` |
+| procedural tree, tree generator | a plant model grown from rules by species, age and wind: L-systems (Prusinkiewicz and Lindenmayer 1990), space colonisation (Runions et al. 2007), parametric trees (Weber and Penn 1995) | Grammar | lib, pack | partly: `lib/vegetation/growth` |
 | hero tree, specimen | one hand-placed plant that anchors a view | Placement | pack | shown: `[instance.<id>]` |
 | canopy, forest edge, glade, meadow | the forest's cover and its openings | Area partition | lib | partly: `vegetation.wood`, `vegetation.clearing` |
 | understory, undergrowth | what grows beneath and because of the trees | Scatter | lib | shown: `around`, `examples/basin` |
@@ -306,10 +307,10 @@ and creeping soil bends young trunks.
 | up alignment | whether an instance stands along world-up (trees) or the ground normal (rocks, low plants), or a blend | Scatter | pack | partly: `rules.md 6` |
 | lean | a tilt away from upright along a direction field: towards light or water, away from wind | Scatter | core | none |
 | variant selection | which model of a species is used at a location, chosen by a field (a bent trunk where it is steep) | Scatter | core | partly: `assets`, `weight` |
-| basal sweep ("pistol butt") | a trunk curved at the base and upright above, the curve bowing downhill | Asset | pack | none |
+| basal sweep ("pistol butt") | a trunk curved at the base and upright above, the curve bowing downhill | Asset | pack, lib | shown: `examples/vegetation` |
 | creep | slow downhill movement of soil or snowpack that tips young trees over | Simulation | lib | none |
 | gravitropism | plants correct their growth to vertical, whatever the slope | Scatter | lib | none |
-| phototropism | plants grow towards light, so growth at an edge leans into the open side | Scatter | lib | none |
+| phototropism | plants grow towards light, so growth at an edge leans into the open side | Simulation | lib | partly: `lib/vegetation/growth`, `spec/vegetation.md` |
 | fog / atmosphere map | density derived from valleys and water, handed to rendering (?) | Derivation (global) | lib | none |
 
 ### Forest structure and time
@@ -321,6 +322,7 @@ after each disturbance.
 |---|---|---|---|---|
 | vertical stratification | a forest is stacked layers: overstory, midstory, woody understory, herb layer | Scatter | lib | none |
 | canopy closure | crowns meet and shade the ground; the layer above becomes a light mask for the layer below | Derivation (focal) | lib | partly: `vegetation.wood` |
+| shade tolerance | how well a species grows under a canopy; decides which plants an understory can hold and which wait for a gap | Scatter | lib | none |
 | succession | a plant community changes in a predictable sequence over time after a reset | Simulation | lib | none |
 | stand stages | initiation, stem exclusion, understory reinitiation, old growth (Oliver and Larson 1990) | Simulation | lib | none |
 | self-thinning | as trees grow, crowding kills the weaker; fewer, larger stems remain | Simulation | lib | none |

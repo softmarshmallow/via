@@ -113,7 +113,8 @@ func _run() -> void:
 	check("summary of nothing is `absent`", Walk.summary(null) == "absent")
 
 	# marks from a change report
-	var out := ProjectSettings.globalize_path("res://tests/out/marks")
+	var base := OS.get_environment("GODOT_TESTS_OUT")
+	var out := ProjectSettings.globalize_path(("res://tests/out" if base.is_empty() else base).path_join("marks"))
 	DirAccess.make_dir_recursive_absolute(out)
 	var f := FileAccess.open(out + "/changes.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"against": {"id": "a", "key": "k"}, "format": "via-changes-0", "summary": [], "entries": [

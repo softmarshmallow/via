@@ -4,7 +4,7 @@
 
 Writes the whole build as one glTF 2.0 binary scene. Python's standard library only. It reads the
 build directory and the pack files its manifest names, nothing else: no world text, and nothing of
-any engine's loader. It knows no output name. Exit 0 written, 1 a build it cannot read (the reason on
+any engine's loader. It reads the optional linear_spans assembly export. Exit 0 written, 1 a build it cannot read (the reason on
 standard error), 2 a bad argument.
 """
 
@@ -414,6 +414,107 @@ def quat_face(face_md):
     return [0.0, -half_s + 0.0, 0.0, half_c]
 
 
+
+def _finite_vector(value, size):
+    return (isinstance(value, list) and len(value) == size
+            and all(type(x) in (int, float) and math.isfinite(x) for x in value))
+
+
+def _build_path(name):
+    return (isinstance(name, str) and name and "\\" not in name and ":" not in name
+            and all(part not in ("", ".", "..") for part in name.split("/")))
+
+
+def linear_members(build, manifest, names):
+    """Load optional linear placement exports, checking identity across the whole assembly."""
+    members = {}
+    exports = manifest.get("exports", {})
+    if not any(entry.get("output") == "linear_spans" for entry in exports.values()):
+        return members
+    used = set(names)
+    assets = manifest.setdefault("assets", {})
+    for step, entry in sorted(exports.items()):
+        if entry.get("output") != "linear_spans":
+            continue
+        folder = entry["folder"].rstrip("/")
+        if not _build_path(folder):
+            raise Refused(f"{step}: invalid export folder")
+        path = os.path.join(build, folder, "spans.json")
+        with open(path, "rb") as src:
+            data = json.load(src)
+        if not isinstance(data, dict) or data.get("format") != "via.linear-spans/1":
+            raise Refused(f"{path}: unsupported span assembly format")
+        rows, gaps = data.get("members"), data.get("gaps")
+        if not isinstance(rows, dict) or not isinstance(gaps, list):
+            raise Refused(f"{path}: expected members and gaps")
+        for key in [*gaps, *rows]:
+            if not isinstance(key, str) or not key or key in used:
+                raise Refused(f"{path}: repeated or invalid placement or gap {key!r}")
+            used.add(key)
+        stock = data.get("assets", {})
+        if not isinstance(stock, dict):
+            raise Refused(f"{path}: invalid asset bindings")
+        for aid, asset in stock.items():
+            if (not isinstance(asset, dict) or not isinstance(asset.get("files"), list)
+                    or any(not isinstance(f, dict) or not _build_path(f.get("path")) for f in asset["files"])):
+                raise Refused(f"{path}: invalid source for asset {aid}")
+            if aid in assets and assets[aid] != asset:
+                raise Refused(f"{path}: conflicting source for asset {aid}")
+            assets[aid] = asset
+        for key, row in rows.items():
+            if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] for k in ("from", "to")):
+                raise Refused(f"{path}: {key} needs two named mounts")
+            if row.get("kind") == "stock":
+                if not isinstance(row.get("asset"), str) or row["asset"] not in assets or not _finite_vector(row.get("transform"), 12):
+                    raise Refused(f"{path}: invalid asset or transform for {key}")
+            elif row.get("kind") == "cord":
+                points = row.get("points")
+                if not isinstance(points, list) or len(points) != 3 or not all(_finite_vector(p, 3) for p in points):
+                    raise Refused(f"{path}: invalid cord for {key}")
+            else:
+                raise Refused(f"{path}: unknown span kind for {key}")
+            members[key] = row
+    return members
+
+
+def span_matrices(m):
+    """Conjugate the affine into glTF axes. Each individual glTF node must admit TRS."""
+    columns = [gl(m[0], m[4], m[8]), gl(m[2], m[6], m[10]), gl(-m[1], -m[5], -m[9])]
+    origin = gl(m[3], m[7], m[11])
+
+    def matrix(axes, at):
+        return [v for axis in axes for v in (*axis, 0)] + [*at, 1]
+
+    def dot(a, b):
+        return sum(x * y for x, y in zip(a, b))
+
+    def cross(a, b):
+        return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+
+    def unit(v):
+        length = math.sqrt(dot(v, v))
+        return tuple(x / length for x in v)
+
+    def orthogonal(axes):
+        return all(abs(dot(axes[i], axes[j])) <= 1e-9 * math.sqrt(dot(axes[i], axes[i]) * dot(axes[j], axes[j]))
+                   for i, j in ((0, 1), (1, 2), (2, 0)))
+
+    if orthogonal(columns):
+        return [matrix(columns, origin)]
+    # A stock can have a diagonal local length axis. Rotate into that basis before
+    # scaling, then back out; flattening the two nodes would shear a glTF node.
+    gram = [tuple(dot(a, b) - int(i == j) for j, b in enumerate(columns)) for i, a in enumerate(columns)]
+    axis = unit(max(gram, key=lambda row: dot(row, row)))
+    helper = min(((1, 0, 0), (0, 1, 0), (0, 0, 1)), key=lambda v: abs(dot(v, axis)))
+    transverse = unit(cross(axis, helper))
+    frame = [axis, transverse, cross(axis, transverse)]
+    rows = list(zip(*columns))
+    rotated = [tuple(dot(row, v) for row in rows) for v in frame]
+    if not orthogonal(rotated):
+        raise Refused("stock transform does not preserve its transverse section")
+    return [matrix(rotated, origin), matrix(zip(*frame), (0, 0, 0))]
+
+
 def export(build, out_path, pack=None):
     with open(os.path.join(build, "manifest.json"), "rb") as f:
         m = json.load(f)
@@ -541,6 +642,29 @@ def export(build, out_path, pack=None):
                 instance_nodes += 1
     if instance_nodes != inst["count"]:
         raise Refused(f"chunks place {instance_nodes} instances; the manifest counts {inst['count']}")
+
+    members = linear_members(build, m, names)
+    if members:
+        span_root = g.node("LinearSpans", root)
+        for key, member in sorted(members.items()):
+            via = {"instance": key, "from": member["from"], "to": member["to"]}
+            if member["kind"] == "cord":
+                points = [gl(*p) for p in member["points"]]
+                origin = points[0]
+                vertices = [v - o for p in points for v, o in zip(p, origin)]
+                primitive = {"attributes": {"POSITION": g.vec3(vertices, True)}, "mode": 3}
+                g.node(key, span_root, mesh=g.mesh(key, [primitive]), translation=origin, extras={"via": via})
+                continue
+            aid = member["asset"]
+            via["asset"] = aid
+            matrices = span_matrices(member["transform"])
+            holder = g.node(key, span_root, matrix=matrices[0], extras={"via": via})
+            if len(matrices) > 1:
+                holder = g.node("stock_frame", holder, matrix=matrices[1])
+            if m["assets"][aid].get("source") == "model" and not m["assets"][aid].get("stand_in"):
+                place_model(aid, 1.0, holder)
+            else:
+                g.doc["nodes"][holder]["mesh"] = asset_shape(aid, 1.0)
 
     # Features (9.1).
     with open(os.path.join(build, "features.json"), "rb") as f:

@@ -732,7 +732,9 @@ pub fn run(a: &Args) -> Outcome {
             .flags
             .push((format!("trusted {}", s.id), l.trusted.to_string()));
     }
-    if let Some(d) = &sdk_digest {
+    let runtime_sdk =
+        sdk_digest.or_else(|| (!lint_steps.is_empty()).then(steps::carried_sdk_digest));
+    if let Some(d) = runtime_sdk {
         parts.flags.push(("sdk".into(), d.hex()));
     }
     // Each library lookup and each `--lib` root, by place only (`graph.md` 6.2).

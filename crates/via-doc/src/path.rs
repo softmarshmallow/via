@@ -129,6 +129,17 @@ pub(crate) fn walk(base: &Path, parts: &[String]) -> Result<PathBuf, Walk> {
     Ok(at)
 }
 
+/// The portable parts of a written path (7.2), before resolving `.` and `..`.
+pub fn path_parts(written: &str) -> Result<Vec<String>, (via_diag::Code, String, String)> {
+    form(written).map_err(|why| {
+        (
+            via_diag::codes::doc::PATH_FORM,
+            format!("the path `{written}` is not portable: {why}"),
+            "write a relative path with `/`, of printable ASCII parts".to_string(),
+        )
+    })
+}
+
 /// A `file` value of text opened from the folder of the document that names it (7.2), for a
 /// reader outside this crate (a field's `file`, `fields.md` 4.1). The fault is the code, the
 /// message and the hint: `doc.path_form`, `doc.path_case` or `doc.file_missing`.
@@ -137,13 +148,7 @@ pub fn open_file(
     written: &str,
 ) -> Result<PathBuf, (via_diag::Code, String, String)> {
     use via_diag::codes;
-    let parts = form(written).map_err(|why| {
-        (
-            codes::doc::PATH_FORM,
-            format!("the path `{written}` is not portable: {why}"),
-            "write a relative path with `/`, of printable ASCII parts".to_string(),
-        )
-    })?;
+    let parts = path_parts(written)?;
     walk(folder, &parts).map_err(|w| match w {
         Walk::Case { index, on_disk } => (
             codes::doc::PATH_CASE,
