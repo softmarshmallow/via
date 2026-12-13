@@ -11,7 +11,6 @@ Start in a clean checkout with [the SDK environment](install.md#7-development-an
 Git, curl and the pinned Rust toolchain. Use native tools. For example, on Apple silicon run
 
 ```sh
-rustup component add rust-docs
 export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=debuginfo
 cargo build --locked --release -p via-cli -p via-terrain
 py=sdk/python/.venv/bin/python

@@ -96,7 +96,6 @@ jobs:
         shell: bash
         run: |
           rustup show active-toolchain
-          rustup component add rust-docs
           rustc -vV | grep '^host: ${{ matrix.arch }}-'
 
       - name: Format
