@@ -23,6 +23,22 @@
 use std::io;
 use std::process::{Child, Command, ExitStatus};
 
+/// The `protocol.start` kind shared by plain commands and workers (6.2).
+pub fn start_error_kind(error: &io::Error) -> &'static str {
+    match error.kind() {
+        io::ErrorKind::NotFound => "not_found",
+        io::ErrorKind::PermissionDenied => "denied",
+        // A non-executable file has no execute bit on Unix. Windows refuses its format instead.
+        #[cfg(windows)]
+        _ if error.raw_os_error()
+            == Some(windows_sys::Win32::Foundation::ERROR_BAD_EXE_FORMAT as i32) =>
+        {
+            "denied"
+        }
+        _ => "other",
+    }
+}
+
 /// A started process and everything it started that stayed in its group or job.
 pub struct Tree {
     child: Child,
@@ -333,5 +349,26 @@ mod win {
             }
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn start_distinguishes_a_missing_program_from_a_non_executable_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("tool");
+        let start = || {
+            Tree::spawn(Command::new(&program))
+                .err()
+                .expect("start refused")
+        };
+        assert_eq!(start_error_kind(&start()), "not_found");
+        std::fs::write(&program, "#!/bin/sh\nexit 0\n").unwrap();
+        let error = start();
+        assert_eq!(start_error_kind(&error), "denied", "{error}");
+        assert_eq!(start_error_kind(&io::Error::other("unexpected")), "other");
     }
 }

@@ -388,6 +388,15 @@ pub fn code_of(
     world_dir: &Path,
     sdk: Option<&Digest>,
 ) -> Result<Code, Diag> {
+    // The code folder search stops at the first script or library, but 6.1 applies to every argument.
+    if let Some(el) = s.command.iter().find(|el| crate::check::absolute(el)) {
+        return Err(step_diag(
+            &s.id,
+            codes::protocol::ABSOLUTE_PATH,
+            format!("step `{}`: `{el}` is an absolute path", s.id),
+            "write the path relative to the declaring document".into(),
+        ));
+    }
     let mut folder: Option<PathBuf> = None;
     let mut library = false;
     for el in &s.command {
@@ -407,14 +416,6 @@ pub fn code_of(
                 ));
             }
             break;
-        }
-        if Path::new(el).is_absolute() {
-            return Err(step_diag(
-                &s.id,
-                codes::protocol::ABSOLUTE_PATH,
-                format!("step `{}`: `{el}` is an absolute path", s.id),
-                "write the path relative to the declaring document".into(),
-            ));
         }
         let p = s.home.join(el);
         if p.is_file() {
@@ -1962,11 +1963,7 @@ fn run_plain(s: &StepDecl, code: &Code, call: &Call<'_>) -> Ran {
     let mut tree = match via_proto::process::Tree::spawn(cmd) {
         Ok(t) => t,
         Err(e) => {
-            let kind = match e.kind() {
-                std::io::ErrorKind::NotFound => "not_found",
-                std::io::ErrorKind::PermissionDenied => "denied",
-                _ => "other",
-            };
+            let kind = via_proto::process::start_error_kind(&e);
             ran.diags.push(
                 step_diag(
                     &s.id,

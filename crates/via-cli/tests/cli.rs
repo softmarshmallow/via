@@ -70,6 +70,31 @@ fn diagnostics_inside_out_is_usage_and_touches_nothing() {
     }
 }
 
+#[test]
+fn absolute_command_arguments_are_rejected_on_every_host() {
+    for path in [
+        "/tmp/lint.py",
+        r"\tmp\lint.py",
+        r"\\server\share\lint.py",
+        r"C:\steps\lint.py",
+        "d:/steps/lint.py",
+    ] {
+        // Finding the code folder at the script must not end argument validation.
+        let world = format!(
+            "{SMALL}\n[field.height]\nrole = 'surface'\n[step.look]\nwhen = 'lint'\n\
+             command = ['python', 'steps/lint.py', '{path}']\n"
+        );
+        let dir = work("absolute-command", &world);
+        std::fs::create_dir(dir.join("steps")).unwrap();
+        std::fs::write(dir.join("steps/lint.py"), "").unwrap();
+        let output = via(&dir).args(["build", "world.toml"]).output().unwrap();
+        let err = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{path}: {err}");
+        assert!(err.contains("protocol.absolute_path"), "{path}: {err}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
 fn python() -> Option<String> {
     // Ask the interpreter for its native path, including on Windows under Git Bash.
     let commands = if cfg!(windows) {

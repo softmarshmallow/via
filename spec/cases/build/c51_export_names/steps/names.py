@@ -6,5 +6,5 @@ NAME = "aux.json"
 
 
 def export(step):
-    with open(os.path.join(step.out.folder, NAME), "w", encoding="utf-8") as f:
+    with open(os.path.join(step.out.folder, NAME), "w", encoding="utf-8", newline="\n") as f:
         f.write('{"format":"names-0"}\n')

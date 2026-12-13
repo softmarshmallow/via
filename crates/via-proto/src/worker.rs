@@ -149,11 +149,7 @@ impl Worker {
             .env("VIA_PROTOCOL", PROTOCOL);
         crate::program::python_env(&mut cmd, spec.sdk.as_deref());
         let mut tree = Tree::spawn(cmd).map_err(|e| {
-            let kind = match e.kind() {
-                std::io::ErrorKind::NotFound => "not_found",
-                std::io::ErrorKind::PermissionDenied => "denied",
-                _ => "other",
-            };
+            let kind = crate::process::start_error_kind(&e);
             site.diag(
                 codes::protocol::START,
                 format!("The program of step {} could not be started.", site.id),

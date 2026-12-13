@@ -42,7 +42,8 @@ pub fn id_of(manifest: &J) -> String {
     Digest::of(J::Obj(m).canonical().as_bytes()).hex()
 }
 
-fn absolute(s: &str) -> bool {
+/// Absolute as written in portable text, independent of the host's path rules.
+pub(crate) fn absolute(s: &str) -> bool {
     let b = s.as_bytes();
     s.starts_with('/')
         || s.starts_with('\\')

@@ -29,7 +29,7 @@ WORLD = """name    = "crossing_case"
 extent  = [0, 0, 120, 80]
 resolution = 1
 include = ["water", "ways"]
-pack    = "{pack}"
+pack    = "primitive"
 
 [field.height]
 role = "surface"
@@ -83,7 +83,6 @@ EAST = """[feature.lane_east]
 kind      = "lane"
 starts_at = "bridge.end"
 path      = [[80, 40], [96, 40]]"""
-PACK = os.path.join(LIB, "packs", "primitive.toml")
 
 GROUND_AT_ENDS = 20 + 0.08 * 9 + 0.01 * 40          # 21.12 m
 DECK_Z = round(GROUND_AT_ENDS + 0.6, 2)             # the deck stands 0.6 m above the lanes' ground
@@ -112,7 +111,7 @@ class CrossingWorld(unittest.TestCase):
         """Builds one variant; returns its build folder."""
         world = os.path.join(cls.tmp, f"{name}.toml")
         with open(world, "w") as f:
-            f.write(WORLD.format(deck_z=DECK_Z, freeboard=freeboard, east=east, pack=PACK))
+            f.write(WORLD.format(deck_z=DECK_Z, freeboard=freeboard, east=east))
         subprocess.run([VIA, "trust", world, "--yes"], env=cls.env, check=True, capture_output=True)
         build = os.path.join(cls.tmp, name)
         run = subprocess.run([VIA, "build", world, "--out", build, "--store", os.path.join(cls.tmp, "store")],

@@ -24,7 +24,6 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.dirname(HERE)
 VIA = os.environ.get("VIA_BIN")
-PACK = os.path.join(LIB, "packs", "primitive.toml")
 
 LOOP = ", ".join(f"[{60 + 35 * math.cos(math.radians(a)):.2f}, {140 + 35 * math.sin(math.radians(a)):.2f}]"
                  for a in range(0, 270, 15))
@@ -33,7 +32,7 @@ WORLD = f"""name    = "levels_case"
 extent  = [0, 0, 200, 260]
 resolution = 1
 include = ["ways"]
-pack    = "{PACK}"
+pack    = "primitive"
 
 [field.height]
 role = "surface"

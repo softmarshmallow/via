@@ -73,9 +73,13 @@ class FieldFiles(unittest.TestCase):
             a = np.array([[0.0, -0.0], [1.5, -2.0]], dtype=np.float64)
             _npy.write_field(p, -a)
             m = np.load(p, mmap_mode="r")
-            self.assertEqual(m.dtype, np.dtype("<f4"))
-            self.assertEqual(m.tolist(), [[0.0, 0.0], [-1.5, 2.0]])
-            self.assertFalse(np.signbit(m[0]).any(), "-0.0 is written as +0.0")
+            try:
+                self.assertEqual(m.dtype, np.dtype("<f4"))
+                self.assertEqual(m.tolist(), [[0.0, 0.0], [-1.5, 2.0]])
+                self.assertFalse(np.signbit(m[0]).any(), "-0.0 is written as +0.0")
+            finally:
+                # Windows keeps the file locked while the mapping is alive.
+                del m
             with open(p, "rb") as f:
                 self.assertEqual(len(f.read()), 128 + 16)
 

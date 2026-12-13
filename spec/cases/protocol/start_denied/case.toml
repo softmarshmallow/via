@@ -3,7 +3,8 @@ summary   = "A program that cannot be started: protocol.start, data.kind."
 milestone = 1
 actions   = ["trust", "build"]
 
-# steps/tool exists without execute permission (case files are written without it), so the system refuses to start it: `denied` (protocol.md 6.2). On Windows a non-.exe file is refused as `other`: (open) per system, so `one_system` would be wrong; the kind is asserted for macOS and Linux.
+# steps/tool has no execute bit on Unix and is not a Windows executable.
+# Both systems refuse to execute the file: `denied` (protocol.md 6.2).
 
 [action.trust]
 via  = ["trust", "world.toml", "--yes"]
