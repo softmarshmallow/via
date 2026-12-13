@@ -5,6 +5,6 @@ extent = [0, 0, 16, 16]
 role = "surface"
 base = "= 1"
 
-[step.stamp]                              # a plain export that writes the time: other bytes each run
+[step.stamp]                              # clock.txt deliberately omitted from inputs
 when    = "export"
 command = ["python", "-m", "viasdk", "steps/stamp.py"]

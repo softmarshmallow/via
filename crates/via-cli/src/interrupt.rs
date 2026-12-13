@@ -38,14 +38,22 @@ extern "C" fn on_signal(sig: libc::c_int) {
 /// Installs the handler for `SIGINT` and `SIGTERM`. Called once, before any step can start.
 pub fn install() {
     for sig in [libc::SIGINT, libc::SIGTERM] {
+        let handler = on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
+        #[cfg(unix)]
         // SAFETY: a zeroed `sigaction` is valid; the handler only touches atomics and calls
         // async-signal-safe functions.
         unsafe {
             let mut sa: libc::sigaction = std::mem::zeroed();
-            sa.sa_sigaction = on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
+            sa.sa_sigaction = handler;
             sa.sa_flags = libc::SA_RESTART;
             libc::sigemptyset(&mut sa.sa_mask);
             libc::sigaction(sig, &sa, std::ptr::null_mut());
+        }
+        #[cfg(windows)]
+        // SAFETY: the Windows CRT accepts a C signal handler for both signals.
+        // The function has static lifetime and records the signal in the same atomics.
+        unsafe {
+            libc::signal(sig, handler);
         }
     }
 }

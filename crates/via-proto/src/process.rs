@@ -122,7 +122,7 @@ mod imp {
                     Ok(())
                 });
             }
-            return linux_spawner::spawn(cmd);
+            linux_spawner::spawn(cmd)
         }
         #[cfg(not(target_os = "linux"))]
         {

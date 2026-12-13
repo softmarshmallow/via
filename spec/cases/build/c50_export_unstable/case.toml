@@ -1,7 +1,7 @@
 format    = "via-case-1"
-summary   = "A plain export that writes the time; build; build with --rerun-step: graph.step_unstable in the run report, and the id follows the new bytes."
+summary   = "Changing an undeclared clock between builds triggers graph.step_unstable on --rerun-step and changes the build id."
 milestone = 6
-actions   = ["program", "trust", "first", "rerun"]
+actions   = ["program", "trust", "start_clock", "first", "advance_clock", "rerun"]
 
 # build.md Conformance 50, 11.4; graph.md 5.2: an export's instability is found as any step's.
 
@@ -13,21 +13,33 @@ exit = 0
 via  = ["trust", "world.toml", "--yes"]
 exit = 0
 
+[action.start_clock]
+write = "clock.txt"
+text  = "1"
+
 [action.first]
 via      = ["build", "world.toml", "--out", "build/w"]
 exit     = 0
 out      = "build/w"
-no_rerun = "the export's output differs by design"
 
 [action.first.file.listed]
 path   = "build/w/export/stamp/stamp.json"
-exists = true
+pointer = "/tick"
+value   = 1
+
+[action.advance_clock]
+write = "clock.txt"
+text  = "2"
 
 [action.rerun]
 via      = ["build", "world.toml", "--rerun-step", "stamp", "--out", "build/w"]
 exit     = 0
 out      = "build/w"
-no_rerun = "the export's output differs by design"
+
+[action.rerun.file.advanced]
+path    = "build/w/export/stamp/stamp.json"
+pointer = "/tick"
+value   = 2
 
 [action.rerun.diag.step_unstable]
 code = "graph.step_unstable"

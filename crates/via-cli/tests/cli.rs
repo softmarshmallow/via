@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 fn repo() -> PathBuf {
@@ -70,26 +71,30 @@ fn diagnostics_inside_out_is_usage_and_touches_nothing() {
 }
 
 fn python() -> Option<String> {
-    let o = Command::new("sh")
-        .args(["-c", "command -v python3"])
-        .output()
-        .ok()?;
-    let p = String::from_utf8(o.stdout).ok()?.trim().to_string();
-    (!p.is_empty()).then_some(p)
-}
-
-fn alive(pid: &str) -> bool {
-    Command::new("kill")
-        .args(["-0", pid])
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    // Ask the interpreter for its native path, including on Windows under Git Bash.
+    let commands = if cfg!(windows) {
+        ["python", "python3"]
+    } else {
+        ["python3", "python"]
+    };
+    commands.iter().find_map(|name| {
+        let output = Command::new(name)
+            .args(["-c", "import sys; print(sys.executable)"])
+            .output()
+            .ok()?;
+        let path = String::from_utf8(output.stdout).ok()?.trim().to_string();
+        (output.status.success() && Path::new(&path).is_absolute()).then_some(path)
+    })
 }
 
 /// `protocol.md` 6.2: Ctrl+C reaches the engine, which kills the step's tree, removes its call
 /// folder and ends by the signal. The step's pid is gone afterwards.
+#[cfg(unix)]
 #[test]
 fn ctrl_c_kills_the_step() {
+    use std::os::unix::process::ExitStatusExt;
+    use via_proto::probe::alive;
+
     let Some(py) = python() else {
         eprintln!("skipped: no python3 on PATH");
         return;
@@ -129,7 +134,7 @@ fn ctrl_c_kills_the_step() {
     let step_pid = loop {
         if let Ok(p) = std::fs::read_to_string(&pid_file) {
             if !p.is_empty() {
-                break p;
+                break p.parse::<u32>().unwrap();
             }
         }
         assert!(
@@ -138,12 +143,11 @@ fn ctrl_c_kills_the_step() {
         );
         std::thread::sleep(Duration::from_millis(50));
     };
-    assert!(alive(&step_pid));
-    let sent = Command::new("kill")
-        .args(["-INT", &engine.id().to_string()])
-        .status()
-        .unwrap();
-    assert!(sent.success());
+    assert!(alive(step_pid));
+    let pid = libc::pid_t::try_from(engine.id()).unwrap();
+    // SAFETY: the child is still owned and unreaped. Signal only that process.
+    let sent = unsafe { libc::kill(pid, libc::SIGINT) };
+    assert_eq!(sent, 0, "SIGINT: {}", std::io::Error::last_os_error());
     let start = Instant::now();
     let status = loop {
         if let Some(s) = engine.try_wait().unwrap() {
@@ -155,14 +159,17 @@ fn ctrl_c_kills_the_step() {
         );
         std::thread::sleep(Duration::from_millis(20));
     };
-    use std::os::unix::process::ExitStatusExt;
-    assert_eq!(status.signal(), Some(2), "ended by SIGINT: {status:?}");
+    assert_eq!(
+        status.signal(),
+        Some(libc::SIGINT),
+        "ended by SIGINT: {status:?}"
+    );
     // The kill is SIGKILL to the group; give the kernel a moment to reap.
     let start = Instant::now();
-    while alive(&step_pid) && start.elapsed() < Duration::from_secs(5) {
+    while alive(step_pid) && start.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(20));
     }
-    assert!(!alive(&step_pid), "the step outlived the engine");
+    assert!(!alive(step_pid), "the step outlived the engine");
     let calls = d.join(".via/store/calls");
     let left: Vec<_> = std::fs::read_dir(&calls)
         .map(|r| r.flatten().map(|e| e.file_name()).collect())

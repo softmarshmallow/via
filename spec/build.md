@@ -1866,8 +1866,9 @@ numpy or the standard library, never through the SDK. Every case is also checked
     names it; build again: nothing runs; a change moving a feature with no effect, built into a
     fresh `--out`: the export is `reused` and its file, written from the store, is the same; a
     change raising a hill: it runs again and its file differs.
-50. **Unstable export** (M6). A plain export writing the time; build; build with `--rerun-step`:
-    `graph.step_unstable` in the run report, and the `id` differs from the first build's.
+50. **Unstable export** (M6). A plain export reads a test clock outside its declared inputs.
+    Build at tick 1, advance the clock to tick 2 and build with `--rerun-step`. The run report
+    contains `graph.step_unstable` and the `id` changes. Each tick is fixed across systems.
 51. **Export names** (M6). An export writing `aux.json`; build; exit 0, the file is
     `export/names/aux-.json` in `files`. The step changed to write `Map.JSON` and trusted again;
     build: `protocol.output_file` naming `out/Map.JSON`, exit 1, no manifest (11.4).

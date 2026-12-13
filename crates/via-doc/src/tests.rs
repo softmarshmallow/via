@@ -1065,13 +1065,23 @@ fn world_paths_never_absolute() {
 /// nodes': authority, formulas, the graph, the pack).
 #[test]
 fn m1_world_reads() {
-    // The example world with all four bad edits, found by its contents.
+    // Several examples have a cycle. Match the complete M1 set so directory order
+    // cannot select a different world, and report any future ambiguity here.
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
-    let case = std::fs::read_dir(&examples)
+    let edits = ["bad_anchor", "bad_asset", "bad_cycle", "bad_typo"];
+    let cases: Vec<_> = std::fs::read_dir(&examples)
         .unwrap()
         .map(|e| e.unwrap().path())
-        .find(|p| p.join("changes/bad_cycle.toml").is_file() && p.join("world.toml").is_file())
-        .unwrap();
+        .filter(|p| {
+            p.join("world.toml").is_file()
+                && edits
+                    .iter()
+                    .all(|edit| p.join(format!("changes/{edit}.toml")).is_file())
+        })
+        .collect();
+    let [case] = cases.as_slice() else {
+        panic!("expected one M1 world with {edits:?}, found {cases:?}");
+    };
     let world_text = std::fs::read_to_string(case.join("world.toml")).unwrap();
     let mut files: Vec<(String, Vec<u8>)> =
         vec![("world.toml".into(), world_text.clone().into_bytes())];
@@ -1163,7 +1173,7 @@ fn m1_world_reads() {
         .filter(|c| c.contains("bad_"))
         .map(String::as_str)
         .collect();
-    assert_eq!(all.len(), 4);
+    assert_eq!(all.len(), edits.len());
     let l = merge_with(&d, &opts(&d, &all, &["libs"], &[]));
     assert!(l.records.is_empty(), "{:?}", l.records);
     let both: Vec<&str> = inline.iter().map(String::as_str).collect();

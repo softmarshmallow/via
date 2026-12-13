@@ -15,7 +15,7 @@ import textwrap
 import time
 import unittest
 from contextlib import redirect_stdout
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 
@@ -1133,6 +1133,13 @@ class DefaultViaTests(unittest.TestCase):
 class RepositoryCases(unittest.TestCase):
     """The repository's own cases: every case.toml parses (conformance.md 7, first check), and the
     ford case folders hold exactly the files the documents give."""
+
+    def test_no_windows_device_names_in_fixtures(self) -> None:
+        # Windows rejects names such as nul.toml before any workflow step can run.
+        root = cli.REPO / "spec" / "cases"
+        reserved = [p.relative_to(root).as_posix() for p in root.rglob("*")
+                    if PureWindowsPath(p.name).is_reserved()]
+        self.assertEqual(sorted(reserved), [])
 
     def test_every_case_parses(self) -> None:
         found = model.discover(cli.REPO / "spec" / "cases")

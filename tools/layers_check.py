@@ -231,7 +231,7 @@ def library_refs() -> list[tuple[str, str, str]]:
 
 def step_files() -> list[str]:
     return sorted(
-        str(p.relative_to(ROOT)) for p in (ROOT / "lib").glob("*/*.py") if not p.name.startswith("test_")
+        p.relative_to(ROOT).as_posix() for p in (ROOT / "lib").glob("*/*.py") if not p.name.startswith("test_")
     )
 
 
@@ -304,7 +304,7 @@ def world_texts() -> dict[str, str]:
     out = {}
     for base in ("examples", "lib"):
         for f in sorted((ROOT / base).rglob("*.toml")):
-            rel = str(f.relative_to(ROOT))
+            rel = f.relative_to(ROOT).as_posix()
             if "/build/" in rel or "/.via/" in rel or "/gen/" in rel:
                 continue
             out[rel] = "\n".join(line.split("#")[0] for line in f.read_text(errors="replace").splitlines())
