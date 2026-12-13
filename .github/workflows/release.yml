@@ -55,7 +55,7 @@ jobs:
             echo "Select tag $tag and enter version $EXPECTED." >&2
             exit 1
           fi
-          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq '.sha')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq '.sha')
           test "$current" = "$GITHUB_SHA"
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

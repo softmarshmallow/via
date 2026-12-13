@@ -311,7 +311,7 @@ jobs:
             '("v" + .version) == $tag and .commit == $sha' release.json
           files=(release.json "via-$tag"-{linux,macos}-{arm64,x64}.tar.gz "via-$tag"-windows-{arm64,x64}.zip)
           sha256sum "${files[@]}" | diff -u SHA256SUMS -
-          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq '.sha')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq '.sha')
           if [[ "$current" != "$GITHUB_SHA" ]]; then
             echo "Tag $tag no longer points at the tested commit." >&2
             exit 1
