@@ -1,8 +1,11 @@
 # Via in 26 seconds
 
-[Watch the film](../../../docs/reports/via.mp4) · [Browse the worlds](../../README.md)
+[Download the film · 720p, 24 fps, 16.5 MB](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/reports/via.mp4) · [Browse the worlds](../../README.md)
 
-[![The bridge across Breakwater Bay at sunset](../../../docs/reports/breakwater.webp)](../../../docs/reports/via.mp4)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../../docs/reports/breakwater.webp">
+  <img src="../../../docs/reports/film.webp" alt="The valley, meadow and dune ridge lead into a stone garden, an island harbour and a drive through Breakwater.">
+</picture>
 
 | Start | Source | Camera |
 |---|---|---|
@@ -58,10 +61,11 @@ To make only the final eight seconds, render the city and use `python "$s/cut.py
 
 ## Rebuild the README images
 
-Install the WebP tools `cwebp` and `img2webp`. The valley loop compares 25 water levels in steps of 25 cm with a fixed camera. The harbour loop compares the two island positions.
+Install the WebP tools `cwebp` and `img2webp`. The inline film preview plays at 12 fps. The valley loop compares 25 water levels in steps of 25 cm with a fixed camera. The harbour loop compares the two island positions.
 
 ```sh
 python "$s/covers.py" runs/shots runs/media
+python "$s/preview_film.py" runs/via.mp4 runs/media/film.webp
 python "$s/sweep.py" runs/highwater runs/stills
 for name in base wide; do
     blender -b --factory-startup --python-exit-code 1 -P "$s/landscape.py" -- \

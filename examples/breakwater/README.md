@@ -2,9 +2,9 @@
 
 A coastal city built around a double-pylon bridge. Follow the raised expressway past the palms, then look up from the avenue below.
 
-[![Breakwater from the bay](../../docs/reports/breakwater.webp)](../../docs/reports/via.mp4)
+[![Breakwater from the bay](../../docs/reports/breakwater.webp)](../showreel/short/README.md)
 
-[Watch the film](../../docs/reports/via.mp4) · [Camera and light](../showreel/short/city.py) · [Coast](coast.toml) · [City layout](build.py)
+[Watch the film](../showreel/short/README.md) · [Camera and light](../showreel/short/city.py) · [Coast](coast.toml) · [City layout](build.py)
 
 ## Move downtown
 

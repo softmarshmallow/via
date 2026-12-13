@@ -1,6 +1,6 @@
 # Via on film
 
-[Watch the 26-second film](../../docs/reports/via.mp4) · [Render the six worlds](short/README.md)
+[Watch the 26-second film](short/README.md) · [Render the six worlds](short/README.md#render-the-film)
 
 ## Film eleven example worlds
 

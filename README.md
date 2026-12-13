@@ -2,7 +2,7 @@
 
 **A world compiler for games.** Describe a world in TOML. Via builds the terrain, geometry and object placements your game can load.
 
-[**Watch the film · 26s**](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/reports/via.mp4) · [Quickstart](#move-a-crossing) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
+[**Watch the film · 26s**](examples/showreel/short/README.md) · [Quickstart](#move-a-crossing) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
 
 ```sh
 python -m pip install libvia

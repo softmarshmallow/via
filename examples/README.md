@@ -4,7 +4,7 @@ Start with [Ford](ford/README.md) for a small build, [the village](example/READM
 
 [![Five edits to the same town seen from one Godot camera](../docs/reports/town.webp)](demo/README.md)
 
-[Watch six worlds in 26 seconds](../docs/reports/via.mp4) · [Build the worlds and film your own cut](showreel/short/README.md)
+[Watch six worlds in 26 seconds](showreel/short/README.md) · [Build the worlds and film your own cut](showreel/short/README.md#build-the-new-worlds)
 
 ## Run a world
 
