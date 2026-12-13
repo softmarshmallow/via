@@ -1,6 +1,6 @@
-//! Carries the SDK (`protocol.md` 8.1): the files of `sdk/python/viasdk/` are compiled into the
-//! binary, so a build writes the SDK that matches its engine to the store before the first Python
-//! step. Generated code lists each file by its path relative to `sdk/python/`, in path order.
+//! Carries the `via` and `viasdk` packages (`protocol.md` 8.1) so the engine writes its matching SDK
+//! to the store before the first Python step. Generated code lists each file by its path relative
+//! to `sdk/python/`, in path order.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -26,10 +26,12 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let sdk = manifest.join("../../sdk/python");
-    let pkg = sdk.join("viasdk");
-    println!("cargo:rerun-if-changed={}", pkg.display());
     let mut files = Vec::new();
-    walk(&pkg, &mut files);
+    for package in ["via", "viasdk"] {
+        let pkg = sdk.join(package);
+        println!("cargo:rerun-if-changed={}", pkg.display());
+        walk(&pkg, &mut files);
+    }
     files.sort();
     let mut code = String::from("/// The carried SDK: (path under `sdk/python/`, bytes).\npub const FILES: &[(&str, &[u8])] = &[\n");
     for f in &files {

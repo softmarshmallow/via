@@ -1,9 +1,9 @@
 [project]
-name = "viasdk"
-# The SDK's major version is the protocol's: viasdk 1.x speaks via-step-1 and nothing else.
+name = "libvia"
+# The SDK's major version is the protocol's: libvia 1.x speaks via-step-1 and nothing else.
 # Read from viasdk/__init__.py so the two never disagree.
 dynamic = ["version"]
-description = "The Python side of via's step protocol (via-step-1): pure Python, never links the engine."
+description = "Python SDK for writing Via world generation, lint and export steps."
 requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
@@ -25,7 +25,7 @@ build-backend = "hatchling.build"
 path = "viasdk/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["viasdk"]
+packages = ["via", "viasdk"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/viasdk", "/tests", "/LICENSE", "/README.md", "/pyproject.toml"]
+include = ["/via", "/viasdk", "/tests", "/LICENSE", "/README.md", "/pyproject.toml"]

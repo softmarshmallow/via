@@ -1,6 +1,6 @@
-//! Python under `lib/` imports only `viasdk` and the standard library (R19b), and a library step
-//! (not a `test_` file) neither imports `tomllib` nor names `kinds.toml` outside a docstring: it
-//! does not read its kinds file (`spec/protocol.md` 7).
+//! Python under `lib/` imports only `via`, `viasdk` and the standard library (R19b). A library
+//! step (any file except `test_*`) neither imports `tomllib` nor names `kinds.toml` outside a
+//! docstring because it must not read its kinds file (`spec/protocol.md` 7).
 //!
 //! The reading is done by `py/check_imports.py` with Python's own `ast`, run through uv with an
 //! isolated interpreter: Python's parser is the only one that reads every import form exactly,
@@ -92,11 +92,29 @@ fn self_test(root: &Path) -> Result<Vec<String>, CheckError> {
     let bad = pkg.join("bad.py");
     std::fs::write(
         &good,
-        "import os, json\nfrom viasdk import step\nimport viasdk.fields as f\nfrom . import good\nfrom __future__ import annotations\n",
+        concat!(
+            "from __future__ import annotations\n",
+            "import os, json\n",
+            "import via\n",
+            "from via import Step\n",
+            "import viasdk\n",
+            "from viasdk import Step as SDKStep\n",
+            "import viasdk.fields as f\n",
+            "from . import good\n",
+        ),
     )?;
     std::fs::write(
         &bad,
-        "import numpy\ndef f():\n    from requests import get\n    import importlib\n    importlib.import_module('x')\nfrom .. import other\n",
+        concat!(
+            "import numpy\n",
+            "def f():\n",
+            "    from requests import get\n",
+            "    import importlib\n",
+            "    importlib.import_module('x')\n",
+            "from .. import other\n",
+            "import via_tools\n",
+            "from libvia import Step\n",
+        ),
     )?;
     // A step that reads its kinds file (protocol.md 7): `tomllib` and the name, not in a
     // docstring; the same lines in a test are not a step's.
@@ -133,9 +151,9 @@ fn self_test(root: &Path) -> Result<Vec<String>, CheckError> {
             "self-test: planted kinds-file reads at lines 2, 3; found {kinds_lines:?}"
         ));
     }
-    if lines != [1, 3, 5, 6] {
+    if lines != [1, 3, 5, 6, 7, 8] {
         problems.push(format!(
-            "self-test: planted bad imports at lines 1, 3, 5, 6; found {lines:?}"
+            "self-test: planted bad imports at lines 1, 3, 5, 6, 7, 8; found {lines:?}"
         ));
     }
     Ok(problems)

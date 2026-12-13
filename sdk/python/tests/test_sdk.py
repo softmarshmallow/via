@@ -24,6 +24,18 @@ import viasdk  # noqa: E402
 from viasdk import _npy, _step, _wire  # noqa: E402
 
 
+class PublicAPI(unittest.TestCase):
+    def test_via_exports_the_worker_api(self):
+        import via
+        from via import Step
+
+        self.assertIs(Step, viasdk.Step)
+        self.assertEqual(via.metres(1250), "1.25")
+        self.assertEqual(via.__all__, viasdk.__all__)
+        for name in viasdk.__all__:
+            self.assertIs(getattr(via, name), getattr(viasdk, name))
+
+
 class PlacementDocument(unittest.TestCase):
     def test_instance_height_is_in_metres(self):
         out = _step.Out("")

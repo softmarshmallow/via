@@ -8,6 +8,9 @@
 
 The [street edit](examples/demo/changes/bend.toml) changes one path. The town goes from 54 houses to 53. The [example](examples/demo/README.md) measures how the houses turn, whether doors face the street and where trees can still grow. Both views use the same camera and the optional Kenney building kit.
 
+For Python step authors, `python -m pip install --pre libvia` provides `import via`.
+The [SDK](sdk/python/README.md) also ships with the compiler.
+
 ## Try a first edit
 
 Check [GitHub Releases](https://github.com/softmarshmallow/via/releases) for a [portable archive](docs/install.md#portable-archives) for macOS, Windows or Linux. It includes Python, NumPy, the matching SDK and the Ford example. Extract the folder and add its `bin` directory to `PATH`.

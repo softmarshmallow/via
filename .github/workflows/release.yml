@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_version:
-        description: Exact SDK version to publish from its existing viasdk-v<version> tag. Leave blank to test only.
+        description: Exact SDK version to publish from its existing libvia-v<version> tag. Leave blank to test only.
         required: false
         type: string
 
@@ -41,7 +41,7 @@ jobs:
           mkdir "$RUNNER_TEMP/sdk"
           bash tools/dist/check_sdk.sh "$RUNNER_TEMP/sdk"
           "$RUNNER_TEMP/sdk/venv/bin/python" -I -c \
-            'from importlib.metadata import version; print("version=" + version("viasdk"))' >> "$GITHUB_OUTPUT"
+            'from importlib.metadata import version; print("version=" + version("libvia"))' >> "$GITHUB_OUTPUT"
       - name: Check the requested version and tag
         if: github.event_name == 'workflow_dispatch' && inputs.publish_version != ''
         env:
@@ -50,7 +50,7 @@ jobs:
           REQUESTED: ${{ inputs.publish_version }}
         run: |
           set -euo pipefail
-          tag="viasdk-v$EXPECTED"
+          tag="libvia-v$EXPECTED"
           if [[ "$REQUESTED" != "$EXPECTED" || "$GITHUB_REF" != "refs/tags/$tag" ]]; then
             echo "Select tag $tag and enter version $EXPECTED." >&2
             exit 1
@@ -60,7 +60,7 @@ jobs:
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: viasdk
+          name: libvia
           path: ${{ runner.temp }}/sdk/dist/
           if-no-files-found: error
 
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: release
-      url: https://pypi.org/project/viasdk/${{ needs.build.outputs.version }}/
+      url: https://pypi.org/project/libvia/${{ needs.build.outputs.version }}/
     permissions:
       id-token: write
     steps:

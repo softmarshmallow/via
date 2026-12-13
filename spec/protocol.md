@@ -796,6 +796,10 @@ So a world whose steps a reader has not trusted still builds, with the bytes a t
 
 ## 8. The SDK, `viasdk`
 
+The Python distribution is `libvia`. Steps use `import via`. The public names refer to
+the same objects as `viasdk`, including exception classes. The launcher `python -m viasdk`
+and the worker identity `viasdk` are unchanged.
+
 Pure Python, 3.11 or later, with NumPy as its one dependency. It never links or embeds the engine
 (R20); it speaks section 3, or reads section 2's request. Our libraries use it and nothing else
 (R19b).
@@ -856,7 +860,7 @@ plain to worker is one key, `worker = true`, with no change to the script.
 ### 8.1 Where `viasdk` comes from (M1)
 
 The engine puts the SDK on the resolved interpreter's path; nothing is installed into the
-interpreter. The `via` binary carries the files of `sdk/python/` as it carries a shipped library.
+interpreter. The `via` binary carries the `via/` and `viasdk/` packages under `sdk/python/`.
 Before the first Python step of a build it writes them, once, to `<store>/sdk/<digest>/`, where
 `<digest>` is the SDK folder's digest by section 7's rule, and sets `PYTHONPATH` to that folder
 (6.1). `--sdk DIR` replaces the carried copy with a working copy such as the repository's

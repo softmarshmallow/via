@@ -113,7 +113,8 @@ fn python() -> Option<String> {
 }
 
 /// A portable installation locates both programs without config and runs the carried SDK
-/// through both transports. The one-word program's file keys its result (graph.md 5.1).
+/// through both transports with site packages disabled (-S). The one-word program's file keys
+/// its result (graph.md 5.1).
 #[cfg(unix)]
 #[test]
 fn portable_programs_follow_the_binary() {
@@ -131,12 +132,12 @@ role = "surface"
 
 [step.plain]
 when = "lint"
-command = ["python", "-m", "viasdk", "steps/check.py"]
+command = ["python", "-S", "-m", "viasdk", "steps/check.py"]
 
 [step.worker]
 when = "lint"
 worker = true
-command = ["python", "-m", "viasdk", "steps/check.py"]
+command = ["python", "-S", "-m", "viasdk", "steps/check.py"]
 
 [step.native]
 when = "lint"
@@ -147,13 +148,18 @@ command = ["via-terrain"]
     fs::create_dir(d.join("steps")).unwrap();
     fs::write(
         d.join("steps/check.py"),
-        r#"import os, sys, viasdk
+        r#"import os, sys, via, viasdk
 from pathlib import Path
 
 def lint(step):
     assert sys.flags.no_user_site and "PYTHONHOME" not in os.environ
     sdk = Path(os.environ["PYTHONPATH"])
     assert sdk.parent.name == "sdk" and Path(viasdk.__file__).parent.parent == sdk
+    assert Path(via.__file__).parent.parent == sdk
+    assert via.PROTOCOL == os.environ["VIA_PROTOCOL"] == "via-step-1"
+    assert via.__all__ == viasdk.__all__
+    assert all(getattr(via, name) is getattr(viasdk, name) for name in via.__all__)
+    assert isinstance(step, via.Step)
     Path("plain" if os.getenv("VIA_STEP") else "worker").touch()
 "#,
     )

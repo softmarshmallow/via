@@ -29,7 +29,7 @@ These links follow `main`. For reproducible output, pin the compiler and read th
 
 - [Build directory layout and file formats](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/build.md)
 - [Godot loader, chunk streaming and scene inspection](https://raw.githubusercontent.com/softmarshmallow/via/main/engines/godot/README.md)
-- [Python SDK for generation and lint steps](https://raw.githubusercontent.com/softmarshmallow/via/main/sdk/python/README.md)
+- [Python SDK for generation and lint steps (install libvia, import via)](https://raw.githubusercontent.com/softmarshmallow/via/main/sdk/python/README.md)
 - [Step protocol, process execution and trust](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/protocol.md)
 
 ## Diagnose and verify

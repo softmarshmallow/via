@@ -16,9 +16,9 @@ import json
 import os
 import sys
 
-SDK = "viasdk"
 # `__future__` is a compiler directive, not a module a library reaches the engine through.
-ALLOWED = {SDK, "__future__"} | set(sys.stdlib_module_names)
+ALLOWED = {"via", "viasdk", "__future__"} | set(sys.stdlib_module_names)
+IMPORT_RULE = "library code imports only `via`, `viasdk` and the standard library"
 
 
 def library_of(lib_root, path):
@@ -69,12 +69,12 @@ def check_file(lib_root, path):
             for alias in node.names:
                 top = alias.name.split(".")[0]
                 if top not in ALLOWED:
-                    add(node, f"imports `{alias.name}`: library code imports only {SDK} and the standard library")
+                    add(node, f"imports `{alias.name}`: {IMPORT_RULE}")
         elif isinstance(node, ast.ImportFrom):
             if node.level == 0:
                 top = (node.module or "").split(".")[0]
                 if top not in ALLOWED:
-                    add(node, f"imports from `{node.module}`: library code imports only {SDK} and the standard library")
+                    add(node, f"imports from `{node.module}`: {IMPORT_RULE}")
                 continue
             # A relative import stays inside its own library folder, or it is a door into another.
             base = os.path.dirname(os.path.abspath(path))
@@ -86,7 +86,7 @@ def check_file(lib_root, path):
             f = node.func
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
             if name in ("__import__", "import_module"):
-                add(node, f"calls `{name}`: a dynamic import cannot be checked; import {SDK} by name")
+                add(node, f"calls `{name}`: a dynamic import cannot be checked; import `via` or `viasdk` by name")
     return out
 
 

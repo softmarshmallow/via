@@ -1,12 +1,28 @@
-# Writing a Via step in Python
+# libvia · Python SDK for Via
 
-`viasdk` implements [the step protocol](https://github.com/softmarshmallow/via/blob/main/spec/protocol.md) (`via-step-1`).
+`libvia` implements [the step protocol](https://github.com/softmarshmallow/via/blob/main/spec/protocol.md) (`via-step-1`).
 It needs Python 3.11+ and NumPy. The Via compiler supplies its matching SDK to each step.
 The standalone package supports writing and testing steps in your own Python environment.
 It contains the Python API and worker launcher. Install [Via](https://github.com/softmarshmallow/via)
 separately to build worlds.
 
-## Setting up
+## Install
+
+```sh
+python -m pip install --pre libvia
+```
+
+```python
+import via
+
+print(via.PROTOCOL)      # via-step-1
+print(via.metres(1250))  # 1.25
+```
+
+Use `import via` in new code. Existing `import viasdk` scripts share the same API,
+including exception and class identities. The worker command stays `python -m viasdk`.
+
+## Set up the compiler
 
 [Portable Via](https://github.com/softmarshmallow/via/blob/main/docs/install.md#portable-archives) includes Python and NumPy. The source
 installer registers its interpreter. For a development
@@ -77,7 +93,7 @@ def lint(step):
 ```
 
 This example needs `worker = true` because `step.eval` sends a request to the engine.
-A plain step reads preloaded inputs. Calling `step.eval` there raises `viasdk.NotAWorker`.
+A plain step reads preloaded inputs. Calling `step.eval` there raises `via.NotAWorker`.
 The `step.ground` helper also uses `step.eval` to sample a surface.
 
 Review the code before granting trust. From the copied world's directory run the following.
@@ -102,8 +118,8 @@ a = fl.attrs(0, ["storeys", "doors"])         # past each `<name>?` null column,
 z = step.ground([0, 1000], [0, 0])            # the terrain at points (mm), metres; None: no terrain
 ```
 
-Each is also a function, `viasdk.kit(step, taxon)`, `viasdk.attrs(fl, f, names)` and
-`viasdk.ground(step, x, y)`, built on `step.pack`, `step.features`, `step.fields` and `step.eval`,
+Each is also a function, `via.kit(step, taxon)`, `via.attrs(fl, f, names)` and
+`via.ground(step, x, y)`, built on `step.pack`, `step.features`, `step.fields` and `step.eval`,
 so a test's fake step that answers those serves. What a kit's `shared` table means, and what two
 of them among one kit's pieces mean, stays the library's.
 

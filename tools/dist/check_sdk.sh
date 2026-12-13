@@ -26,12 +26,14 @@ cd "$scratch"
 from importlib.metadata import version
 from pathlib import Path
 import sys
+import via
 import viasdk
 
-v = version("viasdk")
-assert Path(viasdk.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
-assert v == viasdk.__version__ and viasdk.PROTOCOL == f"via-step-{v.split('.')[0]}"
+v = version("libvia")
+for module in via, viasdk:
+    assert Path(module.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+assert v == via.__version__ == viasdk.__version__ and via.PROTOCOL == f"via-step-{v.split('.')[0]}"
 files = {p.name for p in Path("dist").iterdir() if not p.name.startswith(".")}
-assert files == {f"viasdk-{v}.tar.gz", f"viasdk-{v}-py3-none-any.whl"}, files
-print(f"Verified viasdk {v} ({viasdk.PROTOCOL})")
+assert files == {f"libvia-{v}.tar.gz", f"libvia-{v}-py3-none-any.whl"}, files
+print(f"Verified libvia {v} ({via.PROTOCOL})")
 PY
