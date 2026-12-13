@@ -16,21 +16,40 @@ what it connects: a named place by a way, and the building's door,
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-via trust examples/college/world.toml --yes
-via build examples/college/world.toml --out build/college
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission.
+
+```sh
+via pack check examples/college/packs/college.toml
+via trust examples/college/world.toml
+via build examples/college/world.toml --out build/college --store build/college.store
+via check build/college
+python3 examples/college/measure.py build/college --check base
+
 via build examples/college/world.toml --change examples/college/changes/move_and_turn.toml \
-    --against build/college --out build/college+move_and_turn
-sdk/python/.venv/bin/python examples/college/measure.py build/college+move_and_turn \
+    --against build/college --out build/college+move_and_turn --store build/college.store
+via check build/college+move_and_turn
+python3 examples/college/measure.py build/college+move_and_turn \
     --base build/college --check move_and_turn
-engines/godot/sheet.sh --before build/college --after build/college+move_and_turn \
-    --out review/college_move_and_turn
 ```
 
-No `--option paths=…`: the walks are painted (`earth`), the ways `setts`. A cold build takes
-under a second, each change about 0.65 s (expect.toml's protocol).
+The pavilion moves 18 m north and 8 m east, then rotates 90 degrees.
+Its walk follows the door. The other walks keep their positions. Both builds retain two
+warnings documented in [the measurements](expect.toml).
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/college --after build/college+move_and_turn \
+    --out build/college-sheet
+```
+
+The sheet preserves the earth walks and paved ways. In the
+[original measurements](expect.toml), a cold build took under a second
+and an edit took about 0.65 s.
 
 ## What it shows (2026-11-16, M5 slice 1)
 

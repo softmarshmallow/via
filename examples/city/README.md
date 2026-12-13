@@ -19,16 +19,32 @@ lib/town `ward` (a named region, no effect).
 
 ## Build
 
+Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Review the listed step code before approving trust. The final sheet is optional and needs
+[Godot](../../engines/godot/README.md) with a display.
+
+```sh
+export VIA_LIB="$PWD/lib"
+world=examples/city/world.toml
+change=examples/city/changes/move_avenue.toml
+via trust "$world"
+via build "$world" --out build/city
+sdk/python/.venv/bin/python examples/city/measure.py build/city --check base
+via trust "$world" --change "$change"
+via build "$world" --change "$change" --against build/city --out build/city+move_avenue
+sdk/python/.venv/bin/python examples/city/measure.py build/city+move_avenue \
+    --base build/city --check move_avenue
+engines/godot/sheet.sh --before build/city --after build/city+move_avenue \
+    --out review/city --option water=tag:water_level
 ```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-via trust examples/city/world.toml --yes                       # and once per --change
-via build examples/city/world.toml --out build/city
-via build examples/city/world.toml --change examples/city/changes/move_avenue.toml \
-    --against build/city --out build/city+move_avenue
-python3.11 examples/city/measure.py build/city+move_avenue --base build/city --check move_avenue
-engines/godot/sheet.sh --before build/city --out review/city --option water=tag:water_level
-```
+
+**Reading the warnings.** The [baseline](expect.toml) places 2,291 houses on 1,364 lots.
+All three districts use the existing ground. Downtown and the rows skip houses above 0.5 m of
+relief across a footprint. Old Town admits up to 1.0 m to keep more houses on the hill. That
+exceeds the starter buildings' 0.6 m tolerance in 190 places. The build reports each one as
+`place.relief` and the baseline checks the count. Inspect `old_town_street` to see the trade-off.
+For a stricter layout, try `max_relief = 0.6` in `step.houses_old` in a copy of
+[the town layer](layers/town.toml). Expect fewer houses and different measurements.
 
 **Post spacing: 2 m** (640,000 posts). At 1 m (2.56 M posts) the fields alone would take about four
 times what townland's 262,144 posts take for each field chunk, on a city whose streets are 4.5 m
@@ -106,11 +122,9 @@ every lot a house fits gets one.
   728 for a line written gate to gate at 700, into both districts. It now passes four named places
   on a guide between its gates (derived.md 3, way points by name) and lies on its line, base and
   `move_avenue`.
-- **The hill is nearly empty**: 213 houses on 137 of the old town's 777 lots (315 left out as
-  steep), because houses stand on the ground as it lies (terraces did not build, "Build" above).
-  `old_town_street` shows rows standing on the slope with grass between them and backs to the
-  street. 156 `place.relief` warnings, all houses on the slope
-  (190 on the combined slice 5 tree, where rule 4's exact keep_out lets 2,201 houses stand).
+- **The hill is sparsely built.** The original walk found rows standing on the slope with
+  grass between them and backs to the street. See [Build](#build) for the current tolerance
+  and warning count.
 - **Houses stand a strip of grass back from the paving**: `downtown_at_central` looks into a house
   wall with grass between the footway's paint and the door. The flags paint stops at the footway
   (3.75 m), the house front at the keep_out's end.

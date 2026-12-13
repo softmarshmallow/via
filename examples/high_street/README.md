@@ -6,15 +6,34 @@ changes run on it. The kit is **Kenney's Modular Buildings 2.1**, by Kenney (www
 **CC0 1.0** (credit is not required, and is given here), fetched by
 `examples/borrowed/fetch.py` and never committed.
 
-```bash
-python3 examples/borrowed/fetch.py                          # the models, into examples/borrowed/packs/kenney/
-via pack accept examples/high_street/packs/kenney.toml      # after the pack changes
-python3 examples/high_street/packs/make_cases.py            # then the change packs from it
-via build examples/high_street/world.toml --out build/hs --store build/hs.store
-via build examples/high_street/world.toml --change examples/high_street/changes/move_street.toml \
-    --against build/hs --out build/hs+move --store build/hs.store
-engines/godot/sheet.sh --before build/hs --after build/hs+move --out review/hs --pack $PWD/examples/borrowed/packs/kenney
+## Build
+
+Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Review the listed step code before approving trust. The final sheet is optional and needs
+[Godot](../../engines/godot/README.md) with a display. Fetch the [verified kit](../borrowed/README.md#fetching-the-kit) once.
+For an existing archive, use `python3 examples/borrowed/fetch.py --zip FILE` instead of downloading it.
+
+```sh
+export VIA_LIB="$PWD/lib"
+world=examples/high_street/world.toml
+change=examples/high_street/changes/move_street.toml
+python3 examples/borrowed/fetch.py
+via pack check examples/high_street/packs/kenney.toml
+via trust "$world"
+via build "$world" --out build/hs --store build/hs.store
+sdk/python/.venv/bin/python examples/high_street/measure.py build/hs \
+    --world "$world" --run build/hs.run.json --check base
+via trust "$world" --change "$change"
+via build "$world" --change "$change" --against build/hs --out build/hs+move --store build/hs.store
+sdk/python/.venv/bin/python examples/high_street/measure.py build/hs+move \
+    --base build/hs --run build/hs+move.run.json --check move_street
+engines/godot/sheet.sh --before build/hs --after build/hs+move --out review/hs \
+    --pack "$PWD/examples/borrowed/packs/kenney"
 ```
+
+The change packs are included. Only after an intentional kit change, review the new
+facts with `via pack check`, accept them with `via pack accept examples/high_street/packs/kenney.toml`
+and regenerate the variants with `python3 examples/high_street/packs/make_cases.py`.
 
 | File | What it is |
 |---|---|
@@ -69,10 +88,12 @@ within 0.000001 m). No warning in the base.
 
 ## What is owed
 
-- **A street off the axes.** `lay` tiles no flat roof, and no floor, on a building turned off the
-  axes: two tiles that abut there overlap by the millimetre's rounding, which the core takes for
-  two things in one place (lay.py rule 9; rules.md 8.1). So both streets run along the axes.
-  First built at an angle: no house had a roof (`roof_none`).
+- **A street off the axes**, since 2026-11-25 no longer owed: two pieces that abut off the axes
+  meet only by the millimetre's rounding, which the core now takes for touching (rules.md 8.1,
+  R80), so `lay` tiles a turned building's floors and flat roof in its own frame, and a row
+  follows a bent line (row.py rule 13). This street still runs along the axes, as it was
+  measured; `examples/demo`'s `bend` is the street at an angle. First built at an angle, before
+  R80: no house had a roof (`roof_none`).
 - **A row's frontage in shares.** A `follows` line's `span` is a share of its street, so where a
   row should start past another row's houses, it starts at a share that held for the houses of
   the day: the module change's deeper houses meet the lane's first.

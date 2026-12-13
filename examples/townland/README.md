@@ -14,20 +14,39 @@ ways by what they connect, and three districts; streets, blocks, lots and houses
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-via trust examples/townland/world.toml --yes                       # and once per --change
-via build examples/townland/world.toml --out build/townland
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission.
+
+```sh
+via trust examples/townland/world.toml
+via build examples/townland/world.toml --out build/townland --store build/townland.store
+via check build/townland
+python3 examples/townland/measure.py build/townland --check base
+
 via build examples/townland/world.toml --change examples/townland/changes/move_crossing.toml \
-    --against build/townland --out build/townland+move_crossing
-python3.11 examples/townland/measure.py build/townland+move_crossing --base build/townland --check move_crossing
-engines/godot/sheet.sh --before build/townland --after build/townland+move_crossing \
-    --out review/townland --option water=tag:water_level
+    --against build/townland --out build/townland+move_crossing --store build/townland.store
+via check build/townland+move_crossing
+python3 examples/townland/measure.py build/townland+move_crossing --base build/townland
 ```
 
-A cold build takes about 27 s at 1 m posts (release, fresh store, 3 runs, M3 slice 4; 93 s at
-4d331d3 before the kernel's fast paths, TODO.md "Distance to large regions is slow").
+The bridge moves 23 m upstream. The west road, high street and north
+road reconnect at its new ends. Compare the house and street counts
+against the base. Append `--check move_crossing`
+to the last command to compare with the recorded [bands](expect.toml).
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/townland --after build/townland+move_crossing \
+    --out build/townland-sheet --option water=tag:water_level
+```
+
+The original three release runs with a fresh store took about
+27 s per cold build at 1 m spacing. Before the kernel changes, the same
+case took 93 s at `4d331d3`.
 
 ## What it shows (2026-11-15)
 
@@ -68,6 +87,8 @@ A cold build takes about 27 s at 1 m posts (release, fresh store, 3 runs, M3 sli
   hides it. A view from the east road's crest (t about 0.55) would.
 - **move_hill empties the old town**: 52 of its houses go, `up_old_town` and `upper_view` look at
   grass. The district regions stay where the hill was.
-- **4 `place.relief`** (1.6 m at most) on houses along the east road's steeper new course.
+- **Two houses exceed the starter pack's 0.6 m relief limit** even after terracing.
+  The [baseline](expect.toml) checks both `place.relief` warnings. Atlas reports the same
+  placements under the `townland` prefix.
 - The river is a written course and the valley is a formula of its line (`dist('river')` at every
   post, read by five route costs, took over ten minutes); a river found round the hill is not shown.

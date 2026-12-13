@@ -30,17 +30,40 @@ border's `wild` (its two trails' exits). Left out, each for a reason a build giv
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-via config program via-terrain target/release/via-terrain
-via trust examples/atlas/world.toml
-via build examples/atlas/world.toml --out build/atlas
-via build examples/atlas/world.toml --change examples/atlas/changes/move_market.toml --against build/atlas --out build/atlas+move_market
-python3.12 examples/atlas/measure.py build/atlas --check base
-python3.12 examples/atlas/measure.py build/atlas+move_market --run build/atlas+move_market.run.json --check move_market
+Use the full checkout. Atlas imports thirteen other examples and runs both Python and
+`via-terrain`. Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Review the listed step code before approving trust. The final sheet is optional and needs
+[Godot](../../engines/godot/README.md) with a display.
+
+Allow several minutes and about 1.5 GB of cache for the base alone. For the incremental
+check, use the same store for both builds, with no previous `move_market` run on it.
+On a repeat, choose a fresh store path. A warm build can skip the very work the test counts.
+
+```sh
+export VIA_LIB="$PWD/lib"
+via config program python "$PWD/sdk/python/.venv/bin/python"
+via config program via-terrain "$PWD/target/release/via-terrain"
+world=examples/atlas/world.toml
+change=examples/atlas/changes/move_market.toml
+store=build/atlas.store
+via trust "$world"
+via build "$world" --out build/atlas --store "$store"
+sdk/python/.venv/bin/python examples/atlas/measure.py build/atlas --check base
+via trust "$world" --change "$change"
+via build "$world" --change "$change" --against build/atlas --out build/atlas+move_market --store "$store"
+sdk/python/.venv/bin/python examples/atlas/measure.py build/atlas+move_market \
+    --run build/atlas+move_market.run.json --check move_market
 engines/godot/sheet.sh --before build/atlas --out review/atlas --stream 400 --option water=tag:water_level
 ```
+
+### Reading the warnings
+
+The base build reports 192 `place.relief` warnings. These are the same placements measured
+by the source worlds. [City](../city/README.md#build) keeps 190 hillside houses above the
+starter pack's 0.6 m relief tolerance. [Townland](../townland/README.md) contributes two
+more after terracing. Check the subject prefix in `build/atlas/diagnostics.json` to find
+the owning world. Each source world's `expect.toml` records its count. The other Atlas
+diagnostics, including `import.seam`, describe separate conditions.
 
 ## Lifts
 

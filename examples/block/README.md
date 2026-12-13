@@ -19,13 +19,38 @@ sections 2 and 5; `docs/research/Modular kit failures in studios.md`, sections 7
 | `changes/` | Nine changes to the rows and three to the block by hand (`hand_*`), each recreating one difficulty. |
 | `measure.py`, `expect.toml` | What each build is measured by, and the measured numbers with their protocol. |
 
+## Build
+
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
 ```sh
-python3 examples/block/packs/make_kit.py
-via pack accept examples/block/packs/city.toml
-export VIA_LIB=$PWD/lib
-via trust examples/block/world.toml --yes
+via pack check examples/block/packs/city.toml
+via trust examples/block/world.toml
 via build examples/block/world.toml --out build/block --store build/block.store
+via check build/block
 python3 examples/block/measure.py build/block --world examples/block/world.toml --check base
+
+via build examples/block/world.toml --change examples/block/changes/setback.toml \
+    --against build/block --out build/block+setback --store build/block.store
+via check build/block+setback
+python3 examples/block/measure.py build/block+setback --base build/block
+```
+
+The change sets the top floor of the east building back one bay.
+Look for a terrace facing the street. The base measurement checks the
+twelve buildings against the written rows. Append `--check setback`
+to the last command to compare with the recorded [bands](expect.toml).
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/block --after build/block+setback \
+    --out build/block-sheet
 ```
 
 ## By hand

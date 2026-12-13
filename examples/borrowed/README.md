@@ -1,4 +1,4 @@
-# examples/borrowed: someone else's kit
+# Import a third-party building kit
 
 K10 of `docs/plan-kits.md`: a freely licensed kit that nobody here made, laid by lib/building,
 to find where our contract fits a kit written without it and where it does not. The kit is
@@ -9,7 +9,15 @@ credit is not required, and is given here). It is fetched on demand and never co
 
 ```bash
 python3 examples/borrowed/fetch.py
-python3 examples/borrowed/packs/make_revised.py
+via pack check examples/borrowed/packs/kenney.toml
+```
+
+Review the programs in the [installed compiler's](../../docs/install.md) trust prompt before proceeding.
+
+```sh
+via trust examples/borrowed/world.toml
+via build examples/borrowed/world.toml --out build/borrowed
+via check build/borrowed
 ```
 
 `fetch.py` (standard library only) asks kenney.nl for a download link the way the asset page's
@@ -18,8 +26,8 @@ button does, refuses the zip unless its SHA-256 is
 example was measured with), extracts only the 109 GLB models, the one texture they name and
 `License.txt` into `packs/kenney/`, refuses any entry that would land outside that folder, runs
 nothing from the zip, and prints the licence. `packs/kenney/` is in this folder's `.gitignore`.
-`make_revised.py` writes the one model the `revised` case needs, from the fetched one, into the
-same folder. `via pack accept` then holds the files to the digests in the committed facts files.
+For the optional revised case, `python3 examples/borrowed/packs/make_revised.py` writes the one model the `revised` case needs, from the fetched one, into the
+same folder. `via pack check` then checks the files against the digests in the committed facts files.
 Tested 2026-11-24: one download through the script, the same SHA-256 and the same 110 files.
 
 What is committed: the packs (`kenney.toml`, the pack the example is laid by; `plain.toml`, the

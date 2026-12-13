@@ -17,19 +17,40 @@ town's exit `town.gate` (R9).
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python     # steps run on Python 3.12 (3.11+)
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission.
+
+```sh
 via trust examples/county/world.toml
-via build examples/county/world.toml --out build/county
-via build examples/county/world.toml --change examples/county/changes/move_town.toml --against build/county --out build/county+move_town
+via build examples/county/world.toml --out build/county --store build/county.store
+via check build/county
 python3 examples/county/measure.py build/county --check base
-python3 examples/county/measure.py build/county+move_town --run build/county+move_town.run.json --check move_town
-engines/godot/sheet.sh --before build/county --after build/county+move_town --out review/county
+
+via build examples/county/world.toml --change examples/county/changes/move_town.toml \
+    --against build/county --out build/county+move_town --store build/county.store
+via check build/county+move_town
+python3 examples/county/measure.py build/county+move_town \
+    --run build/county+move_town.run.json
 ```
 
-Cold build about 15 s (release, M4 slice 4 tree, one run, other agents building); an unchanged
-rebuild about 3.5 s, all of it preparing the imports to make the build key (TODO).
+The edit moves the imported town 24 m east and 6 m north, then turns
+it 8 degrees. Look for the county road meeting the relocated gate. The
+run record counts which nodes ran again. Use a fresh store for that
+comparison because rerunning the same pair can reuse earlier work. Append `--check move_town`
+to the last command to compare with the recorded [bands](expect.toml).
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/county --after build/county+move_town \
+    --out build/county-sheet
+```
+
+The original release build took about 15 s cold and 3.5 s with
+unchanged inputs. Import preparation accounted for most of the second run.
 
 ## Known faults
 

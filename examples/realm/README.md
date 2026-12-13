@@ -5,11 +5,30 @@ makes, joined by a street, two roads, a trail and a ford, with the player map as
 (`docs/plan-kits.md`, K11). Our own design, and our own names: none is from a game, a book or a
 film. Every number below is from a run; its protocol is in `expect.toml`.
 
+## Build
+
+Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Review the listed step code before approving trust. The sheet is optional and needs
+[Godot](../../engines/godot/README.md) with a display. The pack reads the Village, Court and Temple kits from sibling folders.
+Check the shipped facts first. Run `via pack accept` only after intentionally changing a kit.
+
+```sh
+export VIA_LIB="$PWD/lib"
+world=examples/realm/world.toml
+via pack check examples/realm/packs/realm.toml
+via trust "$world"
+via build "$world" --out build/realm --store build/realm.store
+sdk/python/.venv/bin/python examples/realm/measure.py build/realm \
+    --world "$world" --run build/realm.run.json --check base
+engines/godot/sheet.sh --before build/realm --out review/realm \
+    --pack "$PWD/examples" --option water=tag:water_level
 ```
-via pack accept examples/realm/packs/realm.toml   # after a kit changes
-via build examples/realm/world.toml --out build/realm --store build/realm.store
-engines/godot/sheet.sh --before build/realm --out review/realm --pack $PWD/examples/realm/packs --option water=tag:water_level
-python3 tools/map_render.py build/realm build/realm/export/map --out review/realm-map   # needs PIL
+
+To draw a separate map preview, use Python with NumPy and Pillow.
+
+```sh
+mkdir -p review
+python3 tools/map_render.py build/realm build/realm/export/map --out review/realm-map
 ```
 
 | File | What it is |

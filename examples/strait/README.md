@@ -17,20 +17,29 @@ each island declares as an exit.
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via build examples/strait/a/world.toml --out build/strait_a          # each island alone
+Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Build both islands separately to compare their heights with the composed map. The final
+sheet is optional and needs [Godot](../../engines/godot/README.md) with a display.
+
+```sh
+export VIA_LIB="$PWD/lib"
+via build examples/strait/a/world.toml --out build/strait_a
+via build examples/strait/b/world.toml --out build/strait_b
 via build examples/strait/world.toml --out build/strait
-via build examples/strait/world.toml --change examples/strait/changes/move_b.toml --against build/strait --out build/strait+move_b
-python3 examples/strait/measure.py build/strait+move_b --run build/strait+move_b.run.json --alone b=build/strait_b
-engines/godot/sheet.sh --before build/strait --after build/strait+move_b --out review/strait --option water=tag:water_level
+sdk/python/.venv/bin/python examples/strait/measure.py build/strait \
+    --alone a=build/strait_a --alone b=build/strait_b --check base
+via build examples/strait/world.toml --change examples/strait/changes/move_b.toml \
+    --against build/strait --out build/strait+move_b
+sdk/python/.venv/bin/python examples/strait/measure.py build/strait+move_b \
+    --run build/strait+move_b.run.json --alone a=build/strait_a --alone b=build/strait_b --check move_b
+engines/godot/sheet.sh --before build/strait --after build/strait+move_b \
+    --out review/strait --option water=tag:water_level
 ```
 
 ## Known faults (2026-11-16, walked on the move_b sheet)
 
-- The islands' paint is not brought: a `weights` field is matched but the parent's `ground` holds
-  only its own `sand` (manifest `materials`), so both islands read as sand dunes, the lanes unseen.
-  No diagnostic says so (composition.md 6.2 wants each material's weight read).
+- **Resolved.** The original walk showed sand on both islands. The [base check](expect.toml)
+  now verifies that earth, grass, meadow, rock and sand all reach the parent manifest.
 - Each slipway reads as a square sand platform with a 2:1 face into the water: the kind is a
   point with no direction, so it cannot lay a ramp down into the sea (`lib/ways` `slipway`).
 - A change inside an island re-runs all 180 field chunks of the strait, and a move of B does too:

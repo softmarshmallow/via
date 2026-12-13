@@ -23,13 +23,38 @@ written with what it had, and what a court like this one gets wrong when one num
 | `changes/` | Seven changes. |
 | `measure.py`, `expect.toml` | What each build is measured by, and the measured numbers with their protocol. |
 
+## Build
+
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
 ```sh
-python3 examples/court/packs/make_kit.py
-for p in timber short_eaves; do via pack accept examples/court/packs/$p.toml; done
-export VIA_LIB=$PWD/lib
-via trust examples/court/world.toml --yes
+via pack check examples/court/packs/timber.toml
+via trust examples/court/world.toml
 via build examples/court/world.toml --out build/court --store build/court.store
+via check build/court
 python3 examples/court/measure.py build/court --world examples/court/world.toml --check base
+
+via build examples/court/world.toml --change examples/court/changes/deep.toml \
+    --against build/court --out build/court+deep --store build/court.store
+via check build/court+deep
+python3 examples/court/measure.py build/court+deep \
+    --base build/court --check deep
+```
+
+The side halls grow from two bays deep to three. The kit chooses
+longer roof pieces as the halls deepen. Both builds should report zero
+warnings.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/court --after build/court+deep \
+    --out build/court-sheet
 ```
 
 The ground is level (10 m): the kit and the plan, not the land, are the subject. The gate is in

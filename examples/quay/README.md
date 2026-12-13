@@ -20,22 +20,40 @@ water).
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python     # the steps want 3.11+ and numpy
-via trust examples/quay/world.toml --yes                         # and once per --change
-via build examples/quay/world.toml --out build/quay
-via build examples/quay/world.toml --change examples/quay/changes/move_hill.toml --against build/quay --out build/quay+move_hill \
-    --diagnostics build/quay+move_hill.diagnostics.json            # the run's records too
-python3 examples/quay/measure.py build/quay+move_hill --base build/quay
-python3.11 examples/quay/measure.py build/quay+move_hill --base build/quay \
-    --run build/quay+move_hill.diagnostics.json --check move_hill
-engines/godot/sheet.sh --before build/quay --after build/quay+move_hill --out review/quay_move_hill \
-    --option water=tag:water_level
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission.
+
+```sh
+via trust examples/quay/world.toml
+via build examples/quay/world.toml --out build/quay --store build/quay.store
+via check build/quay
+python3 examples/quay/measure.py build/quay --check base
+
+via build examples/quay/world.toml --change examples/quay/changes/move_hill.toml \
+    --against build/quay --out build/quay+move_hill --store build/quay.store \
+    --diagnostics build/quay+move_hill.diagnostics.json
+via check build/quay+move_hill
+python3 examples/quay/measure.py build/quay+move_hill --base build/quay \
+    --run build/quay+move_hill.diagnostics.json
 ```
 
-No `--option paths=…`: quay paints its own ways (the `street` and `shore` rows), and the loader's
-paths overlay draws each chosen path as a brown strip its width wide, which hides the deck's gravel.
+Move the hill 80 m west and look at the streets and houses on the new
+contours. Here `--run` reads the build's **diagnostics** file. It contains
+the view reselection records that the build directory leaves out. Append `--check move_hill`
+to the last command to compare with the recorded [bands](expect.toml).
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/quay --after build/quay+move_hill \
+    --out build/quay-sheet --option water=tag:water_level
+```
+
+Quay paints its own streets and shore. A path overlay would hide
+the gravel on the deck.
 
 ## Town-lib pass (2026-11-15)
 

@@ -22,15 +22,36 @@ that `lay` lays: two storeys of a primitive kit, a door, a straight flight, thre
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python     # steps run on Python 3.12 (3.11+)
-via trust examples/station/world.toml --yes --change examples/station/changes/move_stair.toml --change examples/station/changes/close_passage.toml
-via build examples/station/world.toml --out build/station
-via query examples/station/world.toml surfaces_at --in examples/station/stair_points.json --out build/station.sat.json
-via build examples/station/world.toml --change examples/station/changes/close_passage.toml --against build/station --out build/station+close_passage
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission.
+
+```sh
+via pack check examples/station/pack.toml
+via trust examples/station/world.toml
+via build examples/station/world.toml --out build/station --store build/station.store
+via check build/station
+via query examples/station/world.toml surfaces_at \
+    --in examples/station/stair_points.json --out build/station.sat.json
 python3 examples/station/measure.py build/station --surfaces build/station.sat.json --check base
-engines/godot/sheet.sh --before build/station --after build/station+close_passage --out review/station
+
+via build examples/station/world.toml --change examples/station/changes/close_passage.toml \
+    --against build/station --out build/station+close_passage --store build/station.store
+via check build/station+close_passage
+python3 examples/station/measure.py build/station+close_passage --check close_passage
+```
+
+The base query finds five surfaces at the stair probe. Removing
+one connection leaves eight tower spaces unreachable. Expect eight
+warnings for those rooms and storeys. The cottage remains accessible.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/station --after build/station+close_passage \
+    --out build/station-sheet
 ```
 
 ## Known faults (M5 slice 2 tree)

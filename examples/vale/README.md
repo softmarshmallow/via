@@ -15,14 +15,21 @@ and the starter pack (`lib/packs/starter.toml`). M2's first world (docs/plan.md)
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $(command -v python3)
-via trust examples/vale/world.toml --yes            # and once per --change, as each is a different build
-via build examples/vale/world.toml
-via build examples/vale/world.toml --change changes/move_road.toml --against examples/vale/build/vale
-python3 examples/vale/measure.py examples/vale/build/vale --check base
-engines/godot/sheet.sh --before examples/vale/build/vale --after examples/vale/build/vale+move_road \
+Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Review the listed step code before approving trust. The final sheet is optional and needs
+[Godot](../../engines/godot/README.md) with a display. The change file path is relative to the shell's working directory.
+
+```sh
+export VIA_LIB="$PWD/lib"
+world=examples/vale/world.toml
+change=examples/vale/changes/move_road.toml
+via trust "$world"
+via build "$world" --out build/vale
+sdk/python/.venv/bin/python examples/vale/measure.py build/vale --check base
+via trust "$world" --change "$change"
+via build "$world" --change "$change" --against build/vale --out build/vale+move_road
+sdk/python/.venv/bin/python examples/vale/measure.py build/vale+move_road --check move_road
+engines/godot/sheet.sh --before build/vale --after build/vale+move_road \
     --out review/vale_move_road --option water=tag:water_level --option paths=kind:road,kind:trail
 ```
 

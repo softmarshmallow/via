@@ -1,4 +1,6 @@
-# example
+# A village in a hollow
+
+![Village and farm plots around the stream](../../docs/reports/hollow.jpg)
 
 A village in a hollow, 256 m square: a tarn that finds its own shore, a beck down the middle with a
 footbridge over it, a crag with fallen rock at its foot, a green, two farm plots and an orchard,
@@ -44,15 +46,17 @@ starter pack. M3 (docs/plan.md).
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python     # the steps want 3.11+
-via trust examples/example/world.toml --yes                      # and once per --change
+Use [the installed CLI](../../docs/install.md) from the checkout root. Read the
+project steps and libraries listed before granting trust. The optional measurement
+uses Python 3.11 or newer. The view comparison requires [Godot](../../engines/godot/README.md).
+
+```sh
+via trust examples/example/world.toml
 via build examples/example/world.toml --out build/example
 via build examples/example/world.toml --change examples/example/changes/third_cottage.toml \
     --against build/example --out build/example+third_cottage
 via build examples/example/world.toml --change winter --against build/example --out build/example+winter
-python3.11 examples/example/measure.py build/example+third_cottage --check third_cottage
+python3 examples/example/measure.py build/example+third_cottage --check third_cottage
 engines/godot/sheet.sh --before build/example --after build/example+third_cottage \
     --out review/example_third_cottage --option water=tag:water_level
 ```

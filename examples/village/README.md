@@ -21,13 +21,38 @@ rule for the wall's foot is our own design, with its own measures to check it.
 | `changes/` | Nine changes. |
 | `measure.py`, `expect.toml` | What each build is measured by, and the measured numbers with their protocol. |
 
+## Build
+
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
 ```sh
-python3 examples/village/packs/make_kit.py
-for p in village bare shallow; do via pack accept examples/village/packs/$p.toml; done
-export VIA_LIB=$PWD/lib
-via trust examples/village/world.toml --yes
+via pack check examples/village/packs/village.toml
+via trust examples/village/world.toml
 via build examples/village/world.toml --out build/village --store build/village.store
+via check build/village
 python3 examples/village/measure.py build/village --check base
+
+via build examples/village/world.toml --change examples/village/changes/ell.toml \
+    --against build/village --out build/village+ell --store build/village.store
+via check build/village+ell
+python3 examples/village/measure.py build/village+ell \
+    --base build/village --check ell
+```
+
+Look for the added L-shaped house, including the roof valley and
+inside corner. The ground tests deliberately exercise uneven plots.
+Expect nine warnings in the base and ten in the changed world.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/village --after build/village+ell \
+    --out build/village-sheet
 ```
 
 ## What a house does on a slope

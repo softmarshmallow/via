@@ -22,17 +22,38 @@ written with what it had.
 | `changes/` | Thirteen changes. |
 | `measure.py`, `expect.toml` | What each build is measured by, and the measured numbers with their protocol. |
 
+## Build
+
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
 ```sh
-python3 examples/works/packs/make_kit.py
-for p in works low wrong_plug short_pipe; do via pack accept examples/works/packs/$p.toml; done
-export VIA_LIB=$PWD/lib
-via trust examples/works/world.toml --yes
+via pack check examples/works/packs/works.toml
+via trust examples/works/world.toml
 via build examples/works/world.toml --out build/works --store build/works.store
-python3.11 examples/works/measure.py build/works --world examples/works/world.toml --check base
+via check build/works
+python3 examples/works/measure.py build/works --world examples/works/world.toml --check base
+
+via build examples/works/world.toml --change examples/works/changes/moved.toml \
+    --against build/works --out build/works+moved --store build/works.store
+via check build/works+moved
+python3 examples/works/measure.py build/works+moved \
+    --base build/works --check moved
 ```
 
-`--check` reads `expect.toml` with `tomllib`, so it wants Python 3.11 or later (the SDK's
-`sdk/python/.venv/bin/python` is one); the measures alone print with any Python 3.
+The change moves the boiler house 30 cm east and leaves the pipe
+in place. Inspect the gap and the two warnings about the connection.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/works --after build/works+moved \
+    --out build/works-sheet
+```
 
 The ground is level (10 m): the kits, not the land, are the subject. There is no `by_hand.toml`.
 A pipe piece 4.5 m up could not be written by hand before this milestone at all (the first probe
@@ -105,7 +126,7 @@ not kept; each line is one try):
 
 ## The cases
 
-Each is one change against the base (`via build --change ... --against BASE`). The numbers are
+Each case applies one change against the base build. The numbers are
 `expect.toml`'s.
 
 | Change | What it is | What is said | What is done |

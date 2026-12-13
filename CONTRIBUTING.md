@@ -1,14 +1,29 @@
-# Contributing
+# Contributing to Via
 
-This file records how work is done and the engineering rules that hold. The goal,
-principles and rulings are in [`docs/doctrine.md`](docs/doctrine.md); where this file and the
-doctrine disagree, the doctrine wins and this file is fixed.
+Start with the [development setup](docs/install.md#7-development-and-windows).
+The [layer map](docs/layers.md) identifies the owner of each mechanism.
+The [doctrine](docs/doctrine.md) records the principles and rulings that guide changes.
+The compiler is written in Rust. Library steps communicate with it through the SDK
+in a separate process.
 
-The earlier rule "Rust, whole hog, not a Rust core with a Python rim" is superseded by R19 and R20:
-a Rust core, with steps and libraries in Python through a thin SDK in its own process.
+## Local verification
 
-To work on `via` itself, run it from the clone with `VIA_LIB` naming the repository's `lib/`
-rather than installing it: [`docs/install.md`](docs/install.md) section 7.
+From the checkout root, use the SDK Python environment described in the setup guide.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo build --locked --release -p via-cli -p via-terrain
+cargo test -p via-proto -- --include-ignored
+sdk/python/.venv/bin/python tools/check_python.py
+cargo run -p xtask -- check
+```
+
+See the [conformance runner](tools/conformance/README.md) for a complete comparison.
+CI runs on Linux x86-64 for pushes to main and pull requests. Manual runs add
+the other five platform targets and compare records. For loader changes, run
+the [headless and rendered checks](engines/godot/README.md#test-the-reader).
 
 ## How work is done
 
@@ -25,7 +40,7 @@ keeps it.
 5. **Every request is recorded** as a row in `docs/challenges.md`, whether it fits or not
    (principle 13). Leaving one out is a decision written down with its reason.
 
-## Rules that still hold
+## Engineering rules
 
 - **Same text, same bytes** (R26). On macOS, Linux and Windows, for one engine version, at any
   thread count. Seeds are named and derived, never global. No iteration over an unordered map
@@ -41,7 +56,7 @@ keeps it.
   blocks with `python3 tools/ledger_check.py --write` and `python3 tools/layers_check.py --write`.
 - **Commit style:** `type(scope): summary`.
 
-## New rules for the rewrite
+## Architecture boundaries
 
 - **No domain noun in core crates** (principle 5). Road, lake, room and their kin live in `lib/`
   as data. A deny-list test enforces it.

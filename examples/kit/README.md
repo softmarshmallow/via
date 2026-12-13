@@ -24,20 +24,38 @@ contract is settled before any art. It is grey on purpose.
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-python3 examples/kit/packs/make_kit.py                           # only after editing it
-via trust examples/kit/world.toml --yes                          # and once per --change
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
+```sh
+via pack check examples/kit/packs/plain.toml
+via trust examples/kit/world.toml
 via build examples/kit/world.toml --out build/kit --store build/kit.store
+via check build/kit
+python3 examples/kit/measure.py build/kit --check base
+
 via build examples/kit/world.toml --change examples/kit/changes/stub.toml \
     --against build/kit --out build/kit+stub --store build/kit.store
-python3.11 examples/kit/measure.py build/kit+stub --base build/kit --check stub
-engines/godot/sheet.sh --before build/kit --after build/kit+stub --out review/kit_stub
+via check build/kit+stub
+python3 examples/kit/measure.py build/kit+stub \
+    --base build/kit --check stub
 ```
 
-Trust each change on its own: five of them set `pack`, and two changes that write one key cannot
-be trusted in one command.
+The replacement corner extends 60 cm along one wall. Expect 14
+warnings in the changed build, including the changed asset dimensions.
+Keep the original facts file to reproduce the comparison. Test kit
+replacements separately because each writes the same `pack` key.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/kit --after build/kit+stub \
+    --out build/kit-sheet
+```
 
 ## The base
 

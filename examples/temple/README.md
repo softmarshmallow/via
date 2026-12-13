@@ -22,13 +22,38 @@ written with what it had, and what a kit like this one gets wrong when one piece
 | `changes/` | Six changes. |
 | `measure.py`, `expect.toml` | What each build is measured by, and the measured numbers with their protocol. |
 
+## Build
+
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
 ```sh
-python3 examples/temple/packs/make_kit.py
-for p in order fat; do via pack accept examples/temple/packs/$p.toml; done
-export VIA_LIB=$PWD/lib
-via trust examples/temple/world.toml --yes
+via pack check examples/temple/packs/order.toml
+via trust examples/temple/world.toml
 via build examples/temple/world.toml --out build/temple --store build/temple.store
+via check build/temple
 python3 examples/temple/measure.py build/temple --world examples/temple/world.toml --check base
+
+via build examples/temple/world.toml --change examples/temple/changes/front.toml \
+    --against build/temple --out build/temple+front --store build/temple.store
+via check build/temple+front
+python3 examples/temple/measure.py build/temple+front \
+    --base build/temple --check front
+```
+
+Compare the columns on all four sides with a six-column front.
+The two mirror warnings explain why the niches on the longer side
+walls cannot repeat symmetrically.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/temple --after build/temple+front \
+    --out build/temple-sheet
 ```
 
 The ground is level (10 m): the kit, not the land, is the subject. The front is the south side.

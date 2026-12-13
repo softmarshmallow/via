@@ -15,12 +15,22 @@ built place was a college, an M5 world; here it is `examples/monastery`, importe
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
+Run from the checkout root after [development setup](../../docs/install.md#7-development-and-windows).
+Review the listed step code before approving trust. The final sheet is optional and needs
+[Godot](../../engines/godot/README.md) with a display.
+
+```sh
+export VIA_LIB="$PWD/lib"
+world=examples/border/world.toml
+change=examples/border/changes/move_abbey.toml
 via build examples/border/wild/world.toml --out build/border_wild
-via build examples/border/world.toml --out build/border
-via build examples/border/world.toml --change examples/border/changes/move_abbey.toml --out build/border+move_abbey
-python3.11 examples/border/measure.py build/border --alone wild=build/border_wild --check base
+via trust "$world"
+via build "$world" --out build/border
+sdk/python/.venv/bin/python examples/border/measure.py build/border --alone wild=build/border_wild --check base
+via trust "$world" --change "$change"
+via build "$world" --change "$change" --against build/border --out build/border+move_abbey
+sdk/python/.venv/bin/python examples/border/measure.py build/border+move_abbey \
+    --alone wild=build/border_wild --check move_abbey
 engines/godot/sheet.sh --before build/border --after build/border+move_abbey --out review/border
 ```
 

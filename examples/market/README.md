@@ -14,21 +14,42 @@ streets first, rows of houses that stand along a street and follow it, a kit of 
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-python3 examples/market/packs/make_kit.py                        # only after editing it
-via trust examples/market/world.toml --yes                         # and once per --change
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission. The kit and its
+measured dimensions ship with this checkout.
+
+```sh
+via pack check examples/market/packs/kit.toml
+via trust examples/market/world.toml
 via build examples/market/world.toml --out build/market --store build/market.store
+via check build/market
+python3 examples/market/measure.py build/market --check base
+
 via build examples/market/world.toml --change examples/market/changes/module.toml \
     --against build/market --out build/market+module --store build/market.store
-python3.11 examples/market/measure.py build/market+module --base build/market --check module
-engines/godot/sheet.sh --before build/market --after build/market+module --out review/market_module
+via check build/market+module
+python3 examples/market/measure.py build/market+module \
+    --base build/market --check module
 ```
 
-`move_street` and `move_bend` are built on a store of their own (`--store build/market+move.store`):
-on the base's store they stop with `diag.internal` (TODO, "From M5 slice 3, market"). No
-`--option paths=…`: the world paints its own streets.
+The change widens one module from 5 m to 6 m. The rows refit their
+bays and fillers. Expect an asset warning because the updated model
+differs from its recorded dimensions. Keep the original pack facts to
+reproduce this comparison.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/market --after build/market+module \
+    --out build/market-sheet
+```
+
+The original `move_street` and `move_bend` experiments used a
+separate store (`--store build/market+move.store`) after a `diag.internal`
+failure on the base store. The sheet keeps the world's own street paint.
 
 ## How the rows are made
 

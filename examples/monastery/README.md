@@ -16,21 +16,42 @@ its turns and the wall are derived.
 
 ## Build
 
-```
-export VIA_LIB=$PWD/lib
-via config program python $PWD/sdk/python/.venv/bin/python
-via trust examples/monastery/world.toml --yes                      # and once per --change
-via build examples/monastery/world.toml --out build/monastery
+[Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
+checkout root with Python 3.11+ for measurements. Review the Python
+steps listed by `via trust` before granting permission.
+
+```sh
+via trust examples/monastery/world.toml
+via build examples/monastery/world.toml --out build/monastery --store build/monastery.store
+via check build/monastery
+python3 examples/monastery/measure.py build/monastery --check base
+
 via build examples/monastery/world.toml --change examples/monastery/changes/move_bridge.toml \
-    --against build/monastery --out build/monastery+move_bridge
-via build examples/monastery/world.toml --change winter --against build/monastery --out build/monastery+winter
-sdk/python/.venv/bin/python examples/monastery/measure.py build/monastery+move_bridge \
+    --against build/monastery --out build/monastery+move_bridge --store build/monastery.store
+via check build/monastery+move_bridge
+python3 examples/monastery/measure.py build/monastery+move_bridge \
     --base build/monastery --check move_bridge
-engines/godot/sheet.sh --before build/monastery --after build/monastery+move_bridge \
-    --out review/monastery --option water=tag:water_level
+
+via build examples/monastery/world.toml --change winter \
+    --against build/monastery --out build/monastery+winter --store build/monastery.store
+via check build/monastery+winter
 ```
 
-A cold build takes about 3 s, a change about 2.5 s.
+The bridge moves 19 m downstream. The road and approach follow its
+two ends. To inspect the seasonal edit separately, use the inline
+change `winter` on the original world.
+
+To render a comparison, use Godot 4.7.2 with a display. Set `GODOT` if the
+executable is outside PATH.
+
+```sh
+GODOT="${GODOT:-godot}" engines/godot/sheet.sh \
+    --before build/monastery --after build/monastery+move_bridge \
+    --out build/monastery-sheet --option water=tag:water_level
+```
+
+The original measurements recorded about 3 s for a cold build and
+2.5 s for an edit.
 
 ## What it shows (2026-11-15)
 
