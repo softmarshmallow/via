@@ -2202,9 +2202,15 @@ mod tests {
             shipped_root: None,
             changes: Vec::new(),
         };
-        let world = via_doc::load(&dir.join("world.toml"), 2, &opts).world;
+        let loaded = via_doc::load(&dir.join("world.toml"), 2, &opts);
         let _ = std::fs::remove_dir_all(&dir);
-        world.expect("the world merges")
+        loaded.world.unwrap_or_else(|| {
+            panic!(
+                "the world in {} did not merge: {:?}",
+                dir.display(),
+                loaded.records
+            )
+        })
     }
 
     fn lint(subject: &str) -> StepDiagIn {

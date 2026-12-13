@@ -77,6 +77,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # The document reader checks the spelling of every path component. A Windows
+      # profile temp folder may use an 8.3 alias and be on a different drive from the packs.
+      - name: Use the runner workspace drive for Windows test files
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          foreach ($key in 'TMP', 'TEMP', 'TMPDIR') {
+            "$key=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          }
+
       # uv can otherwise discover an emulated x64 interpreter on Windows ARM64.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.os == 'windows' && matrix.arch == 'aarch64'
@@ -104,9 +114,6 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
-      - name: Test
-        run: cargo test --locked --workspace
-
       - name: Build the engine
         run: |
           cargo build --locked -p via-cli -p via-terrain
@@ -116,16 +123,24 @@ jobs:
       # sdk/python/.venv, Python 3.12, numpy. Made here so the probe tests below, which are
       # ignored without it, run on every system, Windows's process code among them.
       - name: SDK environment
+        id: sdk
         shell: bash
         run: uv sync --locked --project sdk/python --python "${UV_PYTHON:-3.12}" --no-install-project
+
+      # Run independent suites even if a sibling fails. The job stays red on any
+      # failure and a failed runner cannot contribute a release archive.
+      - name: Test
+        run: cargo test --locked --workspace --no-fail-fast
 
       # The probe drives a real Python worker through the engine: spawn, kill on deadline,
       # kill mid-call, drop. Only here are the Windows paths (Job Object, suspended start,
       # binary stdio, MoveFileExW) exercised.
       - name: Probe tests
+        if: "!cancelled() && steps.sdk.outcome == 'success'"
         run: cargo test --locked -p via-proto -- --include-ignored
 
       - name: SDK, reach and authoring tests
+        if: "!cancelled() && steps.sdk.outcome == 'success'"
         shell: bash
         run: |
           if [ "${{ matrix.os }}" = windows ]; then
@@ -146,7 +161,7 @@ jobs:
           "$via" check "$RUNNER_TEMP/via-broadleaf"
 
       - name: Installed examples and Godot reader
-        if: matrix.os == 'linux' && matrix.arch == 'x86_64'
+        if: "!cancelled() && steps.sdk.outcome == 'success' && matrix.os == 'linux' && matrix.arch == 'x86_64'"
         shell: bash
         run: |
           set -euo pipefail
@@ -167,6 +182,7 @@ jobs:
           echo "GODOT=$GODOT" >> "$GITHUB_ENV"
 
       - name: Conformance runner self-tests
+        if: "!cancelled() && steps.sdk.outcome == 'success'"
         shell: bash
         working-directory: tools/conformance
         run: uv run --locked python -m unittest discover -s tests
@@ -174,17 +190,19 @@ jobs:
       # CONTRIBUTING.md's repository checks, the Python import check among them (it runs
       # through uv, installed above). The local pattern file is not in the repository.
       - name: Repository checks
+        if: "!cancelled() && steps.sdk.outcome == 'success'"
         run: cargo run --locked -p xtask -- check --no-local-patterns
 
       # spec/conformance.md 6: Python, standard library and numpy only, run against the built
       # binary. The record goes to `records/<os>-<arch>.json`.
       - name: Conformance
+        if: "!cancelled() && steps.sdk.outcome == 'success'"
         shell: bash
         run: >
           uv run --locked --project tools/conformance python -m via_conformance run
           --via target/release/via${{ matrix.os == 'windows' && '.exe' || '' }}
           --test-via target/debug/via${{ matrix.os == 'windows' && '.exe' || '' }}
-          --milestone 7 --jobs 2
+          --milestone 7 --jobs 2 --work-root target/conformance-work
           --record records
 
       - name: Keep the record
@@ -197,18 +215,19 @@ jobs:
           if-no-files-found: error
 
       - name: Smoke test the native archive outside the checkout
+        if: "!cancelled() && steps.sdk.outcome == 'success'"
         shell: bash
         run: |
           set -euo pipefail
           "$SDK_PYTHON" tools/dist/package.py --os ${{ matrix.os }} --arch ${{ matrix.arch }} --out dist
           args=(dist/*)
-          if [[ "${{ matrix.os }}-${{ matrix.arch }}" == linux-x86_64 ]]; then
+          if [[ "${{ matrix.os }}-${{ matrix.arch }}" == linux-x86_64 && -n "${GODOT:-}" ]]; then
             args+=(--godot "$GODOT")
           fi
           "$SDK_PYTHON" tools/dist/smoke.py "${args[@]}"
 
       - name: Keep the tested archive
-        if: github.event_name == 'workflow_dispatch'
+        if: success() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archive-${{ matrix.os }}-${{ matrix.arch }}

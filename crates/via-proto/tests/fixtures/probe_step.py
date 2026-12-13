@@ -20,14 +20,16 @@ import subprocess
 import sys
 import time
 
-import numpy as np
-
 print("probe step imported", flush=True)  # reaches the log, never the wire
 
 
 def generate(step):
     mode = step.params["mode"]
     out = step.out.folder
+    # The hang deadline includes the first script import. Keep NumPy off that path.
+    if mode in ("field", "calls", "maps", "spin"):
+        import numpy as np
+
     if mode == "field":
         (h,) = step.fields(["height"])
         assert isinstance(h, np.memmap) and not h.flags.writeable, "mapped read-only"

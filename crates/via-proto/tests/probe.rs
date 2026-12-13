@@ -25,7 +25,7 @@ use via_proto::probe::{self, Probe, ProbeServices};
 use via_proto::process::Tree;
 use via_proto::program;
 use via_proto::store::digest;
-use via_proto::worker::{CancelToken, Deadlines, Outcome, Worker, WorkerSpec};
+use via_proto::worker::{CancelToken, Deadlines, Outcome, RpcError, Services, Worker, WorkerSpec};
 
 struct Setup {
     _dir: tempfile::TempDir,
@@ -237,25 +237,55 @@ fn a_deadline_cancels_then_kills_the_tree() {
     assert!(wait_gone(child));
 }
 
+// The first step.call imports NumPy. Cancel at the first successful evaluation so even a slow
+// import cannot race the callback. The worker sends the answer before checking the token again.
+struct CancelAfterEval<'a> {
+    services: &'a mut ProbeServices,
+    token: &'a CancelToken,
+}
+
+impl Services for CancelAfterEval<'_> {
+    fn handle(
+        &mut self,
+        method: &str,
+        params: &serde_json::Value,
+    ) -> Result<serde_json::Value, RpcError> {
+        let result = self.services.handle(method, params)?;
+        if method == "expr.eval" {
+            self.token.cancel();
+        }
+        Ok(result)
+    }
+}
+
 #[test]
 #[ignore = "needs sdk/python/.venv with numpy (uv); run with --include-ignored"]
 fn cancel_then_raise_then_shutdown() {
     let s = setup();
     let mut services = s.probe.services();
-    let mut w = s.probe.start(Deadlines::default()).unwrap();
+    let mut w = s
+        .probe
+        .start(Deadlines {
+            call: Duration::from_secs(20),
+            ..Deadlines::default()
+        })
+        .unwrap();
     let token = CancelToken::default();
-    let t = token.clone();
-    let canceller = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(200));
-        t.cancel();
-    });
+    let mut cancel_after_eval = CancelAfterEval {
+        services: &mut services,
+        token: &token,
+    };
     let r = s
         .probe
-        .call(&mut w, json!({"mode": "spin"}), &mut services, &token)
+        .call(
+            &mut w,
+            json!({"mode": "spin"}),
+            &mut cancel_after_eval,
+            &token,
+        )
         .unwrap();
-    canceller.join().unwrap();
     assert_eq!(r.outcome, Outcome::Cancelled);
-    assert!(services.answered["expr.eval"] > 0);
+    assert_eq!(services.answered.get("expr.eval"), Some(&1));
 
     // The worker stays up after a cancel and after a raise (3.4).
     let err = s

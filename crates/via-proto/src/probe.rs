@@ -402,7 +402,7 @@ impl Probe {
         &self,
         worker: &mut Worker,
         params: Value,
-        services: &mut ProbeServices,
+        services: &mut dyn Services,
         cancel: &CancelToken,
     ) -> Result<CallResult, Diag> {
         let folder = CallFolder::new(&self.store_root).map_err(|e| io_diag(&e))?;
