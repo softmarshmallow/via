@@ -12,7 +12,8 @@ Git, curl and the pinned Rust toolchain. Use native tools. For example, on Apple
 
 ```sh
 export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=debuginfo
-cargo build --locked --release -p via-cli -p via-terrain
+cargo fetch --locked --target aarch64-apple-darwin
+cargo build --frozen --release -p via-cli -p via-terrain
 py=sdk/python/.venv/bin/python
 "$py" -m unittest discover -s tools/dist
 "$py" tools/dist/package.py --os macos --arch aarch64 --out dist
@@ -94,7 +95,8 @@ export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=debuginfo
 if [ "$(uname -s)" = Linux ]; then
   bash tools/dist/build_manylinux.sh "$(uname -m)"
 else
-  MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --locked --release -p via-cli -p via-terrain
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+  MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --frozen --release -p via-cli -p via-terrain
 fi
 out=$(mktemp -d)
 uv run --no-project --python 3.12 python tools/dist/build_wheel.py "$out"
@@ -103,7 +105,8 @@ uv run --no-project --python 3.12 python tools/dist/smoke_wheel.py "$out"/*.whl
 
 Linux builds use Docker and a pinned manylinux 2.28 image for the native architecture.
 The packaging script checks the digests of both inspected ELF files. On Windows,
-use a native Rust release build and run the same two Python tools with Python 3.12,
+run `cargo fetch --locked --target <host>` with the host triple from `rustc -vV` before
+the native release build. Then run the same two Python tools with Python 3.12,
 passing the wheel's full path to the second command.
 
 Configure [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)

@@ -73,7 +73,10 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             bash tools/dist/build_manylinux.sh "${{ matrix.arch }}"
           else
-            cargo build --locked --release -p via-cli -p via-terrain
+            # The offline license inventory resolves the full workspace for this target.
+            host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
+            cargo fetch --locked --target "$host"
+            cargo build --frozen --release -p via-cli -p via-terrain
           fi
       - name: Install the wheel and exercise both workers outside the checkout
         shell: bash
