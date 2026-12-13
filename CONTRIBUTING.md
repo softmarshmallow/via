@@ -6,6 +6,8 @@ The [doctrine](docs/doctrine.md) records the principles and rulings that guide c
 The compiler is written in Rust. Library steps communicate with it through the SDK
 in a separate process.
 
+For changes to packaging or program lookup, also [test an extracted distribution](docs/distribution.md).
+
 ## Local verification
 
 From the checkout root, use the SDK Python environment described in the setup guide.
@@ -17,6 +19,7 @@ cargo test --locked --workspace
 cargo build --locked --release -p via-cli -p via-terrain
 cargo test -p via-proto -- --include-ignored
 sdk/python/.venv/bin/python tools/check_python.py
+sdk/python/.venv/bin/python -m unittest discover -s tools/dist
 cargo run -p xtask -- check
 ```
 

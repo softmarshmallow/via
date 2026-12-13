@@ -1023,13 +1023,67 @@ impl Ran {
     }
 }
 
+/// One resolution per build, shared by imports, generation passes, and the final graph.
+pub struct Programs {
+    config: Option<PathBuf>,
+    entries: std::sync::Mutex<BTreeMap<String, Program>>,
+}
+
+struct Program {
+    path: Option<PathBuf>,
+    digest: Option<String>,
+}
+
+impl Programs {
+    pub fn new(config: Option<PathBuf>) -> Self {
+        Self {
+            config,
+            entries: Default::default(),
+        }
+    }
+
+    fn lookup<T>(&self, name: &str, read: impl FnOnce(&mut Program) -> T) -> T {
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        read(entries.entry(name.to_owned()).or_insert_with(|| {
+            Program {
+                path: self
+                    .config
+                    .as_deref()
+                    .and_then(|dir| via_proto::program::resolve(name, dir).ok()),
+                digest: None,
+            }
+        }))
+    }
+
+    /// Only a one-word named program is itself the step's code (graph.md 5.1).
+    pub fn digest(&self, command: &[String]) -> Option<String> {
+        let [name] = command else { return None };
+        if name.starts_with("lib:") || name.contains('/') || self.config.is_none() {
+            return None;
+        }
+        Some(self.lookup(name, |p| {
+            p.digest
+                .get_or_insert_with(|| {
+                    p.path
+                        .as_ref()
+                        .and_then(|path| std::fs::read(path).ok())
+                        .map_or_else(|| "missing".to_string(), |bytes| Digest::of(&bytes).hex())
+                })
+                .clone()
+        }))
+    }
+}
+
 /// What a lint call is handed beyond the step.
 pub struct Call<'a> {
     pub world: &'a World,
     pub build: &'a Build,
     pub store: &'a Store,
     pub roots: &'a Roots,
-    pub config: Option<&'a Path>,
+    pub programs: &'a Programs,
     pub sdk: Option<&'a Path>,
     pub sdk_digest: Option<&'a Digest>,
     pub seed: u64,
@@ -1344,18 +1398,20 @@ pub(crate) fn resolve_program(name: &str, s: &StepDecl, call: &Call<'_>) -> Resu
             s.id
         )));
     }
-    let Some(config) = call.config else {
+    if call.programs.config.is_none() {
         return Err(no_program(format!(
             "step `{}`: no user config folder, so no program named `{name}`",
             s.id
         )));
-    };
-    via_proto::program::resolve(name, config).map_err(|_| {
-        no_program(format!(
-            "step `{}`: no program named `{name}` is configured",
-            s.id
-        ))
-    })
+    }
+    call.programs
+        .lookup(name, |p| p.path.clone())
+        .ok_or_else(|| {
+            no_program(format!(
+                "step `{}`: no program named `{name}` is configured",
+                s.id
+            ))
+        })
 }
 
 /// The request of a call (`protocol.md` 2), given its `data.features` (a plain command's; `None`
@@ -1890,23 +1946,11 @@ fn run_plain(s: &StepDecl, code: &Code, call: &Call<'_>) -> Ran {
     cmd.current_dir(workdir)
         .env("VIA_STEP", &req_path)
         .env("VIA_PROTOCOL", via_proto::PROTOCOL)
-        .env("PYTHONHASHSEED", "0")
-        .env("PYTHONDONTWRITEBYTECODE", "1")
-        .env("PYTHONSAFEPATH", "1")
-        .env("PYTHONUTF8", "1")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
     match sdk_folder(call.store, call.sdk) {
-        Ok(sdk) => {
-            let mut paths = vec![sdk];
-            if let Some(old) = std::env::var_os("PYTHONPATH") {
-                paths.extend(std::env::split_paths(&old));
-            }
-            if let Ok(joined) = std::env::join_paths(paths) {
-                cmd.env("PYTHONPATH", joined);
-            }
-        }
+        Ok(sdk) => via_proto::program::python_env(&mut cmd, Some(&sdk)),
         Err((path, e)) => {
             // Never run without the SDK: its import error would be a wrong cause.
             ran.diags.push(write_failed(&s.id, &path, &e));

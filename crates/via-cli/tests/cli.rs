@@ -87,6 +87,117 @@ fn python() -> Option<String> {
     })
 }
 
+/// A portable installation locates both programs without config and runs the carried SDK
+/// through both transports. The one-word program's file keys its result (graph.md 5.1).
+#[cfg(unix)]
+#[test]
+fn portable_programs_follow_the_binary() {
+    use std::fs;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+
+    let Some(py) = python() else {
+        eprintln!("skipped: no python3 on PATH");
+        return;
+    };
+    let world = format!(
+        r#"{SMALL}
+[field.height]
+role = "surface"
+
+[step.plain]
+when = "lint"
+command = ["python", "-m", "viasdk", "steps/check.py"]
+
+[step.worker]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "steps/check.py"]
+
+[step.native]
+when = "lint"
+command = ["via-terrain"]
+"#
+    );
+    let d = work("portable", &world);
+    fs::create_dir(d.join("steps")).unwrap();
+    fs::write(
+        d.join("steps/check.py"),
+        r#"import os, sys, viasdk
+from pathlib import Path
+
+def lint(step):
+    assert sys.flags.no_user_site and "PYTHONHOME" not in os.environ
+    sdk = Path(os.environ["PYTHONPATH"])
+    assert sdk.parent.name == "sdk" and Path(viasdk.__file__).parent.parent == sdk
+    Path("plain" if os.getenv("VIA_STEP") else "worker").touch()
+"#,
+    )
+    .unwrap();
+    let root = d.join("install");
+    fs::create_dir_all(root.join("bin")).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_via"), root.join("bin/via")).unwrap();
+    fs::create_dir_all(root.join("runtime/python/bin")).unwrap();
+    symlink(py, root.join("runtime/python/bin/python3.12")).unwrap();
+    let native = root.join("bin/via-terrain");
+    fs::write(&native, "#!/bin/sh\necho first >> runs\n").unwrap();
+    fs::set_permissions(&native, fs::Permissions::from_mode(0o755)).unwrap();
+    let marker = serde_json::json!({
+        "format": "via-distribution-1", "version": env!("CARGO_PKG_VERSION")
+    });
+    fs::write(root.join("via-distribution.json"), marker.to_string()).unwrap();
+    let run = |install: &Path, args: &[&str]| {
+        let o = Command::new(install.join("bin/via"))
+            .current_dir(&d)
+            .env("VIA_CONFIG_DIR", d.join(".config"))
+            .env("PYTHONHOME", d.join("absent"))
+            .env("PYTHONPATH", &d)
+            .env("PATH", "")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{o:?}");
+    };
+    let build = ["build", "world.toml"];
+    run(&root, &build);
+    assert!(!d.join("runs").exists() && !d.join("worker").exists() && !d.join("plain").exists());
+    run(&root, &["trust", "world.toml", "--yes"]);
+    run(&root, &build);
+    assert_eq!(fs::read_to_string(d.join("runs")).unwrap(), "first\n");
+    let moved = d.join("moved install");
+    fs::rename(root, &moved).unwrap();
+    for name in ["plain", "worker"] {
+        fs::remove_file(d.join(name)).unwrap();
+    }
+    fs::write(
+        moved.join("bin/via-terrain"),
+        "#!/bin/sh\necho second >> runs\n",
+    )
+    .unwrap();
+    run(&moved, &build);
+    assert_eq!(
+        fs::read_to_string(d.join("runs")).unwrap(),
+        "first\nsecond\n"
+    );
+    run(
+        &moved,
+        &[
+            "build",
+            "world.toml",
+            "--rerun-step",
+            "plain",
+            "--rerun-step",
+            "worker",
+        ],
+    );
+    assert_eq!(
+        fs::read_to_string(d.join("runs")).unwrap(),
+        "first\nsecond\n"
+    );
+    assert!(d.join("worker").is_file() && d.join("plain").is_file());
+    assert!(!d.join(".config/config.toml").exists());
+    fs::remove_dir_all(&d).unwrap();
+}
+
 /// `protocol.md` 6.2: Ctrl+C reaches the engine, which kills the step's tree, removes its call
 /// folder and ends by the signal. The step's pid is gone afterwards.
 #[cfg(unix)]

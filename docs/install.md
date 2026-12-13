@@ -1,8 +1,49 @@
 # Installing Via
 
-Build Via from a clone or a source archive. On macOS and Linux, `install.sh` puts
-the compiler, libraries and settings in one directory, the **prefix**. For Windows
-or a development checkout, follow [section 7](#7-development-and-windows).
+## Portable archives
+
+Check [GitHub Releases](https://github.com/softmarshmallow/via/releases) for a file matching
+your system. Replace `VERSION` with the release number. GitHub's automatic source archives
+require a build. If a portable archive is unavailable, use [the source installer](#1-requirements)
+or the [Windows and development instructions](#7-development-and-windows).
+
+| System | Intel or AMD x64 | ARM64 |
+|---|---|---|
+| macOS | `via-vVERSION-macos-x64.tar.gz` | `via-vVERSION-macos-arm64.tar.gz` |
+| Windows | `via-vVERSION-windows-x64.zip` | `via-vVERSION-windows-arm64.zip` |
+| Linux with glibc | `via-vVERSION-linux-x64.tar.gz` | `via-vVERSION-linux-arm64.tar.gz` |
+
+The CI targets are macOS 15, Windows Server 2025 x64, Windows 11 ARM64 and Ubuntu 24.04.
+Check the release notes for verified systems. The Linux builds target glibc. The workflow
+does not sign or notarize binaries, so your operating system may restrict them.
+
+1. Download the matching archive and `SHA256SUMS` from the same release. Compare its entry
+   with `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or
+   `Get-FileHash FILE -Algorithm SHA256` in PowerShell. Stop on a mismatch.
+2. Extract the whole archive into a writable directory. Keep `bin`, `lib`, `runtime` and
+   `via-distribution.json` together. Open a terminal in the extracted folder.
+3. Run `export PATH="$PWD/bin:$PATH"` on macOS or Linux, or
+   `$env:Path = "$PWD\bin;$env:Path"` in PowerShell. This sets the path for this session.
+4. Run `via --version`, `via build examples/ford/world.toml --out build/ford` and
+   `via check build/ford`. The optional untrusted lint may be skipped. See the included
+   README for the downstream edit.
+
+Via embeds its SDK and locates the bundled Python, NumPy and terrain worker automatically.
+Existing program registrations and explicit library paths still take precedence. For a clean
+profile, point `VIA_CONFIG_DIR` at an empty directory and unset `VIA_LIB`. Only grant
+[trust](../spec/protocol.md) after reviewing a world's code. To use the Godot loader, copy
+`integrations/godot/addons/via_loader` into your project's `addons` directory.
+
+For upgrades, extract a second folder and switch `PATH`. Keep the old version until you
+rebuild projects that reference its packs. Switch back to roll back. To remove Via, save
+edits inside the folder, remove it and remove its `PATH` entry. User settings and copies
+of the loader in your projects are separate.
+
+## Building from source
+
+On macOS and Linux, `install.sh` puts the compiler, libraries and settings in one
+directory, the **prefix**. Sections 1–5 apply to that installation. For a Windows
+source build or a development checkout, follow [section 7](#7-development-and-windows).
 
 ## 1. Requirements
 
@@ -125,9 +166,9 @@ the project's loader and your shell profile stay in place.
 
 ## 6. Distribution
 
-The supported distribution is source. The SDK is embedded in Via. The project
-does not currently publish prebuilt binaries, crates or Python packages.
-Use the static glTF export for Unreal.
+See [portable archives](#portable-archives) for installation and
+[building and verifying a distribution](distribution.md) for the release process.
+The source checkout includes additional authoring examples, tests and the glTF exporter.
 
 ## 7. Development and Windows
 

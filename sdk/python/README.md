@@ -5,7 +5,8 @@ It needs Python 3.11+ and NumPy. The engine makes the SDK available to each step
 
 ## Setting up
 
-[Installing Via](../../docs/install.md) registers the Python interpreter. For a source
+[Portable Via](../../docs/install.md#portable-archives) includes Python and NumPy. The source
+installer registers its interpreter. For a development
 checkout, run these commands at the repository root with `via` on your path.
 
 ```sh
@@ -14,7 +15,7 @@ via config program python "$PWD/sdk/python/.venv/bin/python"
 ```
 
 If you use another Python environment, register its interpreter instead. Without a registered
-interpreter the engine reports `protocol.no_program` when it reaches a Python step.
+or bundled interpreter the engine reports `protocol.no_program` when it reaches a Python step.
 
 ## Check the grade of a path
 

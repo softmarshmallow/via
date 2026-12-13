@@ -2,7 +2,7 @@
 
 ## Build a world
 
-1. [Install or update Via](install.md). For Windows or work on the compiler, use [development setup](install.md#7-development-and-windows).
+1. [Install or update Via](install.md). For a Windows source build or work on the compiler, use [development setup](install.md#7-development-and-windows).
 2. [Move a stream crossing](../examples/ford/README.md) and compare two builds. [Browse the gallery](../examples/README.md) for more worlds and their requirements.
 3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
 

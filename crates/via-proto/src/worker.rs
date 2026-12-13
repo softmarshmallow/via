@@ -47,7 +47,7 @@ impl Default for Deadlines {
 
 /// How to start one worker.
 pub struct WorkerSpec {
-    /// The resolved program (6.1): from `config.toml` or an explicit path, never from `PATH`.
+    /// The resolved program (6.1): configured, shipped or an explicit path, never from `PATH`.
     pub program: PathBuf,
     pub args: Vec<OsString>,
     /// The folder of the declaring document.
@@ -146,20 +146,8 @@ impl Worker {
             .stderr(Stdio::piped())
             // The launcher tells the transports apart by VIA_STEP alone (8): never set for a worker.
             .env_remove("VIA_STEP")
-            .env("VIA_PROTOCOL", PROTOCOL)
-            .env("PYTHONHASHSEED", "0")
-            .env("PYTHONDONTWRITEBYTECODE", "1")
-            .env("PYTHONSAFEPATH", "1")
-            .env("PYTHONUTF8", "1");
-        if let Some(sdk) = &spec.sdk {
-            let mut paths = vec![sdk.clone()];
-            if let Some(p) = std::env::var_os("PYTHONPATH") {
-                paths.extend(std::env::split_paths(&p));
-            }
-            if let Ok(joined) = std::env::join_paths(paths) {
-                cmd.env("PYTHONPATH", joined);
-            }
-        }
+            .env("VIA_PROTOCOL", PROTOCOL);
+        crate::program::python_env(&mut cmd, spec.sdk.as_deref());
         let mut tree = Tree::spawn(cmd).map_err(|e| {
             let kind = match e.kind() {
                 std::io::ErrorKind::NotFound => "not_found",

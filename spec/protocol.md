@@ -584,9 +584,26 @@ On an error in the document, nothing from it is applied, the build stops after g
 
 | Form | Resolves to |
 |---|---|
-| A name: no `/` in it, such as `python` | The program of that name in the user's `config.toml` (6.3). Absent: `protocol.no_program`, whose hint is `via config program <name> <path>`. |
+| A name: no `/` in it, such as `python` | The program of that name in the user's `config.toml` (6.3), then a shipped default if available. Otherwise `protocol.no_program`, whose hint is `via config program <name> <path>`. |
 | A relative path: a `/` in it | A program shipped with the world, relative to the declaring document. It must be a program the system can start: on Windows an `.exe`. A world meant for several systems names an interpreter and a script. |
 | `lib:<library>/<path>` | A program shipped with a library (section 1). |
+
+**Shipped defaults (ours).** Only an absent entry or absent config file permits a default.
+A malformed or unreadable config, an invalid entry or a configured path that no longer exists
+never falls back. The portable distribution finds its root from the running `bin/via`
+(`bin/via.exe` on Windows), never from the working folder. Its root must contain a
+`via-distribution.json` object with `"format": "via-distribution-1"` and a `version` string
+equal to the engine's package version. Only these two defaults exist, at fixed paths under
+that root, and only when the corresponding file exists.
+
+| Name | macOS and Linux | Windows |
+|---|---|---|
+| `python` | `runtime/python/bin/python3.12` | `runtime/python/python.exe` |
+| `via-terrain` | `bin/via-terrain` | `bin/via-terrain.exe` |
+
+For example, after moving the distribution to `/opt/via`, `command = ["via-terrain"]`
+uses `/opt/via/bin/via-terrain` unless configured. No default writes a config entry or
+grants trust (7). A one-word command uses that same program's bytes in its static key.
 
 The other elements are passed as written, as an argument vector, never through a shell; a `lib:`
 element among them is resolved to its absolute path first. An absolute path in `command` is
@@ -604,7 +621,8 @@ The environment is the engine's, with:
 | `PYTHONHASHSEED=0` | Python's order of string sets does not vary between calls. |
 | `PYTHONDONTWRITEBYTECODE=1` | No `__pycache__` is written into the code folder (section 7). |
 | `PYTHONSAFEPATH=1` | The working folder is not put on Python's search path, so a `viasdk.py` or `numpy.py` beside the world cannot shadow the installed one and run untrusted. The launcher puts the script's own folder, inside the trusted code folder, on the path. Needs Python 3.11 or later. |
-| `PYTHONPATH` | The SDK's folder (8.1) first, then the engine's own `PYTHONPATH` if it has one. So `python -m viasdk` finds the SDK that came with the engine, and nothing earlier on the path can shadow it. |
+| `PYTHONPATH` | The SDK's folder (8.1) alone for the shipped Python. Other programs also receive the engine's `PYTHONPATH` after it if set. So `python -m viasdk` finds the SDK that came with the engine, and nothing earlier on the path can shadow it. |
+| `PYTHONNOUSERSITE=1`, `PYTHONHOME` unset | The shipped Python alone ignores the user's site packages and finds its own standard library after relocation. |
 | `PYTHONUTF8=1` | Standard error is UTF-8 on Windows too. |
 
 ### 6.2 Lifecycle
@@ -711,7 +729,7 @@ changes whether a step can run, never what a build contains.
 - **The trust digest** is the digest of `command` and the code folder's digest. A step runs only if
   its trust digest is in `trust.toml`. `params`, `inputs` and the world's text are data and need no
   trust. Programs and modules installed on the machine are the user's own and are not covered.
-  A `command` of one word naming a configured program is not trusted again when the program's file
+  A `command` of one word naming a configured or shipped program is not trusted again when the program's file
   changes, but that file's digest is in the step's static key (`graph.md` 5.1), so the step runs
   again; `via trust` lists such a step as "none: installed code is not covered". The terrain
   library ships so (`["via-terrain"]`), a program section 8 admits (R34).
@@ -837,7 +855,7 @@ plain to worker is one key, `worker = true`, with no change to the script.
 
 ### 8.1 Where `viasdk` comes from (M1)
 
-The engine puts the SDK on the configured interpreter's path; nothing is installed into the
+The engine puts the SDK on the resolved interpreter's path; nothing is installed into the
 interpreter. The `via` binary carries the files of `sdk/python/` as it carries a shipped library.
 Before the first Python step of a build it writes them, once, to `<store>/sdk/<digest>/`, where
 `<digest>` is the SDK folder's digest by section 7's rule, and sets `PYTHONPATH` to that folder
@@ -852,7 +870,7 @@ Before the first Python step of a build it writes them, once, to `<store>/sdk/<d
   build of the engine reruns steps when the carried SDK changes at the same version. Trust
   continues to cover the project code and any explicitly substituted `--sdk` folder.
   `via trust` lists the override digest once.
-- **What the user still installs.** Python 3.11 or later, named once with `via config program`,
+- **Outside the portable distribution.** Install Python 3.11 or later, named once with `via config program`,
   and NumPy in that interpreter. A missing NumPy is the script's import error, so
   `protocol.failed`, its message in the log.
 
@@ -926,7 +944,7 @@ Not specified until the milestone that needs them. Each is decided by the case n
 | Code | Severity | Says |
 |---|---|---|
 | `protocol.unknown_library` | error | A `lib:` element names a library not in `include`; the nearest name. |
-| `protocol.no_program` | error | `command[0]` is no configured program and no file, or is a `.bat`/`.cmd`; the hint gives `via config program`. |
+| `protocol.no_program` | error | `command[0]` has no usable program or names a refused batch file. Check the distribution or use `via config program`. |
 | `protocol.absolute_path` | error | `command` holds an absolute path. |
 | `protocol.code_folder` | error | The code folder is or holds the world's folder; move the script into its own folder. |
 | `protocol.untrusted` | error | A generate step is not trusted and has no committed result; the hint is `via trust` (M2). |
@@ -986,7 +1004,7 @@ by code, severity, subject, location and `data`.
 | 7 | M1 | `via trust WORLD --yes`; build twice | Both builds trusted: no `__pycache__` or dot-file changes the digest. |
 | 8 | M1 | Same; then one file in the code folder edited | `protocol.untrusted_skipped`. |
 | 9 | M1 | The code folder checked out with CRLF line ends | Same trust digest as with LF. |
-| 10 | M1 | `command = ["python", ...]`, no configured program, `python` on `PATH` | `protocol.no_program`. |
+| 10 | M1 | `command = ["python", ...]`, no configured program or shipped default, `python` on `PATH` | `protocol.no_program`. |
 | 11 | M1 | A `numpy.py` beside the world that writes a file when imported | The file is never written. |
 | 12 | M2 | A step added by an inline change in layer `shaping`, and one by a change file | Ranks of `shaping` and `world`. |
 | 13 | M2 | A returned document with `[pin.x]` | `protocol.output_table` at its line in `document.toml`. |
@@ -1043,7 +1061,7 @@ by code, severity, subject, location and `data`.
 | Spike (SPEC 12.2) | v1 | Why |
 |---|---|---|
 | `[[step]]` with `id`, `at`, `run`, `after` | `[step.<id>]` with `when`, `command`; its layer is where it is declared | R1, vocabulary section 6, R21. |
-| `python` meant the compiler's interpreter | A named program from the user's config; never `PATH` | One interpreter, chosen once, the same on Windows. |
+| `python` meant the compiler's interpreter | A named program from the user's config or distribution, never `PATH` | One interpreter, chosen once, the same on Windows. |
 | Files only, the whole build folder handed over | Two transports; a worker reads what it asks for | R22, R23. |
 | `.f32` rasters with no header | `build.md` 3.2's `.npy` field files, named by digest in the store | R20; orientation and size travel with the bytes. |
 | `layer.json`, JSON or TOML shaped; FINDINGS asked for JSON | `document.toml`, TOML only, read by the authored-text reader | Principle 8: lines for diagnostics; validation before use. |

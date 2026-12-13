@@ -429,7 +429,7 @@ node has two parts.
   `params`, `worker`, `when`, its id and rank); its trust digest (`protocol.md` 7: `command` and
   every file of its code folder, so `lib:` programs and a script's sibling modules are covered);
   the SDK runtime digest (`protocol.md` 8.1);
-  for a `command` of one word naming a configured program (`via config program`, such as the terrain
+  for a `command` of one word naming a configured or shipped program (`protocol.md` 6.1, such as the terrain
   library's `["via-terrain"]`), the digest of that program's file, since the program is then the
   step's whole code and a revised one must run the step again; the
   frame (the `world` statement, section 1: `extent`, `resolution`, `seed`, `chunk`); the ids of the world's statements, by which the diagnostics it
@@ -560,6 +560,12 @@ causes of 6.3 need no reading of `merge` and a chain can be found in the baselin
 the `field` nodes' value digests, so the change report (6.4) needs nothing more. The build key is written to
 the manifest as `run.key` (`build.md` 4). `.previous` (`build.md` 11.2) names the last complete build
 by its `id` and manifest digest; this chapter neither reads nor writes it.
+
+**Local programs.** A null build in an existing or new directory also requires the same
+one-word named programs (5.1) as the recorded build, checked by file digest before reuse.
+For example, changing the bytes of `via-terrain` reruns a trusted `["via-terrain"]` step even
+if the world is unchanged. These digests stay in the local store, outside the manifest's
+`run.key`, since the same version of a program has different bytes on different systems.
 
 **An unchanged rebuild runs nothing.** When the build key equals `run.key` in the build directory's
 current manifest (`build.md` 13), the build record for it is in the store, that record says

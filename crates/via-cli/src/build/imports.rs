@@ -23,7 +23,7 @@ use crate::steps;
 pub struct Env {
     pub store_root: PathBuf,
     pub lib: Vec<PathBuf>,
-    pub config: Option<PathBuf>,
+    pub programs: steps::Programs,
     pub sdk: Option<PathBuf>,
     pub sdk_digest: Option<Digest>,
     /// The trust digests this machine trusts: an import's steps are trusted as the parent's are
@@ -200,7 +200,7 @@ fn run_import(env: &Env, c: &StepsCall<'_>) -> Option<StepsDone> {
             world: &joined,
             store: &store,
             roots: &roots,
-            config: env.config.as_deref(),
+            programs: &env.programs,
             sdk: env.sdk.as_deref(),
             sdk_digest: env.sdk_digest.as_ref(),
             seed,

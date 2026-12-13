@@ -4067,7 +4067,7 @@ Fixed: [instance.a]
 | `protocol.no_entry` | error | 2 |  | The script has no top-level function named after `when` (M2). |
 | `protocol.no_explain` | warning | 1 |  | A step sent a code with no `explain` text. |
 | `protocol.no_output` | error | 2 |  | A generate step returned no document (M2). |
-| `protocol.no_program` | error | 1 |  | `command[0]` is no configured program and no file, or is a `.bat`/`.cmd`; the hint gives `via config program`. |
+| `protocol.no_program` | error | 1 |  | `command[0]` has no usable program or names a refused batch file. Check the distribution or use `via config program`. |
 | `protocol.output_file` | error | 2 |  | A returned `file` leaves `out` or names nothing (M2). |
 | `protocol.output_json` | error | 1 |  | A plain command's `out/diagnostics.json` is not a list of diagnostic objects. |
 | `protocol.output_table` | error | 1 |  | A returned document holds a table or key a step may not return, or a lint or export returned one. |
@@ -4302,9 +4302,9 @@ Fixed: out/document.toml written, empty if need be (the SDK writes it)
 error, milestone 1, `spec/protocol.md`.
 
 ```text
-command[0] is a name with no configured program and no file of that path, or is a .bat or .cmd
-file, which is refused. Programs are never looked up on PATH.
-To fix: Configure it: via config program <name> <path>.
+Via could not resolve command[0] or it names a refused .bat or .cmd file. Named programs
+use your configuration first, then the distribution defaults for python and via-terrain.
+To fix: Keep the archive together or run via config program <name> <path>.
 Bad:   command = ["python3", "steps/a.py"]   (no program python3 configured)
 Fixed: via config program python3 /usr/bin/python3
 ```

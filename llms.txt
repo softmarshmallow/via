@@ -2,7 +2,7 @@
 
 > Via compiles TOML descriptions of game worlds into geometry, fields and object placements. Edit a feature such as a crossing and Via updates the roads and buildings that depend on it.
 
-After installation, run `via build examples/ford/world.toml --out build/ford` from the repository root, then `via check build/ford`. Check the output directory for `diagnostics.json` even when the build succeeds. Use `via explain CODE` to look up a diagnostic.
+After installation, run `via build examples/ford/world.toml --out build/ford` from the extracted portable folder or repository root, then `via check build/ford`. Check the output directory for `diagnostics.json` even when the build succeeds. Use `via explain CODE` to look up a diagnostic.
 
 Ford builds without trust. On a fresh install, `protocol.untrusted_skipped` means Via skipped its optional lint step. Trusted steps run local programs with your permissions. Review the commands and code directories before granting trust to a world or change.
 
@@ -10,7 +10,7 @@ These links follow `main`. For reproducible output, pin the compiler and read th
 
 ## Get started
 
-- [Install Via or set up a development checkout](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/install.md)
+- [Install a portable archive or build Via from source](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/install.md)
 - [Move a crossing and compare two builds](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/ford/README.md)
 - [Ford source with fields, features and a named change](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/ford/world.toml)
 - [Example gallery and per-world requirements](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/README.md)

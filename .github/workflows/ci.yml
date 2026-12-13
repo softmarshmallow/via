@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Create an unpublished draft on the existing v<workspace version> tag
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,24 +19,43 @@ env:
   PYTHONUTF8: "1"
   # No incremental artefacts in CI, so a build is a function of the source alone.
   CARGO_INCREMENTAL: "0"
+  # Build, test and package the same release binaries.
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+  CARGO_PROFILE_RELEASE_STRIP: debuginfo
 
 jobs:
   platforms:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.draft
+        with:
+          persist-credentials: false
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
+      - name: Require the exact release tag for drafts
+        if: inputs.draft
+        run: |
+          python3 - <<'PYTHON'
+          import os, tomllib
+          with open("Cargo.toml", "rb") as fp:
+              version = tomllib.load(fp)["workspace"]["package"]["version"]
+          if os.environ["GITHUB_REF"] != f"refs/tags/v{version}":
+              raise SystemExit(f"Select the existing tag v{version} to create a draft.")
+          PYTHON
       - id: select
         shell: bash
         run: |
           python3 - <<'PYTHON'
           import json, os
           targets = [
-              ("ubuntu-latest", "linux", "x86_64"),
+              ("ubuntu-24.04", "linux", "x86_64"),
               ("ubuntu-24.04-arm", "linux", "aarch64"),
-              ("macos-latest", "macos", "aarch64"),
+              ("macos-15", "macos", "aarch64"),
               ("macos-15-intel", "macos", "x86_64"),
-              ("windows-latest", "windows", "x86_64"),
+              ("windows-2025", "windows", "x86_64"),
               ("windows-11-arm", "windows", "aarch64"),
           ]
           if os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
@@ -49,12 +73,31 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.platforms.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # uv can otherwise discover an emulated x64 interpreter on Windows ARM64.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.os == 'windows' && matrix.arch == 'aarch64'
+        with:
+          python-version: "3.12"
+          architecture: arm64
+      - name: Select native Windows ARM64 tools
+        if: matrix.os == 'windows' && matrix.arch == 'aarch64'
+        shell: pwsh
+        run: |
+          rustup set default-host aarch64-pc-windows-msvc
+          "UV_PYTHON=$env:pythonLocation\python.exe" >> $env:GITHUB_ENV
 
       # rust-toolchain.toml pins the channel and components; rustup reads it on first use.
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Toolchain
-        run: rustup show active-toolchain
+        shell: bash
+        run: |
+          rustup show active-toolchain
+          rustup component add rust-docs
+          rustc -vV | grep '^host: ${{ matrix.arch }}-'
 
       - name: Format
         run: cargo fmt --all --check
@@ -74,7 +117,8 @@ jobs:
       # sdk/python/.venv, Python 3.12, numpy. Made here so the probe tests below, which are
       # ignored without it, run on every system, Windows's process code among them.
       - name: SDK environment
-        run: uv sync --locked --project sdk/python --python 3.12 --no-install-project
+        shell: bash
+        run: uv sync --locked --project sdk/python --python "${UV_PYTHON:-3.12}" --no-install-project
 
       # The probe drives a real Python worker through the engine: spawn, kill on deadline,
       # kill mid-call, drop. Only here are the Windows paths (Job Object, suspended start,
@@ -90,6 +134,8 @@ jobs:
           else
             py=sdk/python/.venv/bin/python
           fi
+          echo "SDK_PYTHON=$py" >> "$GITHUB_ENV"
+          "$py" -m unittest discover -s tools/dist
           "$py" tools/check_python.py
           via="target/release/via${{ matrix.os == 'windows' && '.exe' || '' }}"
           VIA="$PWD/$via" VIA_LIB="$PWD/lib" "$py" examples/dunes/build.py "$RUNNER_TEMP/via-dunes"
@@ -119,6 +165,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           export GODOT="$RUNNER_TEMP/godot/$file"
           engines/godot/tests/run.sh --headless
+          echo "GODOT=$GODOT" >> "$GITHUB_ENV"
 
       - name: Conformance runner self-tests
         shell: bash
@@ -144,25 +191,48 @@ jobs:
       - name: Keep the record
         # Keep failed-case evidence without reporting a missing artifact after an earlier failure.
         if: success() || (failure() && hashFiles('records/*.json') != '')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: record-${{ matrix.os }}-${{ matrix.arch }}
           path: records/
           if-no-files-found: error
 
+      - name: Smoke test the native archive outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$SDK_PYTHON" tools/dist/package.py --os ${{ matrix.os }} --arch ${{ matrix.arch }} --out dist
+          args=(dist/*)
+          if [[ "${{ matrix.os }}-${{ matrix.arch }}" == linux-x86_64 ]]; then
+            args+=(--godot "$GODOT")
+          fi
+          "$SDK_PYTHON" tools/dist/smoke.py "${args[@]}"
+
+      - name: Keep the tested archive
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+
   across-systems:
     name: same bytes across systems
     needs: check
-    if: always() && github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    if: "!cancelled() && github.event_name == 'workflow_dispatch' && needs.check.result != 'skipped'"
+    runs-on: ubuntu-24.04
+    outputs:
+      distribution: ${{ steps.bundle.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: record-*
           path: records
-          merge-multiple: true
       # `compare A B` (spec/conformance.md 5.3) checks two records agree on every case not marked
       # `one_system`: exit status, build id, each file's digest and each diagnostic. Every record
       # is compared with the first, so one differing system names itself.
@@ -170,16 +240,63 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ls records
-          shopt -s nullglob
-          files=(records/*.json)
-          if [ "${#files[@]}" -ne 6 ]; then
-            echo "expected records from all six targets" >&2
-            exit 1
-          fi
+          python3 tools/dist/release.py check-records records
+          files=(records/record-*/*.json)
           first="${files[0]}"
           status=0
           for other in "${files[@]:1}"; do
             uv run --locked --project tools/conformance python -m via_conformance compare "$first" "$other" || status=1
           done
           exit $status
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.check.result == 'success'
+        with:
+          pattern: archive-*
+          path: archives
+      - name: Verify archive identities and write release metadata
+        if: needs.check.result == 'success'
+        run: python3 tools/dist/release.py assemble archives dist --commit "$GITHUB_SHA"
+      - id: bundle
+        if: needs.check.result == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: via-distribution
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+
+  draft:
+    needs: [check, across-systems]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.draft && github.ref_type == 'tag'
+      && needs.across-systems.outputs.distribution != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # The write-enabled job treats release archives as data and never checks out code.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.across-systems.outputs.distribution }}
+          merge-multiple: true
+          path: dist
+      - name: Verify the existing tag and create an unpublished draft
+        shell: bash
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" \
+            '("v" + .version) == $tag and .commit == $sha' release.json
+          files=(release.json "via-$tag"-{linux,macos}-{arm64,x64}.tar.gz "via-$tag"-windows-{arm64,x64}.zip)
+          sha256sum "${files[@]}" | diff -u SHA256SUMS -
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq '.sha')
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "Tag $tag no longer points at the tested commit." >&2
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Via $tag" --notes "Built from $GITHUB_SHA." SHA256SUMS "${files[@]}"

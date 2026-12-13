@@ -3410,11 +3410,11 @@ pub(crate) static ROWS: [Row; 366] = [
         severity: Severity::Error,
         chapter: "protocol",
         milestone: 1,
-        summary: "`command[0]` is no configured program and no file, or is a `.bat`/`.cmd`; the hint gives `via config program`.",
+        summary: "`command[0]` has no usable program or names a refused batch file. Check the distribution or use `via config program`.",
         data: &[],
         worst: None,
         covered_by: CoveredBy::Conformance,
-        explain: "command[0] is a name with no configured program and no file of that path, or is a .bat or .cmd\nfile, which is refused. Programs are never looked up on PATH.\nTo fix: Configure it: via config program <name> <path>.\nBad:   command = [\"python3\", \"steps/a.py\"]   (no program python3 configured)\nFixed: via config program python3 /usr/bin/python3\n",
+        explain: "Via could not resolve command[0] or it names a refused .bat or .cmd file. Named programs\nuse your configuration first, then the distribution defaults for python and via-terrain.\nTo fix: Keep the archive together or run via config program <name> <path>.\nBad:   command = [\"python3\", \"steps/a.py\"]   (no program python3 configured)\nFixed: via config program python3 /usr/bin/python3\n",
     },
     Row {
         code: "protocol.output_file",
@@ -4730,7 +4730,7 @@ pub mod codes {
         pub const NO_EXPLAIN: Code = Code::from_index(307);
         /// `protocol.no_output` (error): A generate step returned no document (M2).
         pub const NO_OUTPUT: Code = Code::from_index(308);
-        /// `protocol.no_program` (error): `command[0]` is no configured program and no file, or is a `.bat`/`.cmd`; the hint gives `via config program`.
+        /// `protocol.no_program` (error): `command[0]` has no usable program or names a refused batch file. Check the distribution or use `via config program`.
         pub const NO_PROGRAM: Code = Code::from_index(309);
         /// `protocol.output_file` (error): A returned `file` leaves `out` or names nothing (M2).
         pub const OUTPUT_FILE: Code = Code::from_index(310);

@@ -55,7 +55,7 @@ pub struct Ctx<'a> {
     pub world: &'a World,
     pub store: &'a Store,
     pub roots: &'a steps::Roots,
-    pub config: Option<&'a Path>,
+    pub programs: &'a steps::Programs,
     pub sdk: Option<&'a Path>,
     pub sdk_digest: Option<&'a Digest>,
     pub seed: u64,
@@ -410,17 +410,8 @@ impl<'a> CliPlan<'a> {
                 ),
                 ("seed".to_string(), ctx.seed.to_string()),
             ];
-            // A command of one word, a configured program, is itself the step's code (a library
-            // shipped as a program, `protocol.md` 7): its file's digest is in the static key
-            // (`graph.md` 5.1), so a revised program runs the step again.
-            if let ([program], Some(config)) = (s.command.as_slice(), ctx.config) {
-                if !program.starts_with("lib:") && !program.contains('/') {
-                    let d = via_proto::program::resolve(program, config)
-                        .ok()
-                        .and_then(|p| std::fs::read(p).ok())
-                        .map_or_else(|| "missing".to_string(), |b| Digest::of(&b).hex());
-                    params.push(("program".to_string(), d));
-                }
+            if let Some(d) = ctx.programs.digest(&s.command) {
+                params.push(("program".to_string(), d));
             }
             // A plain command's findings are mapped to entities by id, so the set of ids is in
             // its key. A worker's key is what it read (`graph.md` 5.1): a renamed entity it read
@@ -1495,7 +1486,7 @@ impl<'a> CliPlan<'a> {
             build,
             store: self.ctx.store,
             roots: self.ctx.roots,
-            config: self.ctx.config,
+            programs: self.ctx.programs,
             sdk: self.ctx.sdk,
             sdk_digest: self.ctx.sdk_digest,
             seed: self.ctx.seed,

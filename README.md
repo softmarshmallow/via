@@ -10,14 +10,20 @@ The [street edit](examples/demo/changes/bend.toml) changes one path. The town go
 
 ## Try a first edit
 
-On macOS or Linux, start with [Rustup](https://rustup.rs) and either [uv](https://docs.astral.sh/uv/) or Python 3.11+. The installer builds from source and writes to `~/.via`. See [installation and upgrades](docs/install.md) for Windows, other prefixes and existing installations.
+Check [GitHub Releases](https://github.com/softmarshmallow/via/releases) for a [portable archive](docs/install.md#portable-archives) for macOS, Windows or Linux. It includes Python, NumPy, the matching SDK and the Ford example. Extract the folder and add its `bin` directory to `PATH`.
+
+If your target has no published archive yet, [build from source](docs/install.md#1-requirements). On macOS or Linux with [Rustup](https://rustup.rs) and [uv](https://docs.astral.sh/uv/), run
 
 ```sh
 git clone https://github.com/softmarshmallow/via.git
 cd via
 ./install.sh
 . "$HOME/.via/env.sh"
+```
 
+From the extracted folder or the checkout, run
+
+```sh
 via build examples/ford/world.toml --out build/ford
 via check build/ford
 via build examples/ford/world.toml --change downstream --against build/ford --out build/ford-downstream
@@ -49,9 +55,9 @@ The [example index](examples/README.md) separates small worlds, multi-world buil
 ## Use the build
 
 - **Godot 4.7.2** — [load a scene, stream chunks or compare two builds](engines/godot/README.md). The loader runs in the editor and at runtime.
-- **Other tools** — read the [build directory](spec/build.md) directly. For a static preview, run `python3 engines/gltf/export.py build/ford --out build/ford.glb`. The GLB omits the editable rules and runtime streaming behavior. An Unreal integration remains a design proposal.
+- **Other tools** — read the [build directory](spec/build.md) directly. For a static preview from a source checkout, run `python3 engines/gltf/export.py build/ford --out build/ford.glb`. The GLB omits the editable rules and runtime streaming behavior. An Unreal integration remains a design proposal.
 - **Custom rules** — add a kind in a [library](docs/layers.md) or write a generate or lint step with the [Python SDK](sdk/python/README.md). The [worked project](examples/example/README.md) uses both.
 
-Via is distributed from source. Pin a commit for projects that depend on exact output. The [conformance suite](tools/conformance/README.md) checks reproducibility and diagnostics. A valid build can still report placement warnings. Review the affected views and set project limits with `--fail-on CODE`.
+Pin a release or commit for projects that depend on exact output. The [conformance suite](tools/conformance/README.md) checks reproducibility and diagnostics. A valid build can still report placement warnings. Review the affected views and set project limits with `--fail-on CODE`.
 
 [Documentation](docs/README.md) · [llms.txt](llms.txt) · [Open work](TODO.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Asset credits](ASSETS.md)

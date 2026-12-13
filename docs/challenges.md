@@ -143,6 +143,7 @@ it on 2026-11-17: M6 slice 1 loads and unloads chunks on a walk (below, "Closed 
 | 104 | Fit original stock and suspended wire between moving, named supports | [Two courses and a wire](../examples/linear-spans/README.md), [named place heights](../spec/cases/authority/name_heights/case.toml) | Held | library, build delivery, loaders | Raising one post refits the two courses and incident cord. A separate sag edit keeps both ties. Source assets and editable placement identity reach Godot and glTF. Text addressing of mounts on selected generated stations remains open in the [placement rules](../spec/rules.md). |
 | 105 | Paint a world with a pack's albedo image and authored tile size, then refresh affected chunks after an edit | [Material file conformance case](../spec/cases/assets/material_file/case.toml), [Godot loader test](../engines/godot/tests/test_material_albedo.gd) | Held | build delivery, Godot loader | The build supplies the pack-relative image path, its byte digest and the repeat in metres. Editing the image in place or changing the repeat updates only chunks whose weights or generated meshes reference the material. The Godot test checks the loaded terrain texture, its repeat parameter and selective reload after an image edit. |
 | 106 | Install from source, reproduce an edit and use the same result in an engine | [Installation](install.md), [Ford](../examples/ford/README.md), [installer tests](../tools/install/test_installer.py), [reader tests](../engines/godot/tests/) | Held on macOS | distribution, proof and loader | The example must work with a new profile. Upgrades must preserve local edits, owned files and trust decisions. Hosted checks exercise the Linux installation and reader. |
+| 107 | Move an unpacked Via folder and build with both workers offline on a fresh profile | [Portable installation](install.md#portable-archives), [archive checks](../tools/dist/smoke.py), [distribution workflow](distribution.md) | Held on macOS and Linux ARM64 | distribution and protocol | Keep the SDK with the compiler, preserve explicit configuration and trust, and verify the same edit after extraction. Native verification on the four other targets remains open. |
 
 ## Closed in the rewrite
 
@@ -257,6 +258,6 @@ part by the first and wholly by the second.
 | M6 | 4, 23, 24 (the map as data; its styling is set aside), 42, 53 |
 | M7 | 51 |
 | Set aside (doctrine section 7) | 11 (not ours), 41 (until after the first cut), 44 (until after the first cut) |
-| After the first cut | 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106 |
+| After the first cut | 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107 |
 | Already held, no milestone | 17 |
 | None yet | 9, 10 (open: reference photos and concept images are in no milestone; the owner decides at the M0 sheet whether `coast` in M5 takes them or they are set aside) |

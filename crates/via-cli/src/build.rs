@@ -645,7 +645,7 @@ pub fn run(a: &Args) -> Outcome {
     let import_env = std::sync::Arc::new(imports::Env {
         store_root: store_root.clone(),
         lib: a.lib.clone(),
-        config: config.clone(),
+        programs: steps::Programs::new(config),
         sdk: a.sdk.clone(),
         sdk_digest,
         trusted: trusted.clone(),
@@ -903,6 +903,7 @@ pub fn run(a: &Args) -> Outcome {
             a.against.is_some(),
             &out_dir,
             fresh_dir,
+            &import_env.programs,
         ) {
             let (mut diags, lints, restored) = null;
             if fresh_dir {
@@ -989,7 +990,7 @@ pub fn run(a: &Args) -> Outcome {
                 world: &joined,
                 store: &store,
                 roots: &roots,
-                config: config.as_deref(),
+                programs: &import_env.programs,
                 sdk: a.sdk.as_deref(),
                 sdk_digest: sdk_digest.as_ref(),
                 seed: world_seed(&joined),
@@ -1107,7 +1108,7 @@ pub fn run(a: &Args) -> Outcome {
         world: &world,
         store: &store,
         roots: &roots,
-        config: config.as_deref(),
+        programs: &import_env.programs,
         sdk: a.sdk.as_deref(),
         sdk_digest: sdk_digest.as_ref(),
         seed: world_seed(&world),
@@ -1261,8 +1262,18 @@ pub fn run(a: &Args) -> Outcome {
     // `identity.no_previous` is about the run, never replayed (`graph.md` 6.2).
     let world_kept: Vec<Diag> = node_diags.clone();
     let put_record = |files: BTreeMap<String, Digest>| {
-        run.record(&versions, graph::encode_world(&world_kept, &lints), files)
-            .put(&store, &key);
+        let mut rec = run.record(&versions, graph::encode_world(&world_kept, &lints), files);
+        // Preserve the local program inputs of each step (including imported steps) so
+        // a null build can check them without putting machine-specific bytes in run.key.
+        for (id, step) in &rec.steps {
+            if let Some(d) = import_env.programs.digest(&step.command) {
+                if let Some(node) = rec.nodes.get_mut(id) {
+                    node.direct
+                        .push(("program".into(), Digest::of(d.as_bytes())));
+                }
+            }
+        }
+        rec.put(&store, &key);
     };
     if world_r.iter().any(Record::fails) {
         let mut extra = Vec::new();
@@ -1578,6 +1589,29 @@ fn pack_root_far() -> Diag {
     )
 }
 
+/// Before graph construction, compare one-word programs with the recorded static inputs.
+fn programs_match(rec: &BuildRecord, programs: &steps::Programs) -> bool {
+    rec.steps.iter().all(|(id, step)| {
+        programs.digest(&step.command).is_none_or(|d| {
+            rec.nodes.get(id).is_some_and(|n| {
+                n.direct
+                    .iter()
+                    .any(|(name, digest)| name == "program" && *digest == Digest::of(d.as_bytes()))
+            })
+        })
+    })
+}
+
+fn listed(j: Option<&J>) -> Option<BTreeMap<String, Digest>> {
+    let mut out = BTreeMap::new();
+    if let Some(J::Obj(f)) = j {
+        for (p, r) in f {
+            out.insert(p.clone(), Digest::from_hex(r.get("digest")?.as_str()?)?);
+        }
+    }
+    Some(out)
+}
+
 /// The null build into a directory that holds no build (`graph.md` 6.2): the data files are the
 /// record's and the manifest and reports those a build with no baseline wrote under this key;
 /// every one is written from the store, with a `.previous` naming the manifest.
@@ -1586,16 +1620,20 @@ fn null_build_fresh(
     key: &Digest,
     against: bool,
     out: &Path,
+    programs: &steps::Programs,
 ) -> Option<(Vec<Diag>, Vec<Lint>, Vec<Diag>)> {
     let (rec, made) = via_graph::null_build_fresh(store, key, against)?;
+    if !programs_match(&rec, programs) {
+        return None;
+    }
     let (diags, lints) = graph::decode_world(&rec.world_diags)?;
     if rec.files.is_empty() {
         return None;
     }
     let manifest_digest = *made.get("manifest.json")?;
     let manifest = store.get_object(&manifest_digest)?;
-    let (_, id, mkey) = manifest_ids(&manifest)?;
-    if mkey != key.hex() {
+    let (m, id, mkey) = manifest_ids(&manifest)?;
+    if mkey != key.hex() || listed(m.get("files"))? != rec.files {
         return None;
     }
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -1620,11 +1658,15 @@ fn null_build(
     against: bool,
     out: &Path,
     fresh: bool,
+    programs: &steps::Programs,
 ) -> Option<(Vec<Diag>, Vec<Lint>, Vec<Diag>)> {
     if fresh {
-        return null_build_fresh(store, key, against, out);
+        return null_build_fresh(store, key, against, out, programs);
     }
     let rec = via_graph::null_build(store, key, manifest_key, against)?;
+    if !programs_match(&rec, programs) {
+        return None;
+    }
     let (diags, lints) = graph::decode_world(&rec.world_diags)?;
     if rec.files.is_empty() {
         return None;
@@ -1638,15 +1680,6 @@ fn null_build(
     if mkey != key.hex() {
         return None;
     }
-    let listed = |j: Option<&J>| -> Option<BTreeMap<String, Digest>> {
-        let mut out = BTreeMap::new();
-        if let Some(J::Obj(f)) = j {
-            for (p, r) in f {
-                out.insert(p.clone(), Digest::from_hex(r.get("digest")?.as_str()?)?);
-            }
-        }
-        Some(out)
-    };
     // Its `files` are the record's: the same key gave the same data files.
     if listed(m.get("files"))? != rec.files {
         return None;
