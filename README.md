@@ -54,4 +54,4 @@ The [example index](examples/README.md) separates small worlds, multi-world buil
 
 Via is distributed from source. Pin a commit for projects that depend on exact output. The [conformance suite](tools/conformance/README.md) checks reproducibility and diagnostics. A valid build can still report placement warnings. Review the affected views and set project limits with `--fail-on CODE`.
 
-[Documentation](docs/README.md) · [Open work](TODO.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Asset credits](ASSETS.md)
+[Documentation](docs/README.md) · [llms.txt](llms.txt) · [Open work](TODO.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Asset credits](ASSETS.md)

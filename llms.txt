@@ -1,0 +1,46 @@
+# Via
+
+> Via compiles TOML descriptions of game worlds into geometry, fields and object placements. Edit a feature such as a crossing and Via updates the roads and buildings that depend on it.
+
+After installation, run `via build examples/ford/world.toml --out build/ford` from the repository root, then `via check build/ford`. Check the output directory for `diagnostics.json` even when the build succeeds. Use `via explain CODE` to look up a diagnostic.
+
+Ford builds without trust. On a fresh install, `protocol.untrusted_skipped` means Via skipped its optional lint step. Trusted steps run local programs with your permissions. Review the commands and code directories before granting trust to a world or change.
+
+These links follow `main`. For reproducible output, pin the compiler and read the documentation at the same commit. Some specification entries reserve features ahead of implementation.
+
+## Get started
+
+- [Install Via or set up a development checkout](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/install.md)
+- [Move a crossing and compare two builds](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/ford/README.md)
+- [Ford source with fields, features and a named change](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/ford/world.toml)
+- [Example gallery and per-world requirements](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/README.md)
+
+## Author a world
+
+- [Specification index by task, including terrain and specialist geometry](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/README.md)
+- [TOML files, layers, includes and changes](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/documents.md)
+- [Table names, keys and allowed values](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/vocabulary.md)
+- [Formulas, functions and seeds](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/formulas.md)
+- [Fields and terrain edits](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/fields.md)
+- [Imports and joins between worlds](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/composition.md)
+- [Asset packs, model bounds and connectors](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/assets.md)
+
+## Load or extend a build
+
+- [Build directory layout and file formats](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/build.md)
+- [Godot loader, chunk streaming and scene inspection](https://raw.githubusercontent.com/softmarshmallow/via/main/engines/godot/README.md)
+- [Python SDK for generation and lint steps](https://raw.githubusercontent.com/softmarshmallow/via/main/sdk/python/README.md)
+- [Step protocol, process execution and trust](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/protocol.md)
+
+## Diagnose and verify
+
+- [Diagnostic records and source locations](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/diagnostics.md)
+- [Core diagnostic codes and suggested fixes](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/reference/diagnostics.md)
+- [Run the conformance suite](https://raw.githubusercontent.com/softmarshmallow/via/main/tools/conformance/README.md)
+- [Open work and implementation gaps](https://raw.githubusercontent.com/softmarshmallow/via/main/TODO.md)
+
+## Optional
+
+- [Compiler, library and loader responsibilities](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/layers.md)
+- [Design principles and decisions](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/doctrine.md)
+- [Contribution workflow and local checks](https://raw.githubusercontent.com/softmarshmallow/via/main/CONTRIBUTING.md)
