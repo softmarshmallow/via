@@ -874,8 +874,9 @@ Before the first Python step of a build it writes them, once, to `<store>/sdk/<d
   and NumPy in that interpreter. A missing NumPy is the script's import error, so
   `protocol.failed`, its message in the log.
 
-Shipping `viasdk` to PyPI, and whether a project's virtual environment may serve as a named program,
-are M2 packaging (Open).
+The [standalone SDK distribution](../docs/distribution.md#python-sdk-on-pypi) is for
+authoring and testing. Installing the package leaves the engine's SDK selection, step keys
+and trust rules unchanged.
 
 ## 9. Worked example
 
@@ -1080,7 +1081,7 @@ by code, severity, subject, location and `data`.
 | Whether a lint step's report files belong in the build directory. | R15's first library lint in M1, with `build.md`. |
 | The deadlines' values. | The M0 probe and M2's `basin` (a 3.5 s model). |
 | Whether a plain command may declare what it reads, to be handed less. | The first plain step whose request is too large to write; not before M2. |
-| Shipping `viasdk` outside the engine (PyPI), and whether a project's virtual environment may serve as a named program. M1's route is decided (8.1). | M2 packaging, with the trust rule unchanged. |
+| Whether a project virtual environment may serve as a named program. | Interpreter selection follows 6.1. Automatic discovery remains open. |
 | A grandchild that leaves the step's group, and grandchildren and plain commands when the engine dies on Linux and macOS: a subreaper (`PR_SET_CHILD_SUBREAPER`) or a cgroup on Linux; nothing yet on macOS. | Case 30 in the M0 probe that kills the engine. |
 | Windows behaviour (Job Object, binary stdio, mapping, no-replace move). | Hosted runners, once a push is allowed (plan, "Comes back to you later"). |
 | Waivers for lint findings (`diagnostics.md`, Severity). | The first library lint whose finding a world must accept at one place; M3. |

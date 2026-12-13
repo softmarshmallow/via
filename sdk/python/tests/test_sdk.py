@@ -227,8 +227,8 @@ class Launcher(unittest.TestCase):
     def test_input_ending_ends_the_worker(self):
         with tempfile.TemporaryDirectory() as d:
             p = _launch("def generate(step):\n    pass\n", d)
-            p.stdin.close()
-            self.assertEqual(p.wait(timeout=20), 0)
+            p.communicate(timeout=20)
+            self.assertEqual(p.returncode, 0)
 
 
 class PlainCommand(unittest.TestCase):

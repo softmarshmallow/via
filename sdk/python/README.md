@@ -1,11 +1,14 @@
 # Writing a Via step in Python
 
-`viasdk` implements [the step protocol](../../spec/protocol.md) (`via-step-1`).
-It needs Python 3.11+ and NumPy. The engine makes the SDK available to each step.
+`viasdk` implements [the step protocol](https://github.com/softmarshmallow/via/blob/main/spec/protocol.md) (`via-step-1`).
+It needs Python 3.11+ and NumPy. The Via compiler supplies its matching SDK to each step.
+The standalone package supports writing and testing steps in your own Python environment.
+It contains the Python API and worker launcher. Install [Via](https://github.com/softmarshmallow/via)
+separately to build worlds.
 
 ## Setting up
 
-[Portable Via](../../docs/install.md#portable-archives) includes Python and NumPy. The source
+[Portable Via](https://github.com/softmarshmallow/via/blob/main/docs/install.md#portable-archives) includes Python and NumPy. The source
 installer registers its interpreter. For a development
 checkout, run these commands at the repository root with `via` on your path.
 
@@ -19,7 +22,7 @@ or bundled interpreter the engine reports `protocol.no_program` when it reaches 
 
 ## Check the grade of a path
 
-Work in a copy of [Ford](../../examples/ford). Append this table to the copy of `world.toml`.
+Work in a copy of [Ford](https://github.com/softmarshmallow/via/tree/main/examples/ford). Append this table to the copy of `world.toml`.
 The lint samples each lane every four metres and warns when the grade exceeds one percent.
 
 ```toml

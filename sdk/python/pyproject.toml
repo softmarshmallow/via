@@ -5,13 +5,20 @@ name = "viasdk"
 dynamic = ["version"]
 description = "The Python side of via's step protocol (via-step-1): pure Python, never links the engine."
 requires-python = ">=3.11"
-license = { text = "MIT" }
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 # Pure Python, with NumPy as its one dependency (protocol.md 8). It is imported only where fields
 # are touched, so a missing NumPy is the script's own error (8.1), not the launcher's.
 dependencies = ["numpy>=1.26"]
 
+[project.urls]
+Source = "https://github.com/softmarshmallow/via"
+Documentation = "https://github.com/softmarshmallow/via/tree/main/sdk/python"
+Issues = "https://github.com/softmarshmallow/via/issues"
+
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
@@ -19,3 +26,6 @@ path = "viasdk/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["viasdk"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/viasdk", "/tests", "/LICENSE", "/README.md", "/pyproject.toml"]

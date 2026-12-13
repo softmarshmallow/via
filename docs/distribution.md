@@ -68,3 +68,33 @@ assets and validate `SHA256SUMS`, review OS support, notices, changes and known 
 and test installation on clean machines. Archives currently have no publisher signature
 or Apple notarization. If signing is required, sign before smoke testing and computing
 digests. Publish the reviewed draft separately only with approval for that exact version.
+
+## Python SDK on PyPI
+
+The [SDK workflow](../.github/workflows/release.yml) packages `viasdk` separately.
+The SDK version comes from [the module](../sdk/python/viasdk/__init__.py) and its major
+version follows the step protocol. Via's portable archives already include their SDK.
+Installing a wheel in a development environment leaves the compiler's copy unchanged.
+
+Changes to the SDK on main and pull requests build a source archive, build the wheel
+from that archive, and run the SDK tests with only the installed wheel and its locked
+dependencies. The `viasdk` workflow artifact contains both files. For a local rehearsal
+on Linux or macOS with Git and uv, use an empty directory outside the checkout.
+
+```sh
+scratch=$(mktemp -d)
+bash tools/dist/check_sdk.sh "$scratch"
+ls "$scratch/dist"
+```
+
+Configure [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+for project `viasdk`, owner `softmarshmallow`, repository `via`, workflow `release.yml`
+and environment `release`. Use a pending publisher before the first upload. Restrict
+the GitHub environment to tags matching `viasdk-v*`. No PyPI token is needed.
+
+To rehearse manually, leave `publish_version` blank. Only after approval for an exact
+SDK version, select the existing `viasdk-v<version>` tag in the Python SDK workflow and
+enter the exact version without the tag prefix. The workflow checks the installed
+version, tag name and commit. Only the isolated publish job can request an OIDC token.
+It downloads the tested artifact by ID and publishes both files to PyPI.
+Creating a tag alone does not publish the package. Native archive drafts remain separate.

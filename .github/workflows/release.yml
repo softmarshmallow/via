@@ -1,0 +1,84 @@
+name: Python SDK
+
+on:
+  push:
+    branches: [main]
+    paths: &sdk
+      - .github/workflows/release.yml
+      - sdk/python/**
+      - tools/dist/check_sdk.sh
+      - LICENSE
+  pull_request:
+    paths: *sdk
+  workflow_dispatch:
+    inputs:
+      publish_version:
+        description: Exact SDK version to publish from its existing viasdk-v<version> tag. Leave blank to test only.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+          enable-cache: false
+      - name: Build the sdist and test its wheel outside the checkout
+        id: package
+        run: |
+          mkdir "$RUNNER_TEMP/sdk"
+          bash tools/dist/check_sdk.sh "$RUNNER_TEMP/sdk"
+          "$RUNNER_TEMP/sdk/venv/bin/python" -I -c \
+            'from importlib.metadata import version; print("version=" + version("viasdk"))' >> "$GITHUB_OUTPUT"
+      - name: Check the requested version and tag
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ steps.package.outputs.version }}
+          REQUESTED: ${{ inputs.publish_version }}
+        run: |
+          set -euo pipefail
+          tag="viasdk-v$EXPECTED"
+          if [[ "$REQUESTED" != "$EXPECTED" || "$GITHUB_REF" != "refs/tags/$tag" ]]; then
+            echo "Select tag $tag and enter version $EXPECTED." >&2
+            exit 1
+          fi
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq '.sha')
+          test "$current" = "$GITHUB_SHA"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: viasdk
+          path: ${{ runner.temp }}/sdk/dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish_version != ''
+      && github.ref_type == 'tag' && inputs.publish_version == needs.build.outputs.version
+    runs-on: ubuntu-24.04
+    environment:
+      name: release
+      url: https://pypi.org/project/viasdk/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
