@@ -1,14 +1,9 @@
-# Run by hand only (Actions > ci > Run workflow): hosted runners are not available to this account
-# yet, so a run on every push would only fail before it starts. Restore the push and pull_request
-# triggers once they are.
-#
-# R26: same text, same bytes on macOS, Linux and Windows. Each system runs the checks of
-# CONTRIBUTING.md and the conformance runner, which writes one record per system
-# (`<os>-<arch>.json`, spec/conformance.md 5.3); the last job compares the records, the null
-# case's digest among them, across the whole matrix.
 name: ci
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -20,28 +15,43 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
+  platforms:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - id: select
+        shell: bash
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          targets = [
+              ("ubuntu-latest", "linux", "x86_64"),
+              ("ubuntu-24.04-arm", "linux", "aarch64"),
+              ("macos-latest", "macos", "aarch64"),
+              ("macos-15-intel", "macos", "x86_64"),
+              ("windows-latest", "windows", "x86_64"),
+              ("windows-11-arm", "windows", "aarch64"),
+          ]
+          if os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
+              targets = targets[:1]
+          matrix = {"include": [dict(runner=r, os=o, arch=a) for r, o, a in targets]}
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fp:
+              print("matrix=" + json.dumps(matrix), file=fp)
+          PYTHON
+
   check:
+    needs: platforms
     name: ${{ matrix.os }}-${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
-      matrix:
-        # Runner labels as GitHub names them in 2026: macos-13 is retired, so Intel macOS is
-        # macos-15-intel. ubuntu-24.04-arm and windows-11-arm are given free only to public
-        # repositories; while this repository is private those two entries need larger (paid)
-        # arm runners, or they wait for a runner that never comes and their records are missing,
-        # which across-systems then reports.
-        include:
-          - { runner: macos-latest, os: macos, arch: aarch64 }
-          - { runner: macos-15-intel, os: macos, arch: x86_64 }
-          - { runner: ubuntu-latest, os: linux, arch: x86_64 }
-          - { runner: ubuntu-24.04-arm, os: linux, arch: aarch64 }
-          - { runner: windows-latest, os: windows, arch: x86_64 }
-          - { runner: windows-11-arm, os: windows, arch: aarch64 }
+      matrix: ${{ fromJSON(needs.platforms.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
 
       # rust-toolchain.toml pins the channel and components; rustup reads it on first use.
+      - uses: astral-sh/setup-uv@v6
       - name: Toolchain
         run: rustup show active-toolchain
 
@@ -52,12 +62,13 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --workspace
+        run: cargo test --locked --workspace
 
       - name: Build the engine
-        run: cargo build --release -p via-cli
+        run: |
+          cargo build --locked -p via-cli -p via-terrain
+          cargo build --locked --release -p via-cli -p via-terrain
 
-      - uses: astral-sh/setup-uv@v6
 
       # The SDK's uv environment that crates/via-proto/src/probe.rs (venv_python) looks for:
       # sdk/python/.venv, Python 3.12, numpy. Made here so the probe tests below, which are
@@ -74,7 +85,7 @@ jobs:
       - name: Probe tests
         run: cargo test -p via-proto -- --include-ignored
 
-      - name: SDK unit tests
+      - name: SDK, reach and authoring tests
         shell: bash
         run: |
           if [ "${{ matrix.os }}" = windows ]; then
@@ -82,7 +93,35 @@ jobs:
           else
             py=sdk/python/.venv/bin/python
           fi
-          "$py" -m unittest discover -s sdk/python/tests
+          "$py" tools/check_python.py
+          via="target/release/via${{ matrix.os == 'windows' && '.exe' || '' }}"
+          VIA="$PWD/$via" VIA_LIB="$PWD/lib" "$py" examples/dunes/build.py "$RUNNER_TEMP/via-dunes"
+          PYTHONPATH=lib "$py" examples/rock/scale.py --bedding-continuity 750
+          PYTHONPATH=lib "$py" examples/coast/ground_demo.py --out "$RUNNER_TEMP/via-ground-demo"
+          PYTHONPATH=lib "$py" examples/masonry/breach.py --out "$RUNNER_TEMP/via-breach-demo"
+          "$via" pack check lib/packs/broadleaf.toml
+          VIA_LIB="$PWD/lib" "$via" build examples/vegetation/broadleaf_world.toml --out "$RUNNER_TEMP/via-broadleaf"
+          "$via" check "$RUNNER_TEMP/via-broadleaf"
+
+      - name: Installed examples and Godot reader
+        if: matrix.os == 'linux' && matrix.arch == 'x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHON="$PWD/sdk/python/.venv/bin/python"
+          prefix="$RUNNER_TEMP/via install"
+          ./install.sh --prefix "$prefix" --python "$PYTHON"
+          export VIA="$prefix/bin/via"
+          "$VIA" build examples/ford/world.toml --change downstream --out "$RUNNER_TEMP/ford"
+          "$VIA" check "$RUNNER_TEMP/ford"
+          "$VIA" build examples/basin/world.toml --out "$RUNNER_TEMP/basin"
+          "$VIA" check "$RUNNER_TEMP/basin"
+          file=Godot_v4.7.2-stable_linux.x86_64
+          curl --fail --location --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$file.zip" -o "$RUNNER_TEMP/godot.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          export GODOT="$RUNNER_TEMP/godot/$file"
+          engines/godot/tests/run.sh --headless
 
       - name: Conformance runner self-tests
         shell: bash
@@ -101,7 +140,8 @@ jobs:
         run: >
           uv run --project tools/conformance python -m via_conformance run
           --via target/release/via${{ matrix.os == 'windows' && '.exe' || '' }}
-          --milestone 0
+          --test-via target/debug/via${{ matrix.os == 'windows' && '.exe' || '' }}
+          --milestone 7 --jobs 2
           --record records
 
       - name: Keep the record
@@ -115,7 +155,7 @@ jobs:
   across-systems:
     name: same bytes across systems
     needs: check
-    if: always()
+    if: always() && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -135,8 +175,8 @@ jobs:
           ls records
           shopt -s nullglob
           files=(records/*.json)
-          if [ "${#files[@]}" -lt 2 ]; then
-            echo "fewer than two records: nothing to compare" >&2
+          if [ "${#files[@]}" -ne 6 ]; then
+            echo "expected records from all six targets" >&2
             exit 1
           fi
           first="${files[0]}"
