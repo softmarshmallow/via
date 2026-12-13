@@ -15,3 +15,13 @@ from viasdk import (
     metres,
     request,
 )
+
+
+def runtime_path():
+    """Return the installed wheel's runtime directory for copying examples and loaders."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent / "_runtime"
+    if not (root / "via-distribution.json").is_file():
+        raise FileNotFoundError("runtime_path() requires the installed libvia platform wheel")
+    return root

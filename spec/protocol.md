@@ -593,13 +593,21 @@ A malformed or unreadable config, an invalid entry or a configured path that no 
 never falls back. The portable distribution finds its root from the running `bin/via`
 (`bin/via.exe` on Windows), never from the working folder. Its root must contain a
 `via-distribution.json` object with `"format": "via-distribution-1"` and a `version` string
-equal to the engine's package version. Only these two defaults exist, at fixed paths under
-that root, and only when the corresponding file exists.
+equal to the engine's package version. The portable archives provide these defaults when the corresponding files exist.
 
 | Name | macOS and Linux | Windows |
 |---|---|---|
 | `python` | `runtime/python/bin/python3.12` | `runtime/python/python.exe` |
 | `via-terrain` | `bin/via-terrain` | `bin/via-terrain.exe` |
+
+For a [platform wheel](../docs/distribution.md#python-wheels-on-pypi), the marker
+also carries `"runtime": "wheel"`. The native worker stays at the same relative
+path. The launcher sets `VIA_WHEEL_PYTHON` to the absolute `sys.executable` of the
+installing environment, preserving its virtual environment symlink. Only a matching
+wheel marker admits this Python default. The path must name an existing file.
+The engine removes the override from child environments. Its default Python
+gets the carried SDK on `PYTHONPATH` and retains access to the environment's NumPy.
+The same explicit program configuration takes precedence in either distribution.
 
 For example, after moving the distribution to `/opt/via`, `command = ["via-terrain"]`
 uses `/opt/via/bin/via-terrain` unless configured. No default writes a config entry or
@@ -878,9 +886,9 @@ Before the first Python step of a build it writes them, once, to `<store>/sdk/<d
   and NumPy in that interpreter. A missing NumPy is the script's import error, so
   `protocol.failed`, its message in the log.
 
-The [standalone SDK distribution](../docs/distribution.md#python-sdk-on-pypi) is for
-authoring and testing. Installing the package leaves the engine's SDK selection, step keys
-and trust rules unchanged.
+In a [wheel installation](../docs/distribution.md#python-wheels-on-pypi), `via.runtime_path()`
+returns the installed runtime directory for copying examples and loader files. The
+compiler still supplies its carried SDK to steps. The trust rules remain the same.
 
 ## 9. Worked example
 

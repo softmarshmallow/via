@@ -69,24 +69,42 @@ and test installation on clean machines. Archives currently have no publisher si
 or Apple notarization. If signing is required, sign before smoke testing and computing
 digests. Publish the reviewed draft separately only with approval for that exact version.
 
-## Python SDK on PyPI
+## Python wheels on PyPI
 
-The [SDK workflow](../.github/workflows/release.yml) packages `libvia` separately.
-Install `libvia` and use `import via`. Existing `viasdk` imports and the `python -m viasdk` launcher remain available.
-The SDK version comes from [the module](../sdk/python/viasdk/__init__.py) and its major
-version follows the step protocol. Via's portable archives already include their SDK.
-Installing a wheel in a development environment leaves the compiler's copy unchanged.
+The [wheel workflow](../.github/workflows/release.yml) packages the native compiler,
+terrain worker, libraries, Ford example, Godot reader and Python SDK together. The
+`libvia` package uses the installing interpreter and declares NumPy as a dependency.
+The [package version](../sdk/python/viasdk/__init__.py) follows the step protocol.
+The [engine version](../Cargo.toml) in each runtime marker matches `via --version`.
 
-Changes to the SDK on main and pull requests build a source archive, build the wheel
-from that archive, and run the SDK tests with only the installed wheel and its locked
-dependencies. The `libvia` workflow artifact contains both files. For a local rehearsal
-on Linux or macOS with Git and uv, use an empty directory outside the checkout.
+Publish only the six `py3-none-<platform>` wheels. The native tools run as separate
+processes, so one wheel per platform works across supported Python versions.
+An SDK-only source archive would leave users without a compiler. The
+[portable archives](install.md#portable-archives) also supply Python and NumPy.
+
+Each runner builds both programs, packages the tracked inputs, installs its wheel
+into a fresh environment and runs the SDK tests, a Ford edit, trust checks and
+both workers. The verifier collects the six tested artifacts and checks their
+filenames, wheel metadata, executable permissions and engine revisions.
+
+To rehearse from a checkout on macOS or Linux with Git, Rust and uv, run
 
 ```sh
-scratch=$(mktemp -d)
-bash tools/dist/check_sdk.sh "$scratch"
-ls "$scratch/dist"
+export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=debuginfo
+if [ "$(uname -s)" = Linux ]; then
+  bash tools/dist/build_manylinux.sh "$(uname -m)"
+else
+  MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --locked --release -p via-cli -p via-terrain
+fi
+out=$(mktemp -d)
+uv run --no-project --python 3.12 python tools/dist/build_wheel.py "$out"
+uv run --no-project --python 3.12 python tools/dist/smoke_wheel.py "$out"/*.whl
 ```
+
+Linux builds use Docker and a pinned manylinux 2.28 image for the native architecture.
+The packaging script checks the digests of both inspected ELF files. On Windows,
+use a native Rust release build and run the same two Python tools with Python 3.12,
+passing the wheel's full path to the second command.
 
 Configure [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 for project `libvia`, owner `softmarshmallow`, repository `via`, workflow `release.yml`
@@ -94,8 +112,8 @@ and environment `release`. Use a pending publisher before the first upload. Rest
 the GitHub environment to tags matching `libvia-v*`. No PyPI token is needed.
 
 To rehearse manually, leave `publish_version` blank. Only after approval for an exact
-SDK version, select the existing `libvia-v<version>` tag in the Python SDK workflow and
+SDK version, select the existing `libvia-v<version>` tag in the libvia wheels workflow and
 enter the exact version without the tag prefix. The workflow checks the installed
 version, tag name and commit. Only the isolated publish job can request an OIDC token.
-It downloads the tested artifact by ID and publishes both files to PyPI.
+It downloads the tested artifact by ID and publishes the six wheels to PyPI.
 Creating a tag alone does not publish the package. Native archive drafts remain separate.

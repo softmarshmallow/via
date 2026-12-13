@@ -7,12 +7,20 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
 
-static DISTRIBUTION: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
+const WHEEL_PYTHON: &str = "VIA_WHEEL_PYTHON";
+
+struct Distribution {
+    root: PathBuf,
+    wheel: bool,
+    python: Option<PathBuf>,
+}
+
+static DISTRIBUTION: LazyLock<Option<Distribution>> = LazyLock::new(|| {
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
-    distribution_root(&exe).map(Path::to_path_buf)
+    distribution(&exe, std::env::var_os(WHEEL_PYTHON).map(PathBuf::from))
 });
 
-fn distribution_root(exe: &Path) -> Option<&Path> {
+fn distribution(exe: &Path, wheel_python: Option<PathBuf>) -> Option<Distribution> {
     if !exe.is_absolute()
         || !exe.ends_with(if cfg!(windows) {
             "bin/via.exe"
@@ -25,34 +33,58 @@ fn distribution_root(exe: &Path) -> Option<&Path> {
     let root = exe.parent()?.parent()?;
     let bytes = std::fs::read(root.join("via-distribution.json")).ok()?;
     let marker: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-    (marker["format"] == "via-distribution-1" && marker["version"] == env!("CARGO_PKG_VERSION"))
-        .then_some(root)
+    if marker["format"] != "via-distribution-1" || marker["version"] != env!("CARGO_PKG_VERSION") {
+        return None;
+    }
+    let wheel = marker["runtime"] == "wheel";
+    let python = if wheel {
+        // The wheel launcher passes its own interpreter. Keep the venv path even if it is a symlink.
+        wheel_python.filter(|p| p.is_absolute())
+    } else {
+        Some(root.join(if cfg!(windows) {
+            "runtime/python/python.exe"
+        } else {
+            "runtime/python/bin/python3.12"
+        }))
+    };
+    Some(Distribution {
+        root: root.to_path_buf(),
+        wheel,
+        python,
+    })
 }
 
-fn shipped(root: &Path, name: &str) -> Option<PathBuf> {
-    let path = root.join(match name {
-        "python" if cfg!(windows) => "runtime/python/python.exe",
-        "python" => "runtime/python/bin/python3.12",
-        "via-terrain" if cfg!(windows) => "bin/via-terrain.exe",
-        "via-terrain" => "bin/via-terrain",
+fn shipped(dist: &Distribution, name: &str) -> Option<PathBuf> {
+    let path = match name {
+        "python" => dist.python.clone()?,
+        "via-terrain" if cfg!(windows) => dist.root.join("bin/via-terrain.exe"),
+        "via-terrain" => dist.root.join("bin/via-terrain"),
         _ => return None,
-    });
+    };
     path.is_file().then_some(path)
 }
 
 /// The same Python environment for plain commands and workers (6.1, 8.1).
 pub fn python_env(cmd: &mut Command, sdk: Option<&Path>) {
+    python_env_at(cmd, sdk, DISTRIBUTION.as_ref());
+}
+
+fn python_env_at(cmd: &mut Command, sdk: Option<&Path>, dist: Option<&Distribution>) {
     cmd.env("PYTHONHASHSEED", "0")
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .env("PYTHONSAFEPATH", "1")
         .env("PYTHONUTF8", "1");
-    let portable = DISTRIBUTION
-        .as_deref()
-        .and_then(|root| shipped(root, "python"));
-    if portable.as_deref() == Some(Path::new(cmd.get_program())) {
-        cmd.env_remove("PYTHONHOME")
-            .env("PYTHONNOUSERSITE", "1")
-            .env_remove("PYTHONPATH");
+    if dist.is_some_and(|d| d.wheel) {
+        cmd.env_remove(WHEEL_PYTHON);
+    }
+    if let Some(install) =
+        dist.filter(|d| shipped(d, "python").as_deref() == Some(Path::new(cmd.get_program())))
+    {
+        cmd.env_remove("PYTHONHOME").env_remove("PYTHONPATH");
+        // The portable runtime owns NumPy. A wheel may use a user-site installation.
+        if !install.wheel {
+            cmd.env("PYTHONNOUSERSITE", "1");
+        }
         if let Some(sdk) = sdk {
             cmd.env("PYTHONPATH", sdk);
         }
@@ -111,12 +143,16 @@ pub fn config_dir() -> Option<PathBuf> {
 
 /// Resolves a program name through config first, then the two fixed distribution defaults.
 pub fn resolve(name: &str, config_dir: &Path) -> Result<PathBuf, ProgramError> {
-    resolve_at(name, config_dir, DISTRIBUTION.as_deref())
+    resolve_at(name, config_dir, DISTRIBUTION.as_ref())
 }
 
-fn resolve_at(name: &str, config_dir: &Path, root: Option<&Path>) -> Result<PathBuf, ProgramError> {
+fn resolve_at(
+    name: &str,
+    config_dir: &Path,
+    dist: Option<&Distribution>,
+) -> Result<PathBuf, ProgramError> {
     match configured(name, config_dir) {
-        Err(e @ ProgramError::NotConfigured { .. }) => root.and_then(|r| shipped(r, name)).ok_or(e),
+        Err(e @ ProgramError::NotConfigured { .. }) => dist.and_then(|d| shipped(d, name)).ok_or(e),
         other => other,
     }
 }
@@ -193,7 +229,10 @@ mod tests {
         std::fs::write(&native, "").unwrap();
         let marker = root.join("via-distribution.json");
         let config = root.join("config.toml");
-        let resolve = |name| resolve_at(name, root, distribution_root(&exe));
+        let resolve = |name| {
+            let dist = distribution(&exe, Some(native.clone()));
+            resolve_at(name, root, dist.as_ref())
+        };
         assert!(resolve("python").is_err());
         for bad in ["{", r#"{"format":"via-distribution-1","version":"other"}"#] {
             std::fs::write(&marker, bad).unwrap();
@@ -228,6 +267,64 @@ mod tests {
         assert_eq!(resolve("via-terrain").unwrap(), native);
         std::fs::remove_file(&native).unwrap();
         assert!(resolve("via-terrain").is_err());
+    }
+
+    #[test]
+    fn wheel_python_is_a_default_only_for_the_matching_wheel() {
+        let install = tempfile::tempdir().unwrap();
+        let root = install.path();
+        let bin = root.join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let exe = bin.join(format!("via{}", std::env::consts::EXE_SUFFIX));
+        let terrain = bin.join(format!("via-terrain{}", std::env::consts::EXE_SUFFIX));
+        let python = root.join("venv python");
+        std::fs::write(&terrain, "").unwrap();
+        std::fs::write(&python, "").unwrap();
+        let marker = root.join("via-distribution.json");
+        let write_marker = |version: &str| {
+            let value = serde_json::json!({
+                "format": "via-distribution-1", "version": version, "runtime": "wheel"
+            });
+            std::fs::write(&marker, value.to_string()).unwrap();
+        };
+        write_marker("wrong");
+        assert!(distribution(&exe, Some(python.clone())).is_none());
+        write_marker(env!("CARGO_PKG_VERSION"));
+        for path in [
+            None,
+            Some(PathBuf::from("relative")),
+            Some(root.join("missing")),
+        ] {
+            let dist = distribution(&exe, path).unwrap();
+            assert!(resolve_at("python", root, Some(&dist)).is_err());
+            assert_eq!(
+                resolve_at("via-terrain", root, Some(&dist)).unwrap(),
+                terrain
+            );
+        }
+        let wheel = distribution(&exe, Some(python.clone())).unwrap();
+        let resolve = || resolve_at("python", root, Some(&wheel));
+        assert_eq!(resolve().unwrap(), python);
+        let config = root.join("config.toml");
+        std::fs::write(&config, "[program.python]").unwrap();
+        assert!(matches!(resolve(), Err(ProgramError::BadConfig { .. })));
+        let custom = root.join("custom");
+        std::fs::write(
+            &config,
+            format!("[program.python]\npath = '{}'", custom.display()),
+        )
+        .unwrap();
+        assert_eq!(resolve().unwrap(), custom);
+
+        let sdk = root.join("sdk");
+        let mut cmd = Command::new(&python);
+        python_env_at(&mut cmd, Some(&sdk), Some(&wheel));
+        let env: std::collections::BTreeMap<_, _> = cmd.get_envs().collect();
+        let key = std::ffi::OsStr::new;
+        assert_eq!(env[key("PYTHONPATH")], Some(sdk.as_os_str()));
+        assert_eq!(env[key("PYTHONHOME")], None);
+        assert_eq!(env[key(WHEEL_PYTHON)], None);
+        assert!(!env.contains_key(key("PYTHONNOUSERSITE")));
     }
 
     #[test]

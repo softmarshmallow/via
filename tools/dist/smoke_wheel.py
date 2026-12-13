@@ -1,0 +1,108 @@
+"""Install and exercise one local libvia wheel outside the source checkout."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+from smoke import PYTHON_CHECK, ROOT, WINDOWS, engine_version, read, require, runner, smoke_cli
+
+SDK_CHECK = """\
+from importlib.metadata import version
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import via
+import viasdk
+from viasdk import _wire
+
+prefix = Path(sys.prefix).resolve()
+for module in via, viasdk:
+    assert Path(module.__file__).resolve().is_relative_to(prefix), module.__file__
+assert version("libvia") == via.__version__ == viasdk.__version__
+assert via.__all__ == viasdk.__all__
+assert all(getattr(via, name) is getattr(viasdk, name) for name in via.__all__)
+
+# The terrain console script is itself a protocol worker. The CLI's native
+# terrain build separately checks the private binary used for named steps.
+request = _wire.encode({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                        "params": {"protocol": via.PROTOCOL}})
+result = subprocess.run([sys.argv[1]], input=request, stdout=subprocess.PIPE,
+                        check=True, timeout=30)
+reply = json.loads(_wire.read_frame(io.BytesIO(result.stdout)))
+assert reply["id"] == 1 and reply["result"]["protocol"] == via.PROTOCOL, reply
+assert reply["result"]["sdk"] == {"name": "via-step", "version": sys.argv[2]}, reply
+assert via.runtime_path() == Path(via.__file__).resolve().parent / "_runtime"
+print(json.dumps([via.__version__, str(via.runtime_path())]))
+"""
+
+
+def install(wheel, work):
+    venv = work / "venv"
+    scripts = venv / ("Scripts" if WINDOWS else "bin")
+    python = scripts / ("python.exe" if WINDOWS else "python")
+    env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(venv))
+    # Windows ARM64 CI pins the native interpreter to avoid x64 emulation.
+    interpreter = env.get("UV_PYTHON") or "3.12"
+    subprocess.run(
+        ["uv", "sync", "--project", ROOT / "sdk/python", "--locked",
+         "--no-install-project", "--python", interpreter],
+        cwd=work, env=env, check=True,
+    )
+    subprocess.run(["uv", "pip", "install", "--python", python, "--no-deps", wheel],
+                   cwd=work, env=env, check=True)
+    subprocess.run(["uv", "pip", "check", "--python", python], cwd=work, env=env, check=True)
+    return python
+
+
+def smoke_wheel(wheel, work):
+    python = install(wheel, work)
+    run = runner(work)
+    version = engine_version()
+
+    def script(name):
+        return python.with_name(name + ".exe" if WINDOWS else name)
+
+    print(run(python, "-I", "-B", "-c", PYTHON_CHECK, python.parent.parent), flush=True)
+    sdk, path = json.loads(run(python, "-I", "-B", "-c", SDK_CHECK, script("via-terrain"), version))
+    print(f"libvia {sdk}", flush=True)
+    bundle = Path(path)
+    require(read(bundle / "via-distribution.json")["version"] == version, "Wrong engine version")
+    require(not (bundle / "runtime/python").exists(), "Wheel contains a standalone Python runtime")
+    actual = run(python, "-m", "via", "--version")
+    require(actual == f"via {version}", f"Unexpected python -m via version {actual!r}")
+
+    # The tests add their parent to PYTHONPATH. Copy only the tests so their
+    # subprocesses have to import the installed SDK, too.
+    tests = work / "tests"
+    tests.mkdir()
+    for source in (ROOT / "sdk/python/tests").glob("test*.py"):
+        shutil.copyfile(source, tests / source.name)
+    output = run(python, "-I", "-B", "-m", "unittest", "discover", "-s", tests)
+    print(output, flush=True)
+    count = re.search(r"Ran (\d+) tests", output)
+    require(count and int(count[1]) >= 40, "Incomplete SDK suite")
+    smoke_cli(bundle, version, work, run, script("via"), script("via-cavern"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    wheel = parser.parse_args().wheel.resolve()
+    require(wheel.is_file() and wheel.suffix == ".whl", f"Expected a local wheel, got {wheel}")
+    with tempfile.TemporaryDirectory(prefix="via-wheel-") as tmp:
+        work = Path(tmp).resolve()
+        require(not work.is_relative_to(ROOT), "Choose a temporary folder outside the checkout")
+        smoke_wheel(wheel, work)
+    print(f"PASS {wheel.name}")
+
+
+if __name__ == "__main__":
+    main()

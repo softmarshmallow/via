@@ -1,4 +1,4 @@
-"""Run an unpacked Via archive as a new user, outside the source checkout."""
+"""Exercise an installed Via CLI as a new user, outside the source checkout."""
 
 import argparse
 import json
@@ -52,12 +52,16 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def engine_version():
+    with (ROOT / "Cargo.toml").open("rb") as manifest:
+        return tomllib.load(manifest)["workspace"]["package"]["version"]
+
+
 def extract(archive, scratch):
     unpack = scratch / "unpack"
     options = {} if archive.suffix == ".zip" else {"filter": "data"}
     shutil.unpack_archive(archive, unpack, **options)
-    with (ROOT / "Cargo.toml").open("rb") as manifest:
-        version = tomllib.load(manifest)["workspace"]["package"]["version"]
+    version = engine_version()
     system = {"Darwin": "macos", "Windows": "windows", "Linux": "linux"}[platform.system()]
     machine = platform.machine().lower()
     arch = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}[machine]
@@ -83,9 +87,8 @@ def isolated_env(home):
     return env
 
 
-def smoke(bundle, version, work, godot):
+def runner(work):
     env = isolated_env(work / "home")
-    via = bundle / "bin" / ("via.exe" if WINDOWS else "via")
 
     def run(*args):
         result = subprocess.run(
@@ -95,6 +98,11 @@ def smoke(bundle, version, work, godot):
         require(result.returncode == 0, f"{args} exited {result.returncode}\n{result.stdout}")
         return result.stdout.strip()
 
+    return run
+
+
+def smoke_cli(bundle, version, work, run, via, cavern, *, relocate=False):
+    """Exercise the installed entry points, libraries and workers with a fresh profile."""
     def build(world, out, *args):
         run(via, "build", world, "--out", out, *args)
         run(via, "check", out)
@@ -120,10 +128,7 @@ def smoke(bundle, version, work, godot):
 
     actual = run(via, "--version")
     require(actual == f"via {version}", f"Unexpected CLI version {actual!r}")
-    runtime = bundle / "runtime/python"
-    python = runtime / ("python.exe" if WINDOWS else "bin/python3.12")
-    print(actual, run(python, "-I", "-B", "-c", PYTHON_CHECK, runtime), flush=True)
-    cavern = bundle / "bin" / ("via-cavern.cmd" if WINDOWS else "via-cavern")
+    print(actual, flush=True)
     require("--packgen" in run(cavern, "--help"), "Missing via-cavern help")
 
     ford = shutil.copytree(bundle / "examples/ford", work / "ford")
@@ -155,15 +160,28 @@ def smoke(bundle, version, work, godot):
             and course["attrs"]["ends"] == "sea", f"Unexpected course: {course}")
     require(not any(r["code"].startswith("step.facts.") for r in facts), f"Terrain facts: {facts}")
 
-    # Changing the installation path must not reset trust or bind a project to
-    # the old location. Force a new worker process and cold rebuild at each path.
-    original = bundle
-    terrain_id = read(terrain / "manifest.json")["id"]
-    for location in (work / "alternate", original):
-        bundle = bundle.rename(location)
-        via = bundle / "bin" / via.name
-        rebuilt, _ = trusted("derived/terrain_holds", "facts")
-        require(read(rebuilt / "manifest.json")["id"] == terrain_id, "Relocation changed the build")
+    if relocate:
+        # Only a portable archive may move. Console scripts in a venv bind its original path.
+        original = bundle
+        terrain_id = read(terrain / "manifest.json")["id"]
+        for location in (work / "alternate", original):
+            bundle = bundle.rename(location)
+            via = bundle / "bin" / via.name
+            rebuilt, _ = trusted("derived/terrain_holds", "facts")
+            require(read(rebuilt / "manifest.json")["id"] == terrain_id, "Relocation changed the build")
+
+    require(not any((work / "home").rglob("config.toml")), "Build wrote a program configuration")
+    return moved
+
+
+def smoke(bundle, version, work, godot):
+    run = runner(work)
+    runtime = bundle / "runtime/python"
+    python = runtime / ("python.exe" if WINDOWS else "bin/python3.12")
+    print(run(python, "-I", "-B", "-c", PYTHON_CHECK, runtime), flush=True)
+    via = bundle / "bin" / ("via.exe" if WINDOWS else "via")
+    cavern = bundle / "bin" / ("via-cavern.cmd" if WINDOWS else "via-cavern")
+    moved = smoke_cli(bundle, version, work, run, via, cavern, relocate=True)
 
     if godot:
         project = work / "game"

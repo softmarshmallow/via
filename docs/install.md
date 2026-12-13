@@ -1,5 +1,64 @@
 # Installing Via
 
+## Install with pip
+
+Start in an activated Python 3.11+ virtual environment. The following command pins the
+preview package. It requires a wheel for your system on the selected index.
+
+```sh
+python -m pip install libvia==1.0.0a0
+python -c "import via; print(via.__version__, via.runtime_path())"
+via --version
+python -m via --version
+```
+
+The six native wheel targets are macOS 11+ on Apple silicon and Intel x64, Windows on
+ARM64 and x64, and Linux with glibc 2.28+ on ARM64 and x64. Pip resolves NumPy 1.26+
+for the environment. If the preview is unavailable for your system, use a matching
+[portable archive](#portable-archives) or [build from source](#building-from-source).
+
+The `libvia` version identifies the Python package. Both CLI commands print the bundled
+engine version. Use `python -m via` in place of `via` to select a particular interpreter.
+The wheel uses the installing environment's Python and NumPy for steps. Existing explicit
+program registrations and library paths take precedence. An empty `VIA_CONFIG_DIR` folder
+and an unset `VIA_LIB` give you a clean profile.
+
+### First build
+
+Run these commands in an empty working directory. Keep edits in the copy so they survive
+package upgrades.
+
+```sh
+python -c "from pathlib import Path; import shutil, via; shutil.copytree(via.runtime_path() / 'examples/ford', Path('ford'))"
+via build ford/world.toml --out build/ford
+via check build/ford
+via build ford/world.toml --change downstream --against build/ford --out build/moved
+via check build/moved
+```
+
+Ford needs no additional models. The optional lint can report `protocol.untrusted_skipped`.
+Review the step commands and code before granting [trust](../spec/protocol.md). See
+`build/moved/changes.json` for the effect of moving the crossing.
+
+### Files in the wheel
+
+`via.runtime_path()` returns a `pathlib.Path` for the installed package's `via/_runtime`
+directory. The console commands locate these files automatically.
+
+| Command or resource | Location under `via.runtime_path()` |
+|---|---|
+| `via` or `python -m via` | `bin/via` (`bin/via.exe` on Windows) |
+| `via-terrain` worker | `bin/via-terrain` (`bin/via-terrain.exe` on Windows) |
+| `via-cavern --help` | `tools/caverns/author.py` |
+| Libraries and stock packs | `lib/` |
+| Ford example | `examples/ford/` |
+| [Godot reader](../engines/godot/README.md) | `integrations/godot/addons/via_loader/` |
+
+To install the reader in a Godot project, copy the entire `via_loader` directory into the
+project's `addons/` directory. Keep that copy under version control. For package upgrades,
+test the new version in a separate environment before switching projects that reference
+its packs. To remove the wheel, run `python -m pip uninstall libvia` in its environment.
+
 ## Portable archives
 
 Check [GitHub Releases](https://github.com/softmarshmallow/via/releases) for a file matching
@@ -166,7 +225,7 @@ the project's loader and your shell profile stay in place.
 
 ## 6. Distribution
 
-See [portable archives](#portable-archives) for installation and
+See [pip installation](#install-with-pip) or [portable archives](#portable-archives) for setup and
 [building and verifying a distribution](distribution.md) for the release process.
 The source checkout includes additional authoring examples, tests and the glTF exporter.
 

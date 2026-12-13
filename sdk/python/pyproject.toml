@@ -3,14 +3,19 @@ name = "libvia"
 # The SDK's major version is the protocol's: libvia 1.x speaks via-step-1 and nothing else.
 # Read from viasdk/__init__.py so the two never disagree.
 dynamic = ["version"]
-description = "Python SDK for writing Via world generation, lint and export steps."
+description = "Via world compiler, terrain worker, libraries and Python SDK."
 requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-# Pure Python, with NumPy as its one dependency (protocol.md 8). It is imported only where fields
+# The step API imports NumPy only where fields
 # are touched, so a missing NumPy is the script's own error (8.1), not the launcher's.
 dependencies = ["numpy>=1.26"]
+
+[project.scripts]
+via = "via._cli:main"
+via-terrain = "via._cli:terrain"
+via-cavern = "via._cli:cavern"
 
 [project.urls]
 Source = "https://github.com/softmarshmallow/via"
@@ -27,5 +32,4 @@ path = "viasdk/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["via", "viasdk"]
 
-[tool.hatch.build.targets.sdist]
-include = ["/via", "/viasdk", "/tests", "/LICENSE", "/README.md", "/pyproject.toml"]
+[tool.hatch.build.targets.wheel.hooks.custom]

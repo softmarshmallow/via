@@ -140,6 +140,16 @@ def notices(root, cache, target):
                 (licenses / Path(member.name).name).write_bytes(src.extractfile(member).read())
     if not (licenses / "LICENSE.cpython.txt").is_file():
         raise ValueError("Missing Python distribution notices")
+    rust_notices(root, target, [
+        f"Python {PYTHON} from {UPSTREAM}/releases/tag/{BUILD}.",
+        "See notices/LICENSE* for the upstream license collection and runtime/python for CPython.",
+        "NumPy and its native dependency notices are under site-packages/numpy-*.dist-info/licenses.",
+    ])
+
+
+def rust_notices(root, target, preamble=()):
+    licenses = root / "notices"
+    licenses.mkdir(exist_ok=True)
     rust = Path(command("rustc", "--print", "sysroot")) / "share/doc/rust"
     shutil.copy2(rust / "COPYRIGHT-library.html", licenses)
     shutil.copytree(rust / "licenses", licenses / "licenses")
@@ -149,10 +159,7 @@ def notices(root, cache, target):
     used = {tuple(line.split()[:2]) for line in tree.splitlines()}
     metadata = json.loads(command("cargo", "metadata", *args, "--format-version", "1",
                                   "--filter-platform", target))
-    lines = [
-        f"Python {PYTHON} from {UPSTREAM}/releases/tag/{BUILD}.",
-        "See notices/LICENSE* for the upstream license collection and runtime/python for CPython.",
-        "NumPy and its native dependency notices are under site-packages/numpy-*.dist-info/licenses.",
+    lines = [*preamble,
         "See notices/COPYRIGHT-library.html for the Rust standard library.",
         "", "Rust dependencies", "",
     ]
@@ -186,12 +193,16 @@ def copy_inputs(root, release, windows):
         dest = root / item.replace("engines/godot/", "integrations/godot/")
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(src, dest)
-    shutil.copyfile(ROOT / "tools/dist/README.md", root / "README.md")
     binary = root / "bin"
     binary.mkdir()
     for prog in ("via", "via-terrain"):
         file = prog + (".exe" if windows else "")
         shutil.copy2(release / file, binary / file)
+
+
+def portable_launchers(root, windows):
+    shutil.copyfile(ROOT / "tools/dist/README.md", root / "README.md")
+    binary = root / "bin"
     if windows:
         launcher = binary / "via-cavern.cmd"
         launcher.write_text(
@@ -219,6 +230,7 @@ def package(os_name, arch, out, cache):
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         root = Path(tmp) / archive.name.removesuffix(".tar.gz").removesuffix(".zip")
         copy_inputs(root, release, os_name == "windows")
+        portable_launchers(root, os_name == "windows")
         manifest = {"format": "via-distribution-1", "version": version,
                     "os": os_name, "arch": ARCH[arch], "commit": command("git", "rev-parse", "HEAD")}
         manifest.update(install_runtime(root, cache, os_name, arch))

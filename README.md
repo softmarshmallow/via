@@ -8,30 +8,34 @@
 
 The [street edit](examples/demo/changes/bend.toml) changes one path. The town goes from 54 houses to 53. The [example](examples/demo/README.md) measures how the houses turn, whether doors face the street and where trees can still grow. Both views use the same camera and the optional Kenney building kit.
 
-For Python step authors, `python -m pip install --pre libvia` provides `import via`.
-The [SDK](sdk/python/README.md) also ships with the compiler.
+## Install
+
+Use Python 3.11 or newer in an activated virtual environment. When the matching preview wheel is available from your package index, install the compiler and [Python SDK](sdk/python/README.md) together.
+
+```sh
+python -m pip install libvia==1.0.0a0
+python -c "import via; print(via.runtime_path())"
+via --version
+python -m via --version
+```
+
+The wheel targets macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. Pip installs NumPy. The package provides `via`, the `via-terrain` worker and the `via-cavern` authoring tool. The wheel and compiler have separate version numbers.
+
+If pip finds no matching preview, check for a [portable archive](docs/install.md#portable-archives) with Python included or [build from source](docs/install.md#building-from-source).
 
 ## Try a first edit
 
-Check [GitHub Releases](https://github.com/softmarshmallow/via/releases) for a [portable archive](docs/install.md#portable-archives) for macOS, Windows or Linux. It includes Python, NumPy, the matching SDK and the Ford example. Extract the folder and add its `bin` directory to `PATH`.
-
-If your target has no published archive yet, [build from source](docs/install.md#1-requirements). On macOS or Linux with [Rustup](https://rustup.rs) and [uv](https://docs.astral.sh/uv/), run
+From a new, writable directory, copy the bundled Ford example and move its crossing downstream. These commands work in a POSIX shell or PowerShell.
 
 ```sh
-git clone https://github.com/softmarshmallow/via.git
-cd via
-./install.sh
-. "$HOME/.via/env.sh"
-```
-
-From the extracted folder or the checkout, run
-
-```sh
-via build examples/ford/world.toml --out build/ford
+python -c "from pathlib import Path; import shutil, via; shutil.copytree(via.runtime_path() / 'examples/ford', Path('ford'))"
+via build ford/world.toml --out build/ford
 via check build/ford
-via build examples/ford/world.toml --change downstream --against build/ford --out build/ford-downstream
+via build ford/world.toml --change downstream --against build/ford --out build/ford-downstream
 via check build/ford-downstream
 ```
+
+With a portable archive or a source checkout, skip the copy and use `examples/ford/world.toml` from its root. The [installation guide](docs/install.md) shows where to find the libraries and Godot reader.
 
 This example needs no model download or engine editor. On a fresh install the optional lint step reports `protocol.untrusted_skipped`. Via can still build and check the result. A trusted step runs local code with your permissions. Inspect the listed programs and code folders before granting trust in a [world that uses steps](spec/protocol.md).
 

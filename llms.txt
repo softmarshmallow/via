@@ -2,7 +2,11 @@
 
 > Via compiles TOML descriptions of game worlds into geometry, fields and object placements. Edit a feature such as a crossing and Via updates the roads and buildings that depend on it.
 
-After installation, run `via build examples/ford/world.toml --out build/ford` from the extracted portable folder or repository root, then `via check build/ford`. Check the output directory for `diagnostics.json` even when the build succeeds. Use `via explain CODE` to look up a diagnostic.
+Use Python 3.11+ and `python -m pip install libvia==1.0.0a0` when the matching preview wheel is available. Pip installs NumPy. The native targets are macOS 11+, Windows and Linux with glibc 2.28+, each on ARM64 and x64. If no wheel is available, use a portable archive or a source build.
+
+Use `import via` for the Python API. Check the engine with `via --version` or `python -m via --version`. The other commands are `via-terrain` for the terrain worker and `via-cavern` for cavern authoring. In a wheel, `via.runtime_path()` returns the installed `via/_runtime` directory as a pathlib.Path. It contains `bin/`, `lib/`, `examples/ford/` and the Godot reader at `integrations/godot/addons/via_loader/`.
+
+From a writable directory, copy Ford with `python -c "from pathlib import Path; import shutil, via; shutil.copytree(via.runtime_path() / 'examples/ford', Path('ford'))"`. Run `via build ford/world.toml --out build/ford` and `via check build/ford`. In a portable archive or source checkout use `examples/ford/world.toml` from its root. Check `diagnostics.json` in the output directory even when the build succeeds. Use `via explain CODE` to look up a diagnostic.
 
 Ford builds without trust. On a fresh install, `protocol.untrusted_skipped` means Via skipped its optional lint step. Trusted steps run local programs with your permissions. Review the commands and code directories before granting trust to a world or change.
 
@@ -10,7 +14,7 @@ These links follow `main`. For reproducible output, pin the compiler and read th
 
 ## Get started
 
-- [Install a portable archive or build Via from source](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/install.md)
+- [Install libvia with pip, use a portable archive or build Via from source](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/install.md)
 - [Move a crossing and compare two builds](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/ford/README.md)
 - [Ford source with fields, features and a named change](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/ford/world.toml)
 - [Example gallery and per-world requirements](https://raw.githubusercontent.com/softmarshmallow/via/main/examples/README.md)

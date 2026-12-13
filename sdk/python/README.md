@@ -1,44 +1,59 @@
-# libvia · Python SDK for Via
+# libvia · Via compiler and Python SDK
 
-`libvia` implements [the step protocol](https://github.com/softmarshmallow/via/blob/main/spec/protocol.md) (`via-step-1`).
-It needs Python 3.11+ and NumPy. The Via compiler supplies its matching SDK to each step.
-The standalone package supports writing and testing steps in your own Python environment.
-It contains the Python API and worker launcher. Install [Via](https://github.com/softmarshmallow/via)
-separately to build worlds.
+Build game worlds from TOML with the native Via compiler. Write generation, lint and
+export steps in Python using [the step protocol](https://github.com/softmarshmallow/via/blob/main/spec/protocol.md)
+(`via-step-1`).
 
 ## Install
 
+Use an activated Python 3.11+ environment. When your package index has the matching
+preview wheel, install it with pip.
+
 ```sh
-python -m pip install --pre libvia
+python -m pip install libvia==1.0.0a0
+via --version
+python -m via --version
 ```
+
+Pip installs NumPy. The wheel targets macOS 11+, Windows and Linux with glibc 2.28+,
+each on x64 and ARM64. For other installation options, see the
+[portable archives](https://github.com/softmarshmallow/via/blob/main/docs/install.md#portable-archives)
+and [source builds](https://github.com/softmarshmallow/via/blob/main/docs/install.md#building-from-source).
 
 ```python
 import via
 
+print(via.__version__)   # Python package version
 print(via.PROTOCOL)      # via-step-1
 print(via.metres(1250))  # 1.25
+print(via.runtime_path())
 ```
 
-Use `import via` in new code. Existing `import viasdk` scripts share the same API,
-including exception and class identities. The worker command stays `python -m viasdk`.
+The wheel provides the `via` compiler, `via-terrain` worker and `via-cavern` authoring
+command. The CLI reports the engine version, which is independent of the package version.
+`via.runtime_path()` returns a `pathlib.Path` pointing to the installed `via/_runtime`
+directory. It contains the native programs in `bin/`, libraries in `lib/`, Ford in
+`examples/ford/` and the Godot reader in `integrations/godot/addons/via_loader/`.
 
-## Set up the compiler
-
-[Portable Via](https://github.com/softmarshmallow/via/blob/main/docs/install.md#portable-archives) includes Python and NumPy. The source
-installer registers its interpreter. For a development
-checkout, run these commands at the repository root with `via` on your path.
-
-```sh
-uv sync --project sdk/python --python 3.12
-via config program python "$PWD/sdk/python/.venv/bin/python"
-```
-
-If you use another Python environment, register its interpreter instead. Without a registered
-or bundled interpreter the engine reports `protocol.no_program` when it reaches a Python step.
+Use `import via` in new code. Existing `import viasdk` scripts share the same step API,
+including exception and class identities. `python -m via` runs the compiler.
+`python -m viasdk` launches a step. The compiler supplies the matching SDK and uses
+the wheel's Python environment unless you explicitly configure another interpreter.
 
 ## Check the grade of a path
 
-Work in a copy of [Ford](https://github.com/softmarshmallow/via/tree/main/examples/ford). Append this table to the copy of `world.toml`.
+Copy [Ford](https://github.com/softmarshmallow/via/tree/main/examples/ford) into a new
+working directory and check the base world.
+
+```sh
+python -c "from pathlib import Path; import shutil, via; shutil.copytree(via.runtime_path() / 'examples/ford', Path('ford'))"
+cd ford
+via build world.toml
+via check build/ford
+mkdir steps
+```
+
+The optional lint may be skipped until you grant trust. Append this table to `world.toml`.
 The lint samples each lane every four metres and warns when the grade exceeds one percent.
 
 ```toml
@@ -105,7 +120,7 @@ via explain step.grades.steep world.toml
 ```
 
 Both Ford lanes should produce `step.grades.steep`. If the lint is skipped, check whether
-you granted trust for the current code and parameters.
+you granted trust for the current command and code folder.
 
 ## Reading kit pieces, attributes and terrain
 
