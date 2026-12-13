@@ -171,6 +171,7 @@ jobs:
           export VIA="$prefix/bin/via"
           "$VIA" build examples/ford/world.toml --change downstream --out "$RUNNER_TEMP/ford"
           "$VIA" check "$RUNNER_TEMP/ford"
+          "$PYTHON" -IB "$prefix/engines/gltf/export.py" "$RUNNER_TEMP/ford" --out "$RUNNER_TEMP/ford.glb"
           "$VIA" build examples/basin/world.toml --out "$RUNNER_TEMP/basin"
           "$VIA" check "$RUNNER_TEMP/basin"
           file=Godot_v4.7.2-stable_linux.x86_64

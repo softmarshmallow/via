@@ -46,7 +46,7 @@ class InstallTest(unittest.TestCase):
             shutil.copy2(ROOT / file, self.src / file)
         for file in ["LICENSE", "ASSETS.md", "tools/caverns/author.py", "tools/packgen/packgen.py",
                      "lib/land/caverns/plan.py", "lib/land/caverns/__init__.py",
-                     "lib/land/kinds.toml", "engines/godot/project.godot"]:
+                     "lib/land/kinds.toml", "engines/gltf/export.py", "engines/godot/project.godot"]:
             write(self.src / file, "fixture")
         self.original = self.src / "engines/godot/addons/via_loader"
         write(self.original / "plugin.cfg", 'name="via loader"\n')
@@ -81,7 +81,8 @@ cp target/release/via target/release/via-terrain
 
     def test_update_and_uninstall(self):
         self.install()
-        for path in ["LICENSE", "ASSETS.md", "lib/land/kinds.toml", "tools/caverns/author.py"]:
+        for path in ["LICENSE", "ASSETS.md", "lib/land/kinds.toml", "tools/caverns/author.py",
+                     "engines/gltf/export.py"]:
             self.assertEqual((self.prefix / path).read_text(), "fixture")
         self.assertFalse((self.base / "other").exists())
         write(self.prefix / "config/trust.toml", "held = true")

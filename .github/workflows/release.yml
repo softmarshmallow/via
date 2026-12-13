@@ -8,6 +8,22 @@ on:
       - sdk/python/**
       - tools/dist/**
       - LICENSE
+      - ASSETS.md
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - crates/**
+      - lib/**
+      - engines/gltf/**
+      - engines/godot/addons/via_loader/**
+      - tools/caverns/author.py
+      - tools/packgen/packgen.py
+      - tools/conformance/via_conformance/gltf_check.py
+      - examples/ford/**
+      - examples/court/**
+      - examples/linear-spans/**
+      - spec/cases/surfaces/reach_cut/world.toml
+      - spec/cases/derived/terrain_holds/world.toml
   pull_request:
     paths: *wheel
   workflow_dispatch:
@@ -78,7 +94,7 @@ jobs:
             cargo fetch --locked --target "$host"
             cargo build --frozen --release -p via-cli -p via-terrain
           fi
-      - name: Install the wheel and exercise both workers outside the checkout
+      - name: Test installed workers and static GLB exports outside the checkout
         shell: bash
         run: |
           set -euo pipefail
@@ -115,7 +131,7 @@ jobs:
           pattern: wheel-*
           merge-multiple: true
           path: dist
-      - name: Verify all six wheel identities and the engine commit
+      - name: Verify all six wheel identities, runtime files and engine commit
         id: package
         run: |
           python3 -B tools/dist/build_wheel.py --check-all dist

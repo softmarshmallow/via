@@ -12,7 +12,7 @@ import tempfile
 from smoke import PYTHON_CHECK, ROOT, WINDOWS, engine_version, read, require, runner, smoke_cli
 
 SDK_CHECK = """\
-from importlib.metadata import version
+from importlib.metadata import files, version
 import io
 import json
 from pathlib import Path
@@ -40,6 +40,9 @@ reply = json.loads(_wire.read_frame(io.BytesIO(result.stdout)))
 assert reply["id"] == 1 and reply["result"]["protocol"] == via.PROTOCOL, reply
 assert reply["result"]["sdk"] == {"name": "via-step", "version": sys.argv[2]}, reply
 assert via.runtime_path() == Path(via.__file__).resolve().parent / "_runtime"
+assert via.runtime_path().resolve().is_relative_to(prefix), via.runtime_path()
+exporter = via.runtime_path() / "engines/gltf/export.py"
+assert any(f.locate() == exporter for f in files("libvia")), f"Missing from libvia RECORD: {exporter}"
 print(json.dumps([via.__version__, str(via.runtime_path())]))
 """
 
@@ -48,17 +51,16 @@ def install(wheel, work):
     venv = work / "venv"
     scripts = venv / ("Scripts" if WINDOWS else "bin")
     python = scripts / ("python.exe" if WINDOWS else "python")
-    env = dict(os.environ, UV_PROJECT_ENVIRONMENT=str(venv))
+    env = os.environ.copy()
     # Windows ARM64 CI pins the native interpreter to avoid x64 emulation.
     interpreter = env.get("UV_PYTHON") or "3.12"
-    subprocess.run(
-        ["uv", "sync", "--project", ROOT / "sdk/python", "--locked",
-         "--no-install-project", "--python", interpreter],
-        cwd=work, env=env, check=True,
-    )
-    subprocess.run(["uv", "pip", "install", "--python", python, "--no-deps", wheel],
+    # Resolve dependencies from the artifact itself, with no project or editable install.
+    subprocess.run(["uv", "venv", "--no-config", "--python", interpreter, venv],
                    cwd=work, env=env, check=True)
-    subprocess.run(["uv", "pip", "check", "--python", python], cwd=work, env=env, check=True)
+    subprocess.run(["uv", "pip", "install", "--no-config", "--python", python,
+                    "--only-binary", ":all:", wheel],
+                   cwd=work, env=env, check=True)
+    subprocess.run(["uv", "pip", "check", "--no-config", "--python", python], cwd=work, env=env, check=True)
     return python
 
 
@@ -89,7 +91,7 @@ def smoke_wheel(wheel, work):
     print(output, flush=True)
     count = re.search(r"Ran (\d+) tests", output)
     require(count and int(count[1]) >= 40, "Incomplete SDK suite")
-    smoke_cli(bundle, version, work, run, script("via"), script("via-cavern"))
+    smoke_cli(bundle, version, work, run, script("via"), script("via-cavern"), python)
 
 
 def main():

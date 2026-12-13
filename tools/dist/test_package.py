@@ -1,13 +1,17 @@
 """Exercise the archive input rules offline on every runner."""
 
 import hashlib
+import os
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+import build_wheel
 import package
+from smoke_gltf import installed_exporter
 
 
 class PackageTest(unittest.TestCase):
@@ -44,6 +48,44 @@ class PackageTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA-256"):
                     package.fetch(folder, path.name, url, digest)
                 self.assertFalse(path.exists())
+
+    def test_exporter_is_a_required_runtime_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name in ("via", "via-terrain"):
+                (folder / name).write_bytes(b"binary")
+            root = folder / "runtime"
+            package.copy_inputs(root, folder, False)
+            exporter = "engines/gltf/export.py"
+            self.assertEqual((root / exporter).read_bytes(), (package.ROOT / exporter).read_bytes())
+            self.assertFalse((root / "engines/gltf/test_linear_spans.py").exists())
+
+    def test_exporter_must_be_inside_the_installation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            bundle = root / "bundle"
+            script = bundle / "engines/gltf/export.py"
+            with self.assertRaisesRegex(ValueError, "Missing"):
+                installed_exporter(bundle)
+            script.parent.mkdir(parents=True)
+            script.touch()
+            self.assertEqual(installed_exporter(bundle), script)
+            if os.name != "nt":  # symlinks can require privileges on Windows
+                script.rename(root / "outside.py")
+                script.symlink_to(root / "outside.py")
+                with self.assertRaisesRegex(ValueError, "external"):
+                    installed_exporter(bundle)
+
+    def test_wheel_rejects_missing_or_modified_input(self):
+        name = "via/_runtime/engines/gltf/export.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(Path(tmp) / "test.whl", "w") as wheel:
+                inputs = {name: package.ROOT / "engines/gltf/export.py"}
+                with self.assertRaisesRegex(ValueError, name):
+                    build_wheel.verify_inputs(wheel, inputs)
+                wheel.writestr(name, b"wrong script")
+                with self.assertRaisesRegex(ValueError, name):
+                    build_wheel.verify_inputs(wheel, inputs)
 
     def test_runtime_member_selection(self):
         for member in ("bin/python3.12", "python.exe", "lib/python3.12/site.py", "Lib/site.py"):

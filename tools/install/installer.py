@@ -143,7 +143,8 @@ def build(payload, prefix, python):
     for name in ("via", "via-terrain"):
         require(os.access(release / name, os.X_OK), f"build left no executable at {release / name}")
         shutil.copy2(release / name, payload / "libexec" / name)
-    for name in ("LICENSE", "ASSETS.md", "tools/packgen/packgen.py", "tools/caverns/author.py"):
+    for name in ("LICENSE", "ASSETS.md", "tools/packgen/packgen.py", "tools/caverns/author.py",
+                 "engines/gltf/export.py"):
         (payload / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SOURCE / name, payload / name)
     copy_source("lib", payload / "lib")

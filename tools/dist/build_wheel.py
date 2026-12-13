@@ -25,13 +25,29 @@ PLATFORMS = {
 }
 
 
+def verify_inputs(wheel, inputs):
+    """Check the actual payload, including files a wheel builder might filter out."""
+    names = wheel.namelist()
+    entries = set(names)
+    if len(names) != len(entries):
+        raise ValueError(f"Duplicate entries in {wheel.filename}")
+    for name, source in inputs.items():
+        if name not in entries or wheel.read(name) != source.read_bytes():
+            raise ValueError(f"Missing or modified {name} in {wheel.filename}")
+
+
 def verify(folder, version, commit, targets):
     expected = {f"libvia-{version}-py3-none-{PLATFORMS[k]}.whl": k for k in targets}
     if {p.name for p in folder.iterdir() if not p.name.startswith(".")} != expected.keys():
         raise ValueError(f"Expected exactly {sorted(expected)} in {folder}")
+    root = "via/_runtime/"
+    inputs = {root + name: src for name, src in package.runtime_inputs()}
+    for item in package.command("git", "ls-files", "-z", "--", "sdk/python/via", "sdk/python/viasdk").split("\0"):
+        if item:
+            inputs[item.removeprefix("sdk/python/")] = package.ROOT / item
     for filename, (system, arch) in expected.items():
         with zipfile.ZipFile(folder / filename) as wheel:
-            root = "via/_runtime/"
+            verify_inputs(wheel, inputs)
             marker = json.loads(wheel.read(root + "via-distribution.json"))
             if marker != manifest(system, arch, commit):
                 raise ValueError(f"Wrong native payload in {filename}: {marker}")
@@ -44,7 +60,9 @@ def verify(folder, version, commit, targets):
                 if not info.file_size or (system != "windows" and not (info.external_attr >> 16) & 0o111):
                     raise ValueError(f"Expected executable {exe} in {filename}")
             for name in ("LICENSE", "ASSETS.md", "THIRD_PARTY_NOTICES", "notices/COPYRIGHT-library.html",
-                         "lib/packs/primitive.toml", "examples/ford/world.toml", "tools/caverns/author.py"):
+                         "lib/packs/primitive.toml", "examples/ford/world.toml", "tools/caverns/author.py",
+                         "tools/packgen/packgen.py", "integrations/godot/addons/via_loader/loader.gd",
+                         "engines/gltf/export.py"):
                 wheel.getinfo(root + name)
             if any(n.startswith(root + "runtime/") for n in wheel.namelist()):
                 raise ValueError("Unexpected interpreter in wheel")

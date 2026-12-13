@@ -28,6 +28,22 @@ via check build/moved
 
 The optional lint can report `protocol.untrusted_skipped`. Trusted steps run local programs with your permissions. Read the listed commands and code before granting trust. Installing Via grants no trust to a world.
 
+## Export a static GLB
+
+From the extracted folder on macOS or Linux, run
+
+```sh
+runtime/python/bin/python3.12 -IB engines/gltf/export.py build/ford --out build/ford.glb
+```
+
+In PowerShell, run
+
+```powershell
+.\runtime\python\python.exe -IB engines/gltf/export.py build/ford --out build/ford.glb
+```
+
+Add `--pack DIR` if you moved the top-level model directory.
+
 ## Use with a project
 
 Copy the Ford folder into a writable workspace before editing it. The compiler stores intermediate results in a .via folder beside the world. To use Godot, copy `integrations/godot/addons/via_loader` into the project's `addons` folder and enable the plugin. Save any local changes before replacing a previous copy.

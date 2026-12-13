@@ -70,11 +70,12 @@ In `examples/ford/world.toml`, change `t = 0.8` to `t = 0.3`. Rerun the last thr
 
 - **Godot 4.7.2** · [Install the included loader](docs/install.md#files-in-the-wheel) to open a build in the editor or [stream chunks at runtime](engines/godot/README.md).
 - **Python** · [Write a step](sdk/python/README.md) to generate features or check a rule, such as the maximum grade of a road.
+- **Static glTF** · [Export a checked build to GLB](docs/install.md#export-a-static-glb) with the bundled exporter.
 - **Other engines** · Read the [build directory](spec/build.md) for terrain fields, geometry and object placements.
 
 ## Installation details
 
-[libvia on PyPI](https://pypi.org/project/libvia/) is available for macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. The current release is an alpha. Pin `libvia==1.0.0a0` to reproduce this example.
+[libvia on PyPI](https://pypi.org/project/libvia/) is available for macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. The current release is an alpha. Pin `libvia==1.0.0a1` to reproduce this example.
 
 Run `python -m via --version` to check the compiler in your Python environment. The compiler and the Python package have separate version numbers. See the [installation guide](docs/install.md) for other setups.
 

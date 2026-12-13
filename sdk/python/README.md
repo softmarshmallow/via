@@ -38,6 +38,23 @@ including exception and class identities. `python -m via` runs the compiler.
 `python -m viasdk` launches a step. The compiler supplies the matching SDK and uses
 the wheel's Python environment unless you explicitly configure another interpreter.
 
+## Export a static GLB
+
+Starting with `libvia==1.0.0a1`, the wheel includes the standalone glTF exporter.
+Run these commands in an empty directory on macOS or Linux to export Ford.
+
+```sh
+python -IB -c "import shutil, via; shutil.copytree(via.runtime_path() / 'examples/ford', 'ford')"
+python -IB -m via build ford/world.toml --out base
+python -IB -m via check base
+exporter=$(python -IB -c "import via; print(via.runtime_path() / 'engines/gltf/export.py')")
+python -IB "$exporter" base --out base.glb
+```
+
+The script prints a JSON summary. Add `--pack DIR` if the top-level model directory
+has moved. See the [installation guide](https://github.com/softmarshmallow/via/blob/main/docs/install.md#export-a-static-glb)
+for PowerShell and exit codes.
+
 ## Check the grade of a path
 
 Copy [Ford](https://github.com/softmarshmallow/via/tree/main/examples/ford) into a new

@@ -11,7 +11,7 @@ via --version
 python -m via --version
 ```
 
-For this alpha, pin `libvia==1.0.0a0` in your project dependencies. Pip resolves NumPy 1.26+
+For this alpha, pin `libvia==1.0.0a1` in your project dependencies. Pip resolves NumPy 1.26+
 for the environment. Wheels are available for macOS 11+, Windows and Linux with glibc 2.28+,
 each on x64 and ARM64. For other setups, see [portable archives](#portable-archives) or
 [building from source](#building-from-source).
@@ -43,6 +43,34 @@ Ford needs no additional models. The optional lint can report `protocol.untruste
 Review the step commands and code before granting [trust](../spec/protocol.md). See
 `build/moved/changes.json` for the effect of moving the crossing.
 
+### Export a static GLB
+
+The exporter ships with `libvia` starting in 1.0.0a1. If you have 1.0.0a0, run
+`python -m pip install --upgrade libvia==1.0.0a1`. Run the first build above,
+then locate the script with the same interpreter.
+
+On macOS or Linux, run
+
+```sh
+exporter=$(python -IB -c "import via; print(via.runtime_path() / 'engines/gltf/export.py')")
+python -IB "$exporter" build/ford --out build/ford.glb
+python -IB "$exporter" build/moved --out build/moved.glb
+```
+
+In PowerShell, run
+
+```powershell
+$exporter = python -IB -c "import via; print(via.runtime_path() / 'engines/gltf/export.py')"
+python -IB "$exporter" build/ford --out build/ford.glb
+python -IB "$exporter" build/moved --out build/moved.glb
+```
+
+The script takes `BUILD --out FILE.glb [--pack DIR]`. It reads model paths from the
+build manifest. If you move the top-level pack, pass its new model directory with
+`--pack`. Imported packs still use their own recorded roots. Success prints a JSON
+summary with byte, instance, mesh and node counts. Exit codes are 0 for success,
+1 for an export error and 2 for invalid arguments.
+
 ### Files in the wheel
 
 `via.runtime_path()` returns a `pathlib.Path` for the installed package's `via/_runtime`
@@ -55,6 +83,7 @@ directory. The console commands locate these files automatically.
 | `via-cavern --help` | `tools/caverns/author.py` |
 | Libraries and stock packs | `lib/` |
 | Ford example | `examples/ford/` |
+| [Static glTF exporter](#export-a-static-glb) (since 1.0.0a1) | `engines/gltf/export.py` |
 | [Godot reader](../engines/godot/README.md) | `integrations/godot/addons/via_loader/` |
 
 To install the reader in a Godot project, copy the entire `via_loader` directory into the
@@ -82,13 +111,13 @@ does not sign or notarize binaries, so your operating system may restrict them.
 1. Download the matching archive and `SHA256SUMS` from the same release. Compare its entry
    with `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or
    `Get-FileHash FILE -Algorithm SHA256` in PowerShell. Stop on a mismatch.
-2. Extract the whole archive into a writable directory. Keep `bin`, `lib`, `runtime` and
+2. Extract the whole archive into a writable directory. Keep `bin`, `lib`, `engines`, `runtime` and
    `via-distribution.json` together. Open a terminal in the extracted folder.
 3. Run `export PATH="$PWD/bin:$PATH"` on macOS or Linux, or
    `$env:Path = "$PWD\bin;$env:Path"` in PowerShell. This sets the path for this session.
 4. Run `via --version`, `via build examples/ford/world.toml --out build/ford` and
    `via check build/ford`. The optional untrusted lint may be skipped. See the included
-   README for the downstream edit.
+   README for the downstream edit and GLB export with the bundled Python.
 
 Via embeds its SDK and locates the bundled Python, NumPy and terrain worker automatically.
 Existing program registrations and explicit library paths still take precedence. For a clean
@@ -201,7 +230,7 @@ restoring `previous` or retrying the installation.
 | Reader | Use |
 |---|---|
 | Godot | Load a build directory in full or stream chunks. In the editor, use **Project → Tools → Load via build…** to save a scene. |
-| Static glTF | From the checkout, run `python3 engines/gltf/export.py BUILD --out world.glb`. The exported scene omits streaming, incremental reload and the player map. |
+| Static glTF | From a source install, run `python3 -IB "$HOME/.via/engines/gltf/export.py" BUILD --out world.glb` (adjust the prefix if needed). See also [wheel instructions](#export-a-static-glb). The exported scene omits streaming, incremental reload and the player map. |
 
 A game can bind selected asset IDs to its own PackedScene resources with the Godot
 project setting `via_loader/scene_bindings` or the loader's `scene_bindings` dictionary.
@@ -215,6 +244,7 @@ See [the Godot reader contract](../spec/build.md#151-godot-4-the-loader-enginesg
 |---|---|
 | `bin/via`, `bin/via-cavern` | Launchers for the compiler and the cavern authoring command |
 | `libexec/`, `tools/` | Compiled programs and supporting tools |
+| `engines/gltf/export.py` | Static GLB exporter |
 | `lib/` | Library steps, data and stock assets |
 | `python/` | Managed Python environment, if created |
 | `config/` | Program paths and trust settings. An explicit `VIA_CONFIG_DIR` overrides this at run time. |
@@ -230,7 +260,7 @@ the project's loader and your shell profile stay in place.
 
 See [pip installation](#install-with-pip) or [portable archives](#portable-archives) for setup and
 [building and verifying a distribution](distribution.md) for the release process.
-The source checkout includes additional authoring examples, tests and the glTF exporter.
+The source checkout includes additional authoring examples and tests.
 
 ## 7. Development and Windows
 

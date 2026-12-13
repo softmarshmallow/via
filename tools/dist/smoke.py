@@ -10,6 +10,8 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+from smoke_gltf import verify_exports
+
 ROOT = Path(__file__).resolve().parents[2]
 WINDOWS = os.name == "nt"
 
@@ -90,18 +92,18 @@ def isolated_env(home):
 def runner(work):
     env = isolated_env(work / "home")
 
-    def run(*args):
+    def run(*args, expect=0):
         result = subprocess.run(
             args, cwd=work, env=env, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             timeout=180, encoding="utf-8", errors="replace",
         )
-        require(result.returncode == 0, f"{args} exited {result.returncode}\n{result.stdout}")
+        require(result.returncode == expect, f"{args} exited {result.returncode}\n{result.stdout}")
         return result.stdout.strip()
 
     return run
 
 
-def smoke_cli(bundle, version, work, run, via, cavern, *, relocate=False):
+def smoke_cli(bundle, version, work, run, via, cavern, python, *, relocate=False):
     """Exercise the installed entry points, libraries and workers with a fresh profile."""
     def build(world, out, *args):
         run(via, "build", world, "--out", out, *args)
@@ -146,6 +148,8 @@ def smoke_cli(bundle, version, work, run, via, cavern, *, relocate=False):
     require(any(e["name"] == "ford" and "moved" in e["what"] for e in changes["entries"]),
             "Ford did not move downstream")
 
+    verify_exports(bundle, python, via, work, run, build, base, moved)
+
     _, reach = trusted("surfaces/reach_cut", "reach")
     walked = {"held": 3, "pairs": 3, "pieces": 3, "surfaces": 1}
     require(any(r["code"] == "step.reach.walked" and walked.items() <= r["data"].items()
@@ -181,7 +185,7 @@ def smoke(bundle, version, work, godot):
     print(run(python, "-I", "-B", "-c", PYTHON_CHECK, runtime), flush=True)
     via = bundle / "bin" / ("via.exe" if WINDOWS else "via")
     cavern = bundle / "bin" / ("via-cavern.cmd" if WINDOWS else "via-cavern")
-    moved = smoke_cli(bundle, version, work, run, via, cavern, relocate=True)
+    moved = smoke_cli(bundle, version, work, run, via, cavern, python, relocate=True)
 
     if godot:
         project = work / "game"

@@ -2,7 +2,7 @@
 
 A Via release has one archive per platform. The compiler embeds the matching Python SDK.
 Each archive also contains the terrain worker, Python with NumPy, libraries, the cavern
-launcher, Ford, the Godot loader and third-party notices. The [installation guide](install.md#portable-archives)
+launcher, Ford, the static glTF exporter, the Godot loader and third-party notices. The [installation guide](install.md#portable-archives)
 covers download checks, upgrades and rollback.
 
 ## Verify a local build
@@ -73,7 +73,7 @@ digests. Publish the reviewed draft separately only with approval for that exact
 ## Python wheels on PyPI
 
 The [wheel workflow](../.github/workflows/release.yml) packages the native compiler,
-terrain worker, libraries, Ford example, Godot reader and Python SDK together. The
+terrain worker, libraries, Ford example, static glTF exporter, Godot reader and Python SDK together. The
 `libvia` package uses the installing interpreter and declares NumPy as a dependency.
 The [package version](../sdk/python/viasdk/__init__.py) follows the step protocol.
 The [engine version](../Cargo.toml) in each runtime marker matches `via --version`.
@@ -84,9 +84,19 @@ An SDK-only source archive would leave users without a compiler. The
 [portable archives](install.md#portable-archives) also supply Python and NumPy.
 
 Each runner builds both programs, packages the tracked inputs, installs its wheel
-into a fresh environment and runs the SDK tests, a Ford edit, trust checks and
-both workers. The verifier collects the six tested artifacts and checks their
-filenames, wheel metadata, executable permissions and engine revisions.
+into a fresh environment using its declared dependencies and runs the SDK tests,
+a Ford edit, trust checks and both workers. The verifier collects all six artifacts,
+checks filenames, wheel metadata, executable permissions and engine revisions,
+and compares the tracked runtime and SDK files to the checkout byte for byte.
+
+Both archive and wheel smoke tests run the [installed exporter](install.md#export-a-static-glb)
+on the checked Ford builds. They copy only the Court and linear-spans fixture inputs
+into scratch and trust their reviewed library steps in a temporary profile. The
+[GLB checks](../tools/dist/smoke_gltf.py) cover structure, root identity, frame,
+placement IDs, pack relocation, fitted rails, sagging wires, gaps and child pack
+resolution. A separate source process must reproduce each installed GLB exactly
+from the same checked build. The smoke tests never substitute a checkout exporter
+for a missing installed file.
 
 To rehearse from a checkout on macOS or Linux with Git, Rust and uv, run
 
