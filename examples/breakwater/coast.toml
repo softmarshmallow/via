@@ -1,0 +1,53 @@
+name = "breakwater"
+include = ["boulevard"]
+pack = "pack.toml"
+extent = [-3000,-2000,3000,3200]
+resolution = 5
+chunk = 240
+seed = 53
+
+[feature.waterfront]
+region = [[-1122,0],[1122,0],[1122,1320],[-1122,1320]]
+
+[network.blocks]
+from = ["kind:boulevard", "kind:expressway"]
+within = "waterfront"
+kind = "city_block"
+
+[feature.tide]
+kind = "sea"
+region = [[-3000,-2000],[3000,-2000],[3000,3200],[-3000,3200]]
+
+[field.height]
+role = "surface"
+base = "= max(max(land, coast), ramp) + hill"
+
+[field.height.let]
+shelf = "= y + 67 + 26 * fbm(113, 4, seed = 'strand') + 176 * smoothstep(600, 1550, abs(x))"
+land = "= -17 * (1 - smoothstep(-98, 0, shelf))"
+ramp = "= -17 + 35 * smoothstep(1460,1760,y) * (1 - smoothstep(18,120,abs(x)))"
+coast = "= -17 + 35 * (1 - smoothstep(-1760,-1480, x + 24 * fbm(317, 4)))"
+rim = "= max(y - 1370, abs(x) - 1210)"
+hills = "= 190 * ridged(557, 6, seed = 'spine') + 220 * fbm(638, 5) + 92"
+hill = "= smoothstep(60, 900, rim) * max(0, hills) * smoothstep(-760, 10, y) * smoothstep(65, 350, abs(x) + max(0, y - 1780))"
+
+[field.water]
+tags = ["water_level"]
+base = "= max(-4, f('height'))"
+
+[field.paint]
+role = "material"
+type = "weights"
+
+[field.paint.then.base]
+paint = "slate"
+
+[field.paint.then.dry]
+order = 1
+paint = "chaparral"
+mask = "= smoothstep(1, 36, f('height'))"
+
+[field.paint.then.beach]
+order = 2
+paint = "sand"
+mask = "= 1 - smoothstep(-0.6,0.2,f('height')) * smoothstep(-40, -26, y)"

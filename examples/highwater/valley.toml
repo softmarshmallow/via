@@ -1,0 +1,95 @@
+name = "highwater"
+include = ["lagoon"]
+extent = [-420, -100, 420, 1060]
+resolution = 2
+seed = 917
+pack = "pack.toml"
+
+# Raise the water six metres. Only the underlying terrain stays fixed.
+[let]
+level = 0
+
+[change.flood.let]
+level = 6
+
+[feature.valley]
+path = [[-42,-98], [-4,0], [3,38], [-23,84], [-21,119], [29,181], [41,218], [15,272], [-47,330], [-61,384], [-27,436], [36,505], [38,575]]
+
+[feature.divide]
+path = [[-420,860], [-263,713], [-70,852], [4,827], [68,762], [154,819], [291,660], [420,745]]
+
+[field.height]
+role = "surface"
+base = "= max(floor + wall, peaks)"
+
+[field.height.let]
+run = "= dist('valley', 460)"
+shore = "= run + 21 * fbm(106, 3, seed = 'bay') + 7 * fbm(31, 3, seed = 'bars')"
+floor = "= -6.7 + 0.24 * min(shore, 94) + 0.55 * fbm(12, 3, seed = 'grit')"
+rise = "= run + 76 * fbm(234, 4, seed = 'spur')"
+wall = "= smoothstep(61, 310, rise) * (95 + 160 * fbm(310, 4, seed = 'walls') + 54 * ridged(106, 5, seed = 'seams'))"
+spine = "= dist('divide', 450) + 73 * fbm(162, 4, seed = 'cut')"
+peaks = "= -26 + max(0, 186 - 1.12 * spine) * (0.25 + 0.72 * ridged(148, 5, seed = 'strata') + 0.84 * fbm(329, 4, seed = 'caps') + 0.72 * max(0, 1 - abs(x - 62) / 135) + 0.46 * max(0, 1 - abs(x + 135) / 72))"
+
+[feature.tide]
+kind = "sea"
+region = [[-420, -100], [420, -100], [420, 1060], [-420, 1060]]
+waterline = "= level"
+
+[field.water]
+tags = ["water_level"]
+base = "= max(level, f('height'))"
+
+[field.ground]
+role = "material"
+type = "weights"
+
+[field.ground.then.meadow]
+paint = "meadow"
+
+[field.ground.then.heath]
+order = 1
+paint = "heath"
+mask = "= smoothstep(-0.18, 0.21, fbm(60, 4, seed = 'peat'))"
+
+[field.ground.then.stone]
+order = 2
+paint = "slate"
+mask = "= max(smoothstep(24, 50, slope('height')), smoothstep(71, 125, f('height')))"
+
+[field.ground.then.snow]
+order = 3
+paint = "snow"
+mask = "= smoothstep(125, 165, f('height') + 38 * fbm(155, 4)) * (1 - smoothstep(35, 62, slope('height')))"
+
+[field.ground.then.shingle]
+order = 4
+paint = "shingle"
+mask = "= 1 - smoothstep(1, 2.2, f('height') - level + fbm(13, 2))"
+
+[field.habitat]
+base = "= smoothstep(1.3, 3.6, f('height') - level) * (1 - smoothstep(31, 46, slope('height'))) * (1 - smoothstep(78, 115, f('height'))) * (1 - smoothstep(410, 665, y))"
+
+[scatter.woods]
+assets = ["fir", "spruce"]
+spacing = 5.4
+density = "= f('habitat') * smoothstep(-0.28, 0.07, fbm(82, 3, seed = 'wood'))"
+scale = [0.64, 1.44]
+
+[scatter.gold]
+assets = [{id = "aspen", weight = 2}, {id = "larch", weight = 1}]
+spacing = 4.8
+density = "= f('habitat') * smoothstep(0.08, 0.29, fbm(67, 3, seed = 'autumn')) * (1 - smoothstep(12, 38, f('height')))"
+scale = [0.65, 1.2]
+
+[scatter.brush]
+assets = ["scrub"]
+spacing = 3.6
+density = "= f('habitat') * (1 - smoothstep(4, 17, f('height'))) * smoothstep(-0.32, 0.06, fbm(25, 3))"
+scale = [0.54, 1.4]
+
+[scatter.talus]
+assets = ["shard", "slab", "block"]
+spacing = 4
+density = "= (1 - smoothstep(50, 85, dist('valley', 90))) * (1 - smoothstep(1, 6, abs(f('height') - level))) * smoothstep(-0.04, 0.25, fbm(39, 3))"
+scale = [0.97, 4.8]

@@ -1,0 +1,102 @@
+name = "sunspire"
+extent = [-130, -80, 90, 90]
+resolution = 0.5
+include = ["ways", "lagoon"]
+pack = "pack.toml"
+seed = 29
+
+# The outer quay is the only point that moves. The island, its buildings
+# and the arches of the bridge all refer to it. Keep the gap in 10 m bays.
+[feature.quay]
+at = [-50, 0]
+
+[change.wide.feature.quay]
+at = [-70, 0]
+
+[feature.arcade]
+kind = "viaduct"
+starts_at = "quay"
+path = [[-10, 0]]
+width = 4
+head = 1
+hold = 0.02
+z_start = 8
+z_end   = 8
+deck_z  = 8
+
+[run.bays]
+asset = "arch"
+on = { ref = "arcade" }
+face = 0
+spacing = 10
+
+[instance.harbour]
+set = "port"
+on = { ref = "quay" }
+
+[field.height]
+role = "surface"
+base = "= -5 + 13 * max(west, min(east, shore)) + 5 * square"
+
+[field.height.let]
+# The island has a steep bank at the bridgehead and a broken coast behind.
+edge = "= 2.2 * fbm(9, 3) + 0.65 * fbm(3, 2, seed = 'shore')"
+west = "= (1 - smoothstep(16, 22, dist('quay', 26) + edge)) * (1 - smoothstep(0, 0.058, along('arcade')))"
+east = "= 1 - smoothstep(0, 5, sqrt(pow(max(0, abs(x - 14) - 16), 2) + pow(max(0, abs(y - 1) - 11), 2)) - 8 + edge)"
+# Cut the south bank below the footpath where the sea stairs descend.
+shore = "= 1 - (1 - smoothstep(2, 3, abs(x - 15))) * clamp((-16.4 - y) * 0.07, 0, 1)"
+square = "= 1 - smoothstep(0, 1, max(abs(x - 15) - 11, abs(y - 6) - 9))"
+
+[field.water]
+tags = ["water_level"]
+base = "= max(f('height'), 0)"
+
+[field.clear]
+role = "keep_out"
+base = 0
+
+[field.ground]
+type = "weights"
+role = "material"
+
+[field.ground.then.stone]
+paint = "limestone"
+
+[field.ground.then.grass]
+order = 1
+paint = "grass"
+mask = "= smoothstep(6.4, 8, f('height')) * (0.72 + 0.24 * fbm(4, 2))"
+
+[field.ground.then.paving]
+order = 2
+paint = "paving"
+mask = "= max(smoothstep(11, 12, f('height')), 1 - smoothstep(1.6, 2.2, dist('lane', 4)))"
+
+[feature.lane]
+path = [[-10, 0], [0, 0], [0, -7], [33, -7]]
+
+# A sea-level surface keeps each hull off the seabed.
+[feature.tide]
+kind = "sea"
+level = 0
+region = [[-130, -80], [90, -80], [90, 90], [-130, 90]]
+
+[instance.lateen]
+asset = "skiff"
+surface = "tide.top"
+at = [-12, -30]
+face = 17
+scale = 1.3
+
+[instance.returning]
+asset = "skiff"
+surface = "tide.top"
+at = [20, -32]
+face = 200
+
+[instance.leaving]
+asset = "skiff"
+surface = "tide.top"
+at = [-39, -27]
+face = -25
+scale = 0.83

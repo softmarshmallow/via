@@ -274,6 +274,18 @@ open, and its place here is its destination.
 
 ### `spec/graph.md`
 
+- [ ] **Include formula reads in the feature attribute cache key.** In a water feature `tide`
+      at [2, 2], set `freeboard = "= level"` and surface `base = "= level"`. Change `level`
+      from 0 to 6 through `[change.flood.let]` in the same store. The warm build can report
+      `diag.internal` at `attr:tide`. Without the surface it can write 0 where a clean build
+      writes 6. Cover kind defaults and feature member reads too. [Highwater](examples/highwater/README.md)
+      uses independent stores to keep its comparison correct.
+- [ ] **Reconcile weight tiles after a palette edit.** In Highwater, set a literal
+      `feature.tide.waterline`, read it with `[field.stage]` and `base = "= tide.waterline"`,
+      then use `f('stage')` in the level formulas. Reuse one store and change the value to 6.
+      `via check` saw three layers in `weights/ground/4_0.npy` while the manifest expected four.
+      Compare every tile with the clean build.
+
 - [ ] **A diagnostic on a feature key the attributes' key does not hold.** `owners()` in
       `crates/via-model/src/graph.rs` gives a feature's diagnostic to its `attr:` node unless its
       key is in the placing list; `route` and `holds` were not, so an empty selection a route read

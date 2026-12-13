@@ -1,11 +1,10 @@
 # Move a street and rebuild a town
 
-Move the high street 40 m north. Via lays out the houses along the new street,
-levels their plots and recalculates tree cover. The author sets the street,
-frontage offsets and scatter rules. The world contains no individually placed
-houses or trees.
+Bend the high street. Via turns the houses to face it, levels their plots and recalculates tree cover.
 
-![Town before and after the street moves north](../../docs/reports/demo-hero.png)
+![Five edits to the town, starting with a bend in the high street](../../docs/reports/town.webp)
+
+The [loop](../showreel/short/README.md#rebuild-the-readme-images) shows six builds from one Godot camera. It starts with the original town and applies `bend`, `city`, `forest`, `river` and `pines` in order. The first edit takes the town from 54 houses to 53.
 
 [Watch the fixed-camera sweep](../../docs/reports/demo-sweep.mp4) or
 [watch eight edits accumulate](../../docs/reports/demo-timelapse.mp4).

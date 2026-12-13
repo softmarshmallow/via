@@ -2,6 +2,10 @@
 
 Via's code and documentation use the [MIT license](LICENSE). This page identifies the inputs to the included material and model examples. A build can embed texture data in exported models. Keep the source records with any pipeline that repackages those assets.
 
+## Gallery and film
+
+The [short film](examples/showreel/short/README.md) and gallery images are rendered from the examples in this repository. Highwater, Sunspire and Breakwater generate their own model packs in Python. The meadow uses the vegetation materials credited below. The separate [town loop](examples/demo/README.md) uses the optional Kenney Modular Buildings 2.1 kit (CC0). The film has no audio.
+
 ## Included materials
 
 | Material | Source | Terms |

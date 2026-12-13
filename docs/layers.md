@@ -173,30 +173,30 @@ Each archetype followed through the layers, and the holes that shows. Written by
 
 <!-- shows: begin -->
 
-Counted over 867 ledger rows, 68 kinds, 31 steps, 38 example worlds and 1024 conformance cases.
+Counted over 867 ledger rows, 68 kinds, 31 steps, 41 example worlds and 1024 conformance cases.
 
 | Archetype | Ledger rows that are ours: shown, partly, none | Chapters, with their cases | Kinds | Steps | Examples that use it |
 |---|---|---|---|---|---|
-| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 36 |
-| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 35 |
+| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 39 |
+| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 38 |
 | Asset | 16, 4, 27 | assets 93 | 0 | 0 | 25 |
-| Derivation | 10, 12, 25 | formulas 52, derived 33 | 2 | 1 | 22 |
+| Derivation | 10, 12, 25 | formulas 52, derived 33 | 2 | 1 | 25 |
 | Simulation | 4, 2, 12 | derived 33, protocol 89 | 3 | 2 | 2 |
-| Profile | 14, 11, 10 | authority 58 | 22 | 4 | 23 |
-| Network | 8, 3, 12 | geometry 85, derived 33 | 5 | 1 | 21 |
+| Profile | 14, 11, 10 | authority 58 | 22 | 4 | 26 |
+| Network | 8, 3, 12 | geometry 85, derived 33 | 5 | 1 | 23 |
 | Area partition | 7, 13, 18 | geometry 85 | 6 | 0 | 3 |
-| Placement | 3, 0, 7 | rules 71 | 0 | 0 | 18 |
-| Linear placement | 7, 4, 13 | rules 71, masonry 1 | 4 | 6 | 13 |
-| Scatter | 10, 13, 18 | rules 71 | 0 | 1 | 12 |
+| Placement | 3, 0, 7 | rules 71 | 0 | 0 | 19 |
+| Linear placement | 7, 4, 13 | rules 71, masonry 1 | 4 | 6 | 14 |
+| Scatter | 10, 13, 18 | rules 71 | 0 | 1 | 13 |
 | Recipe | 3, 7, 10 | rules 71 | 0 | 1 | 4 |
 | Grammar | 2, 6, 10 | protocol 89 | 11 | 5 | 12 |
-| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 9 |
-| Meeting | 22, 36, 38 | authority 58, surfaces 94, composition 87 | 17 | 2 | 17 |
-| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 1 | 36 |
+| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 11 |
+| Meeting | 22, 36, 38 | authority 58, surfaces 94, composition 87 | 17 | 2 | 18 |
+| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 1 | 39 |
 | Guidance | 1, 2, 61 | build 60 | 0 | 0 | 0 |
 | Measure | 7, 5, 18 | protocol 89, build 60 | 0 | 13 | 18 |
-| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 33 |
-| Delivery | 5, 6, 23 | build 60 | 0 | 2 | 2 |
+| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 36 |
+| Delivery | 5, 6, 23 | build 60 | 0 | 2 | 3 |
 
 **Archetypes with no form in the engine:** Grammar, Guidance.
 

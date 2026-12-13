@@ -1,18 +1,23 @@
 # Via
 
-**A world compiler for games.** Describe a world in TOML. Via turns it into terrain, geometry and object placements your game can load. Bend a street and the houses along it turn to face the new road.
+**A world compiler for games.** Describe a world in TOML. Via builds the terrain, geometry and object placements your game can load.
 
-[PyPI](https://pypi.org/project/libvia/) · [Quickstart](#move-a-crossing) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
+[**Watch the film · 26s**](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/reports/via.mp4) · [Quickstart](#move-a-crossing) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
 
 ```sh
 python -m pip install libvia
 ```
 
-Run this in a Python 3.11+ virtual environment. **Use `via` in the terminal and `import via` in Python.** The package includes the native compiler, terrain worker, Python SDK, libraries, Godot loader and a sample world. Pip installs NumPy automatically.
+Use Python 3.11+ in a virtual environment. One install gives you the native compiler, terrain worker, libraries, Godot loader and Python SDK. Run `via` in the terminal or `import via` in Python.
 
-[![A straight street and a bent street seen from the same Godot camera. The houses turn and the tree cover changes.](docs/reports/street-bend.jpg)](examples/demo/README.md)
+<a href="examples/highwater/README.md">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/valley.webp">
+    <img src="docs/reports/highwater.webp" alt="A mountain inlet rises six metres. The shoreline and forest recede around the bend." width="100%">
+  </picture>
+</a>
 
-[Moving the high street 40 m north](examples/demo/changes/bend.toml) takes this town from 54 houses to 53. Via fits each plot to the new street and recalculates where trees can grow. [See how the town works](examples/demo/README.md) or [watch eight edits](docs/reports/demo-timelapse.mp4). This scene uses the optional Kenney building kit.
+[**Highwater**](examples/highwater/README.md) · Raise the water 6 m with one edit. Via redraws the shoreline and places the trees and boulders again. The loop shows 25 builds from the same camera.
 
 ## Move a crossing
 
@@ -44,12 +49,22 @@ In `examples/ford/world.toml`, change `t = 0.8` to `t = 0.3`. Rerun the last thr
 
 ## Explore the examples
 
-| [Masonry on a slope](examples/masonry/garden/README.md) | [Wind and sand supply](examples/dunes/README.md) |
-|---|---|
-| [![Ruined stone windows in a garden](docs/reports/stone-garden.png)](examples/masonry/garden/README.md) | [![Crests across a sand sea](examples/dunes/review/sand-sea.jpg)](examples/dunes/README.md) |
-| Vary courses, openings and fitted stonework. | Compare landforms with wind and sand supply controlled separately. |
+<a href="examples/breakwater/README.md">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/breakwater.webp">
+    <img src="docs/reports/downtown.webp" alt="Downtown moves from one side of the expressway to the other. The road grid and bridge stay put." width="100%">
+  </picture>
+</a>
 
-Explore [stacked cave paths](examples/caverns/README.md) to test collision or [Atlas](examples/atlas/README.md) to inspect 13 connected worlds and their seams. The [gallery](examples/README.md) lists the files and assets each example needs.
+[**Breakwater**](examples/breakwater/README.md) · Move downtown 660 m west. All 198 intersections stay in place. [See the street view](docs/reports/avenue.webp) or [rebuild the film](examples/showreel/short/README.md).
+
+| [Sunspire · Move the island](examples/sunspire/README.md) | [Stone garden · Fit an arch](examples/masonry/garden/README.md) |
+|---|---|
+| <a href="examples/sunspire/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/quay.webp"><img src="docs/reports/sunspire.webp" alt="The harbour moves west and the viaduct grows from four arches to six."></picture></a> | [![Open stone arches and tracery in a woodland clearing](docs/reports/cloister.webp)](examples/masonry/garden/README.md) |
+| [**Meadow · Walk through the grass**](examples/vegetation/moss_wall_native/meadow/README.md) | [**Sand sea · Shape a dune ridge**](examples/dunes/README.md) |
+| [![Grass at blade height beside a mossy boulder](docs/reports/meadow.webp)](examples/vegetation/moss_wall_native/meadow/README.md) | [![A crest winds through a field of smaller dunes](docs/reports/sand.webp)](examples/dunes/README.md) |
+
+[Bend a town street](examples/demo/README.md) · [Test stacked cave paths](examples/caverns/README.md) · [Join 13 worlds](examples/atlas/README.md) · [All examples](examples/README.md)
 
 ## Use your world
 

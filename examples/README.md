@@ -2,7 +2,9 @@
 
 Start with [Ford](ford/README.md) for a small build, [the village](example/README.md) for an editable project or [the town](demo/README.md) for a visual comparison. All paths in this guide start at the repository root. [Install the compiler](../docs/install.md) first.
 
-[![Straight and bent streets seen from one Godot camera](../docs/reports/street-bend.jpg)](demo/README.md)
+[![Five edits to the same town seen from one Godot camera](../docs/reports/town.webp)](demo/README.md)
+
+[Watch six worlds in 26 seconds](../docs/reports/via.mp4) · [Build the worlds and film your own cut](showreel/short/README.md)
 
 ## Run a world
 
@@ -33,6 +35,9 @@ A file edit uses a checkout-relative path such as `--change examples/glade/chang
 
 | Guide | How to explore it |
 |---|---|
+| [Highwater](highwater/README.md) | Raise a mountain inlet. Compare the two shorelines and forest boundaries. |
+| [Sunspire](sunspire/README.md) | Move an island and extend the viaduct joining the harbour to the church. |
+| [Breakwater](breakwater/README.md) | Move downtown across an elevated expressway. Inspect the city at street level. |
 | [Town](demo/README.md) | Fetch the optional kit once. Bend the street and measure the frontage. |
 | [Realm](realm/README.md) | Read the [player map](../docs/reports/realm-map.png) alongside the three settlements and routes. |
 | [Atlas](atlas/README.md) | Inspect 13 world imports, chunk budgets and seams. Read the placement warnings before reusing a district. |

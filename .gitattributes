@@ -16,6 +16,7 @@
 *.jpeg binary
 *.gif binary
 *.webp binary
+*.mp4 binary
 *.exr binary
 *.tif binary
 *.tiff binary

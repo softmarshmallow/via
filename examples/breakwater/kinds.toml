@@ -1,0 +1,14 @@
+[kind.boulevard]
+authority = "derived"
+
+[kind.city_block]
+authority = "derived"
+
+[kind.sea.surface.top]
+base = -4
+material = "lagoon"
+
+[kind.expressway.surface.deck]
+base = 18
+bound = 11.8
+material = "tarmac"
