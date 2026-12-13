@@ -2,20 +2,19 @@
 
 ## Install with pip
 
-Start in an activated Python 3.11+ virtual environment. The following command pins the
-preview package. It requires a wheel for your system on the selected index.
+Use a Python 3.11+ virtual environment. Install [libvia from PyPI](https://pypi.org/project/libvia/) to get the native compiler and Python SDK together.
 
 ```sh
-python -m pip install libvia==1.0.0a0
+python -m pip install libvia
 python -c "import via; print(via.__version__, via.runtime_path())"
 via --version
 python -m via --version
 ```
 
-The six native wheel targets are macOS 11+ on Apple silicon and Intel x64, Windows on
-ARM64 and x64, and Linux with glibc 2.28+ on ARM64 and x64. Pip resolves NumPy 1.26+
-for the environment. If the preview is unavailable for your system, use a matching
-[portable archive](#portable-archives) or [build from source](#building-from-source).
+For this alpha, pin `libvia==1.0.0a0` in your project dependencies. Pip resolves NumPy 1.26+
+for the environment. Wheels are available for macOS 11+, Windows and Linux with glibc 2.28+,
+each on x64 and ARM64. For other setups, see [portable archives](#portable-archives) or
+[building from source](#building-from-source).
 
 The `libvia` version identifies the Python package. Both CLI commands print the bundled
 engine version. Use `python -m via` in place of `via` to select a particular interpreter.
@@ -29,12 +28,16 @@ Run these commands in an empty working directory. Keep edits in the copy so they
 package upgrades.
 
 ```sh
-python -c "from pathlib import Path; import shutil, via; shutil.copytree(via.runtime_path() / 'examples/ford', Path('ford'))"
-via build ford/world.toml --out build/ford
+python -c "import via, shutil; shutil.copytree(via.runtime_path() / 'examples/ford', 'examples/ford')"
+via build examples/ford/world.toml --out build/ford
 via check build/ford
-via build ford/world.toml --change downstream --against build/ford --out build/moved
+via build examples/ford/world.toml --change downstream --against build/ford --out build/moved
 via check build/moved
+python examples/ford/plot.py build/ford build/moved build/ford.svg
 ```
+
+Open `build/ford.svg` in a browser to compare the two plans. If you already have
+`examples/ford` in a checkout or portable archive, skip the copy command.
 
 Ford needs no additional models. The optional lint can report `protocol.untrusted_skipped`.
 Review the step commands and code before granting [trust](../spec/protocol.md). See

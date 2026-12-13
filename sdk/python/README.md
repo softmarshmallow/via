@@ -6,19 +6,17 @@ export steps in Python using [the step protocol](https://github.com/softmarshmal
 
 ## Install
 
-Use an activated Python 3.11+ environment. When your package index has the matching
-preview wheel, install it with pip.
+Install [libvia from PyPI](https://pypi.org/project/libvia/) in an activated Python 3.11+ environment.
 
 ```sh
-python -m pip install libvia==1.0.0a0
+python -m pip install libvia
 via --version
-python -m via --version
 ```
 
-Pip installs NumPy. The wheel targets macOS 11+, Windows and Linux with glibc 2.28+,
-each on x64 and ARM64. For other installation options, see the
-[portable archives](https://github.com/softmarshmallow/via/blob/main/docs/install.md#portable-archives)
-and [source builds](https://github.com/softmarshmallow/via/blob/main/docs/install.md#building-from-source).
+The package includes the native compiler and the Python SDK. Pip installs NumPy.
+Wheels support macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64.
+See the [installation guide](https://github.com/softmarshmallow/via/blob/main/docs/install.md)
+for version pinning and other setups.
 
 ```python
 import via
