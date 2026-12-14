@@ -26,6 +26,7 @@ use via_raster::raster::read_at;
 use via_raster::{Raster, RasterError, Window};
 
 pub use via_raster::descend::End;
+pub use via_raster::route::Grade;
 
 /// A found region: the region, whether `holds` found no piece, and what the mask and `holds` said.
 #[derive(Clone, Debug, PartialEq)]
@@ -111,9 +112,19 @@ pub struct Course {
 /// order). A cost at or below 0 is `formula.range` at the first such post
 /// ([`RasterError::CostRange`]).
 pub fn route(grid: &Grid, cost: &[f64], waypoints: &[P]) -> Result<Course, RasterError> {
+    route_with_grade(grid, cost, waypoints, None)
+}
+
+/// As [`route`], with the optional edge constraints of `derived.md` 3.1.
+pub fn route_with_grade(
+    grid: &Grid,
+    cost: &[f64],
+    waypoints: &[P],
+    grade: Option<&Grade>,
+) -> Result<Course, RasterError> {
     let c = whole(grid, cost)?;
     let w: Vec<(i64, i64)> = waypoints.iter().map(|p| (p.x, p.y)).collect();
-    let found = via_raster::route::route(grid, &c, &w)?;
+    let found = via_raster::route::route_with_grade(grid, &c, &w, grade)?;
     Ok(Course {
         points: found
             .points
@@ -143,7 +154,19 @@ pub fn route_path(
     waypoints: &[P],
     smooth: bool,
 ) -> Result<Vec<P>, RouteFault> {
-    let c = route(grid, cost, waypoints).map_err(RouteFault::Raster)?;
+    route_path_with_grade(source, grid, cost, waypoints, smooth, None)
+}
+
+/// Check the clamped curve too. A legal pair of diagonals can turn too steeply when rounded.
+pub fn route_path_with_grade(
+    source: &str,
+    grid: &Grid,
+    cost: &[f64],
+    waypoints: &[P],
+    smooth: bool,
+    grade: Option<&Grade>,
+) -> Result<Vec<P>, RouteFault> {
+    let c = route_with_grade(grid, cost, waypoints, grade).map_err(RouteFault::Raster)?;
     if !smooth {
         return Ok(c.points);
     }
@@ -163,6 +186,10 @@ pub fn route_path(
         if out.last() != Some(&q) {
             out.push(q);
         }
+    }
+    if let Some(g) = grade {
+        let mm: Vec<_> = out.iter().map(|p| (p.x, p.y)).collect();
+        g.check(grid, &mm, "smooth").map_err(RouteFault::Raster)?;
     }
     Ok(out)
 }

@@ -965,6 +965,21 @@ Bad:   where = "= 26 - f('height')"
 Fixed: holds = [338, 186]   (a point in the hollow)
 """
 
+[derive.grade]
+severity = "error"
+chapter = "derived"
+milestone = 7
+summary = "A required leg is disconnected or a final segment exceeds `data.max_grade`. Its start position, `data.end`, `data.stage` and `data.segment` (3.1)."
+data = ["max_grade", "end", "stage", "segment"]
+explain = """
+The required waypoints are disconnected under the grade limit, or the final path exceeds it.
+The position and data.end give the failed segment in metres. data.segment counts from one.
+data.stage distinguishes search, replacement by waypoints and smoothing.
+To fix: Move a waypoint, turn off smoothing if the curve fails, or change the limit.
+Bad:   route = { cost = 1, elevation = "= x", max_grade = 0.7 }   (travelling east)
+Fixed: route = { cost = 1, elevation = "= x", max_grade = 0.75 }  (diagonal steps)
+"""
+
 [derive.holds_alone]
 severity = "error"
 chapter = "derived"

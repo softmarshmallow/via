@@ -36,20 +36,21 @@ def verify_inputs(wheel, inputs):
             raise ValueError(f"Missing or modified {name} in {wheel.filename}")
 
 
-def verify(folder, version, commit, targets):
+def verify(folder, version, commit, targets, *, sdk_extra=(), runtime_extra=(), local=None):
     expected = {f"libvia-{version}-py3-none-{PLATFORMS[k]}.whl": k for k in targets}
     if {p.name for p in folder.iterdir() if not p.name.startswith(".")} != expected.keys():
         raise ValueError(f"Expected exactly {sorted(expected)} in {folder}")
     root = "via/_runtime/"
-    inputs = {root + name: src for name, src in package.runtime_inputs()}
-    for item in package.command("git", "ls-files", "-z", "--", "sdk/python/via", "sdk/python/viasdk").split("\0"):
+    inputs = {root + name: src for name, src in package.runtime_inputs(runtime_extra)}
+    tracked = package.command("git", "ls-files", "-z", "--", "sdk/python/via", "sdk/python/viasdk")
+    for item in (*tracked.split("\0"), *sdk_extra):
         if item:
             inputs[item.removeprefix("sdk/python/")] = package.ROOT / item
     for filename, (system, arch) in expected.items():
         with zipfile.ZipFile(folder / filename) as wheel:
             verify_inputs(wheel, inputs)
             marker = json.loads(wheel.read(root + "via-distribution.json"))
-            if marker != manifest(system, arch, commit):
+            if marker != manifest(system, arch, commit, local):
                 raise ValueError(f"Wrong native payload in {filename}: {marker}")
             metadata = wheel.read(f"libvia-{version}.dist-info/WHEEL").decode().splitlines()
             if ("Root-Is-Purelib: false" not in metadata or
@@ -69,13 +70,13 @@ def verify(folder, version, commit, targets):
             print(package.sha256(folder / filename), filename)
 
 
-def manifest(system, arch, commit):
-    return {"format": "via-distribution-1", "runtime": "wheel",
+def manifest(system, arch, commit, local=None):
+    return {**({"local": local} if local else {}), "format": "via-distribution-1", "runtime": "wheel",
             "version": package.workspace_version(), "commit": commit,
             "os": system, "arch": package.ARCH[arch], "platform": PLATFORMS[system, arch]}
 
 
-def build(folder, version, commit):
+def build(folder, version, commit, *, sdk_extra=(), runtime_extra=(), local=None):
     rust = package.command("rustc", "-vV").splitlines()
     target = next(line.removeprefix("host: ") for line in rust if line.startswith("host: "))
     system, arch = next(k for k, v in package.TARGETS.items() if target == f"{k[1]}-{v[0]}")
@@ -96,7 +97,8 @@ def build(folder, version, commit):
         raise ValueError("SDK license differs from Via's license")
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "src"
-        for name in package.command("git", "ls-files", "-z", "--", "sdk/python").split("\0"):
+        tracked = package.command("git", "ls-files", "-z", "--", "sdk/python")
+        for name in (*tracked.split("\0"), *sdk_extra):
             if not name:
                 continue
             original = package.ROOT / name
@@ -106,14 +108,15 @@ def build(folder, version, commit):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original, dest)
         root = source / "via/_runtime"
-        package.copy_inputs(root, release, system == "windows")
+        package.copy_inputs(root, release, system == "windows", runtime_extra)
         package.rust_notices(root, target)
         (root / "via-distribution.json").write_text(
-            json.dumps(manifest(system, arch, commit), sort_keys=True) + "\n",
+            json.dumps(manifest(system, arch, commit, local), sort_keys=True) + "\n",
             encoding="utf-8", newline="\n")
         subprocess.run(["uv", "build", "--python", sys.executable, "--wheel", "--out-dir",
                         folder, source], check=True)
-    verify(folder, version, commit, [(system, arch)])
+    verify(folder, version, commit, [(system, arch)], sdk_extra=sdk_extra,
+           runtime_extra=runtime_extra, local=local)
 
 
 if __name__ == "__main__":

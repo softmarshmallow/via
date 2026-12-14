@@ -1,0 +1,121 @@
+name = "sections"
+extent = [0, 0, 112, 96]
+resolution = 1
+include = ["ways", "review"]
+pack = "primitive"
+
+[field.height]
+role = "surface"
+base = 10
+
+[field.clear]
+role = "keep_out"
+base = 0
+
+# A 2.5% climb, with the overhead span kept separate from the ground.
+[feature.climb]
+kind = "road_section"
+path = [[16, 20], [96, 20]]
+route = { cost = 1, elevation = "= f('height')", max_grade = 0.1 }
+z0 = 9
+z1 = 11
+width = 4
+shoulder = 1
+camber = 0.02
+max_grade = 0.03
+max_cut = 2
+max_fill = 2
+
+[feature.over]
+kind = "viaduct"
+path = [[56, 4], [56, 36]]
+z_start = 10
+z_end = 10
+deck_z = 16
+width = 8
+hold = 0.05
+head = 2
+
+[feature.frame]
+region = [[0, 0], [112, 0], [112, 96], [0, 96]]
+
+[network.crossing]
+from = ["kind:road_section", "kind:viaduct"]
+within = "frame"
+
+[feature.fork]
+at = [16, 64]
+
+# A level hairpin and its two branches. At a sharp turn a crowned section
+# may lose its inside shoulder. Here the required crossfall is zero.
+[feature.turn]
+kind = "road_section"
+path = [[16, 56], [92, 56], [92, 64]]
+ends_at = "fork"
+z0 = 10.5
+z1 = 10.5
+camber = 0
+
+[feature.north]
+kind = "road_section"
+starts_at = "fork"
+path = [[16, 88]]
+z0 = 10.5
+z1 = 10.5
+camber = 0
+
+[feature.west]
+kind = "road_section"
+starts_at = "fork"
+path = [[6, 64]]
+z0 = 10.5
+z1 = 10.5
+camber = 0
+
+[feature.neighbor]
+kind = "road_section"
+path = [[24, 48], [80, 48]]
+z0 = 9.5
+z1 = 9.5
+
+[feature.up]
+kind = "bookmark"
+at = [16, 20]
+toward = "climb.end"
+
+[feature.down]
+kind = "bookmark"
+at = [96, 20]
+toward = "climb.start"
+
+[step.sections]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "lib:ways/sections.py"]
+
+[step.headroom]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "steps/headroom.py"]
+
+[change.cut.feature.climb]
+max_cut = 0.5
+
+[change.fill.feature.climb]
+max_fill = 0.5
+
+[change.steep.feature.climb]
+max_grade = 0.02
+
+[change.protected.feature.existing]
+kind = "interchange"
+at = [32, 24]
+level = 10.8
+plate = 1
+reach = 2
+
+[change.close.feature.neighbor]
+path = [[24, 50], [80, 50]]
+
+[change.low.feature.over]
+deck_z = 11

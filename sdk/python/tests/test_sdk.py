@@ -131,6 +131,29 @@ def _step_call(id_, when, d):
 
 
 class Launcher(unittest.TestCase):
+    def test_offers_reach_the_worker_without_changing_negotiation(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = _launch("""
+                def generate(step):
+                    assert step.methods == ("build.features", "surface.terrain_cut")
+                    assert step.supports("build.features")
+                    assert not step.supports("surface.terrain_cut")
+                    assert not step.supports("build.field")
+                    assert not step.supports("unknown.method")
+            """, d)
+            p.stdin.write(_wire.encode({
+                "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"protocol": viasdk.PROTOCOL,
+                           "capabilities": {"methods": ["surface.terrain_cut", "build.features"]}},
+            }))
+            p.stdin.write(_step_call(2, "generate", d))
+            p.stdin.flush()
+            init = json.loads(_wire.read_frame(p.stdout))
+            call = json.loads(_wire.read_frame(p.stdout))
+            _, err = p.communicate(_wire.encode({"jsonrpc": "2.0", "method": "quit"}), timeout=20)
+            self.assertEqual(init["result"]["protocol"], viasdk.PROTOCOL)
+            self.assertIn("result", call, err.decode())
+
     def test_print_at_import_never_reaches_the_wire(self):
         with tempfile.TemporaryDirectory() as d:
             p = _launch("""
@@ -557,6 +580,27 @@ class SurfaceQuestions(Meetings):
         self.assertEqual([bool(v) for v in t["inside"]], [True, False])
         self.assertEqual(list(t["gx"]), [0.5, 0.0])
 
+    def test_only_absent_surface_is_optional(self):
+        missing = viasdk.RpcError(-32602, "missing", {"selector": "role:surface", "matches": 0})
+        self.assertIsNone(self.step(self.Conn(error=missing)).ground([0], [0]))
+        for error in (viasdk.RpcError(-32603, "internal", {"detail": "lost file"}),
+                      viasdk.RpcError(-32602, "wrong role", {"selector": "other", "matches": 0}),
+                      viasdk.RpcError(-32602, "ambiguous", {"selector": "role:surface", "matches": 2}),
+                      viasdk.RpcError(-32602, "bad request"),
+                      KeyError("bad field record")):
+            with self.subTest(error=error):
+                with self.assertRaises(type(error)) as caught:
+                    self.step(self.Conn(error=error)).ground([0], [0])
+                self.assertIs(caught.exception, error)
+
+    def test_resolved_names_require_finished_data(self):
+        failure = viasdk.RpcError(-32006, "too early", {"code": "surface.too_early"})
+        conn = self.Conn(error=failure)
+        with self.assertRaises(viasdk.RpcError) as caught:
+            self.step(conn, "generate").features(resolve_names=["start"])
+        self.assertIs(caught.exception, failure)
+        self.assertEqual(conn.sent[0][1]["resolve_names"], ["start"])
+
     def test_a_refusal_is_raised(self):
         err = viasdk.RpcError(-32602, "no surface", {"code": "surface.not_surface"})
         with self.assertRaises(viasdk.RpcError):
@@ -567,6 +611,57 @@ class Version(unittest.TestCase):
     def test_major_version_is_the_protocol_number(self):
         self.assertEqual(viasdk.PROTOCOL, "via-step-1")
         self.assertEqual(viasdk.__version__.split(".")[0], "1")
+
+
+class TransportReads(unittest.TestCase):
+    def setUp(self):
+        from viasdk._plain import PlainStep
+
+        self.step = PlainStep({"step": "read", "when": "lint", "out": ".", "data": {"features": {
+            "name": {"dtype": "str", "values": ["a", "b"]},
+            "kind": {"dtype": "str", "values": ["lane", "ford"]},
+            "geometry": {"dtype": "u8", "values": [0, 0]},
+            "pieces": {"dtype": "i64", "values": [0, 1, 2]},
+            "rings": {"dtype": "i64", "values": [0, 1, 2]},
+            "ring_starts": {"dtype": "i64", "values": [0, 1, 2]},
+            "coords": {"dtype": "i32", "shape": [2, 2], "values": [[-1005, 5], [20, -40]]},
+        }}})
+
+    def test_default_and_explicit_selectors(self):
+        self.assertEqual(self.step.features().names, ["a", "b"])
+        self.assertEqual(self.step.features("*").names, ["a", "b"])
+        self.assertEqual(self.step.features("kind:none").names, [])
+        self.assertEqual(self.step.features([]).names, [])
+        self.assertEqual(self.step.features(["b", "a", "b"]).names, ["a", "b"])
+        self.assertEqual(self.step.features(["b"]).points(0).tolist(), [[20, -40]])
+        self.assertEqual(self.step.features("a").metres().tolist(), [[-1.005, 0.005]])
+
+    def test_lookup_and_context_errors(self):
+        for select in ("missing", ["a", "missing"]):
+            with self.assertRaisesRegex(LookupError, "missing"):
+                self.step.features(select)
+        with self.assertRaisesRegex(viasdk.NotAWorker, "resolve_names"):
+            self.step.features(resolve_names=["start"])
+        with self.assertRaises(viasdk.NotAWorker):
+            self.step.meetings()
+        self.assertFalse(self.step.supports("build.features"))
+        self.assertEqual(self.step.methods, ())
+
+    def test_ambiguous_ground_propagates(self):
+        self.assertIsNone(self.step.ground([0], [0]))
+        self.step.data["fields"] = {"a": {"role": "surface"}, "b": {"role": "surface"}}
+        with self.assertRaisesRegex(LookupError, "2 fields"):
+            self.step.ground([0], [0])
+
+    def test_raw_is_the_wire_value_and_still_obeys_the_presence_mask(self):
+        values = ["12", "true", "null", "", "", "[1,2]", '{"key":3}']
+        rows = viasdk.FeatureList({"label": values, "label?": [1, 1, 1, 1, 0, 1, 1]})
+        decoded = [12, True, None, None, None, [1, 2], {"key": 3}]
+        for i, text in enumerate(values):
+            expect = {} if i == 4 else {"label": text}
+            self.assertEqual(rows.attrs(i), {} if i == 4 else {"label": decoded[i]})
+            self.assertEqual(rows.attrs(i, raw=True), expect)
+            self.assertEqual(viasdk.attrs(rows, i, ["label"], raw=True), expect)
 
 
 class KitReads(unittest.TestCase):

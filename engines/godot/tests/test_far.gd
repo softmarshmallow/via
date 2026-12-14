@@ -13,7 +13,8 @@ extends SceneTree
 ##   narrow upward inside its bounds, a sphere's rings widen to its middle and narrow to its top,
 ##   each an octagon (its surface's diagonal extents cut its box's corners) where a box keeps its
 ##   four, each band a frustum between its rings;
-## - every generated mesh has a copy with no body, shown exactly while the mesh is not loaded.
+## - every generated mesh has a copy with no body, shown exactly while the mesh is not loaded;
+## - reloading reuses each far shader but gives the new world its own visibility mask.
 ## Prints one line per check; exits 0 when all pass.
 
 const Loader := preload("res://addons/via_loader/loader.gd")
@@ -29,6 +30,25 @@ func check(what: String, ok: bool, detail := "") -> void:
 	if not ok:
 		failed += 1
 	print("%s %s%s" % ["ok  " if ok else "FAIL", what, "" if detail == "" else ": " + detail])
+
+
+func check_reload(loader: RefCounted, root: Node3D, dir: String, opts: Dictionary) -> void:
+	var stream := Stream.new(loader, root, 5.0)
+	var before := {}
+	for path in ["far_ground", "far_ground/far_water", "far_instances"]:
+		before[path] = root.get_node(path).material_override
+	var reader := Loader.new()
+	var replacement := reader.prepare(dir, opts)
+	stream.reload(reader, replacement)
+	for path in before:
+		var old: ShaderMaterial = before[path]
+		var fresh: ShaderMaterial = replacement.get_node(path).material_override
+		check(path + " reuses its shader on reload", fresh.shader != null and old.shader == fresh.shader)
+		var mask: Texture2D = fresh.get_shader_parameter("loaded")
+		check(path + " has a fresh material and mask", old != fresh and mask != null
+			and mask != old.get_shader_parameter("loaded"))
+	stream.end()
+	replacement.free()
 
 
 func _run() -> void:
@@ -148,6 +168,7 @@ func _run() -> void:
 		top_y = maxf(top_y, v.y)
 	check("far instances: a sphere's bands drawn as frusta up to its top", vs.size() > 0 and vs.size() % 3 == 0
 		and is_equal_approx(top_y, float(ball[2][0][5])), "%d vertices, top %.3f" % [vs.size(), top_y])
+	check_reload(loader, root, dir, opts)
 	root.free()
 	# far meshes
 	if meshes != "":

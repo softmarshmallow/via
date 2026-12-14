@@ -575,20 +575,46 @@ impl<'a> Placer<'a> {
                         v.push(p);
                     }
                 }
-                if let Some(cost) = f.route {
+                if let Some(route) = f.route.filter(|_| v.len() >= 2) {
                     // `route` (`derived.md` 3): the least-cost course through the written points,
                     // over the cost in the head view; smoothed when `smooth` is written.
                     let grid = self.d.grid?;
-                    // The features its cost reads, through fields too, are placed first.
-                    if !self.place_reads(&f.id, cost) {
+                    // Both formulas can read features through their fields.
+                    if !f.shape_formulas().all(|w| self.place_reads(&f.id, w)) {
                         return None;
                     }
                     let snapshot = self.out.clone();
                     let fields = Fields::new(self.d, &snapshot, grid);
-                    let values = fields.eval_where(cost, &f.id);
+                    let values = fields.eval_where(route.cost, &f.id);
+                    let elevation = route
+                        .grade
+                        .and_then(|g| fields.eval_where(g.elevation, &f.id));
                     self.diags.extend(fields.diags.borrow().iter().cloned());
                     let values = values?;
-                    return match crate::derived::route_path(&f.id, &grid, &values, &v, f.smooth) {
+                    let grade = if let Some(g) = route.grade {
+                        Some(crate::derived::Grade::new(
+                            &grid,
+                            elevation?,
+                            g.max_grade,
+                            g.rise_cost,
+                        ))
+                    } else {
+                        None
+                    };
+                    let result = grade
+                        .transpose()
+                        .map_err(crate::derived::RouteFault::Raster)
+                        .and_then(|grade| {
+                            crate::derived::route_path_with_grade(
+                                &f.id,
+                                &grid,
+                                &values,
+                                &v,
+                                f.smooth,
+                                grade.as_ref(),
+                            )
+                        });
+                    return match result {
                         Ok(points) => {
                             let mut gd = Vec::new();
                             let path = read_path(&f.id, &points, &mut gd);

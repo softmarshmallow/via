@@ -38,6 +38,29 @@ uv run --project tools/conformance python -m via_conformance.fixtures --check
 uv run --project tools/conformance python -m unittest discover -s tools/conformance/tests
 ```
 
+### Check the libraries in an installed wheel
+
+The runner sets `VIA_LIB` to the checkout's libraries in each case. An
+installed wheel also ships those libraries. When both are present, the
+checkout takes precedence and `doc.include_shadowed` can fail an exact
+diagnostic comparison. To exercise only the installed libraries, use a
+temporary launcher alongside a [development install](../../docs/distribution.md#local-wheel-development).
+For example, in a POSIX shell with the environment at `$work/local`, run
+
+```sh
+cat > "$work/installed-via" <<'SH'
+#!/bin/sh
+unset VIA_LIB
+exec "$(dirname "$0")/local/bin/via" "$@"
+SH
+chmod +x "$work/installed-via"
+uv run --project tools/conformance python -m via_conformance run \
+  --via "$work/installed-via" --milestone 7 --chapter authority --case road_sections
+```
+
+The case's explicit library arguments, temporary profile and reviewed steps
+are unchanged. Use the checkout binaries above for the full M7 suite.
+
 ## Runner details
 
 - **Outcomes** are `pass`, `fail`, `pending` and `error` (`conformance.md` 6). A failed case's

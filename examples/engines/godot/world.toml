@@ -1,0 +1,199 @@
+name = "alder"
+extent = [0, 0, 128, 64]
+chunk = 16
+seed = 443
+include = ["ways", "water", "map", "review"]
+pack = "pack.toml"
+
+[field.height]
+role = "surface"
+base = "= 3 + 3 * smoothstep(83, 112, x) + (6 + 5 * fbm(20, 3, seed = 'ridge')) * smoothstep(15, 32, abs(y - 30))"
+
+[field.clearing]
+role = "keep_out"
+base = 0
+
+[field.water]
+tags = ["water_level"]
+base = "= f('height')"
+
+[field.ground]
+type = "weights"
+role = "material"
+
+[field.ground.then.grass]
+paint = "grass"
+
+[field.ground.then.rock]
+paint = "shingle"
+mask = "= 1 - smoothstep(3, 7, dist('brook', 8))"
+
+[field.ground.then.road]
+paint = "earth"
+mask = "= 1 - smoothstep(1.6, 2.5, dist('kind:lane', 3))"
+
+[feature.brook]
+kind = "beck"
+path = [[64, 64], [64, 0]]
+width = 8
+
+[feature.bridge]
+kind = "crossing"
+path = [[54, 28], [74, 28]]
+crosses = "brook"
+deck_z = 3.5
+width = 5
+camber = 0
+lift = 0
+
+[feature.west]
+kind = "lane"
+path = [[20, 28]]
+ends_at = "bridge.start"
+camber = 0
+
+[feature.east]
+kind = "lane"
+starts_at = "bridge.end"
+path = []
+ends_at = "overlook"
+camber = 0
+
+[feature.return_lane]
+kind = "lane"
+starts_at = "overlook"
+path = [[100, 15], [86, 15]]
+ends_at = "bridge.end"
+camber = 0
+
+# One front bay per three metres and ten modules along each edge of the bridge.
+[feature.front]
+path = [[16, 34], [25, 34]]
+
+[run.bays]
+asset = "bay"
+on = { ref = "front" }
+face = 0
+spacing = 3
+
+[run.north]
+asset = "railing"
+on = { ref = "bridge", offset = 2.25 }
+spacing = 2
+
+[run.south]
+asset = "railing"
+on = { ref = "bridge", offset = -2.25 }
+spacing = 2
+
+[instance.bracket]
+asset = "bracket"
+on = { ref = "bridge", t = 0.5, offset = 2 }
+face = 0
+
+[instance.lantern]
+asset = "lamp"
+on = { ref = "west", t = 0.25, offset = -2 }
+face = 0
+
+[instance.sign]
+asset = "sign"
+on = { ref = "east", t = 0.25, offset = 2 }
+
+[instance.homeward]
+asset = "return_sign"
+at = [110, 28]
+face = 90
+
+[scatter.grove]
+assets = ["pine", "alder"]
+spacing = 4
+scale = [0.75, 1.35]
+density = "= max(smoothstep(37, 49, x), smoothstep(10, 16, abs(y - 30)))"
+
+[feature.workshop]
+kind = "poi"
+at = [20, 28]
+label = "Workshop"
+
+[feature.overlook]
+kind = "poi"
+at = [108, 28]
+label = "Overlook"
+
+[feature.return_turn]
+kind = "poi"
+on = { ref = "return_lane", t = 0.5 }
+label = "Return path"
+
+[feature.crossing]
+kind = "poi"
+on = { ref = "bridge", t = 0.5 }
+label = "Bridge"
+
+[feature.approach]
+kind = "bookmark"
+on = { ref = "west", t = 0.78 }
+toward = "crossing"
+
+[feature.on_bridge]
+kind = "bookmark"
+on = { ref = "bridge", t = 0.25 }
+toward = "bridge.end"
+
+[feature.door]
+at = [22, 32]
+
+
+[feature.entrance]
+kind = "bookmark"
+at = [22, 20]
+toward = "door"
+
+[feature.look_back]
+kind = "bookmark"
+at = [108, 28]
+toward = "bridge.end"
+
+[step.crossings]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "lib:ways/check.py"]
+
+[step.map]
+when = "export"
+output = "player_map"
+command = ["python", "-m", "viasdk", "lib:map/export.py"]
+
+[step.map.params]
+ways = { lane = "lane", crossing = "bridge" }
+water = { beck = "stream" }
+buildings = ["workshop"]
+
+[change.move.feature.bridge]
+path = [[54, 36], [74, 36]]
+
+[change.move.feature.front]
+path = [[16, 34], [28, 34]]
+
+[change.longer.feature.front]
+path = [[16, 34], [28, 34]]
+
+# Keep the same modules and named seed. The runtime still follows the built waypoints.
+[change.large]
+extent = [0, 0, 256, 128]
+
+[change.large.feature.brook]
+path = [[64, 128], [64, 0]]
+
+[change.large.feature.return_lane]
+path = [[218, 15], [86, 15]]
+
+[change.large.instance.homeward]
+at = [232, 28]
+
+[change.large.feature.overlook]
+at = [230, 28]
+
+[change.large.feature.look_back]
+at = [230, 28]

@@ -301,8 +301,8 @@ pub struct FeatureDecl {
     pub smooth: bool,
     /// `holds` beside `where` (`derived.md` 2): the point whose piece is kept, millimetres.
     pub holds: Option<(i64, i64)>,
-    /// `route` on a path (`derived.md` 3): the cost per metre, a formula over posts.
-    pub route: Option<FormulaId>,
+    /// `route` on a path (`derived.md` 3).
+    pub route: Option<RouteDecl>,
     /// `surface = "<feature>.<surface>"` on a point (`surfaces.md` 4.1, M5): the kind surface its
     /// `z` is read from. With `height`, the one it chose.
     pub surface: Option<String>,
@@ -310,7 +310,31 @@ pub struct FeatureDecl {
     pub height: Option<Height>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct RouteDecl {
+    pub cost: FormulaId,
+    pub grade: Option<GradeDecl>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct GradeDecl {
+    pub elevation: FormulaId,
+    pub max_grade: f64,
+    pub rise_cost: f64,
+}
+
 impl FeatureDecl {
+    /// Shape dependencies for placement, incremental builds and explanations.
+    pub fn shape_formulas(&self) -> impl Iterator<Item = FormulaId> {
+        let primary = match self.shape {
+            ShapeDecl::Where(w) => Some(w),
+            _ => self.route.map(|r| r.cost),
+        };
+        primary
+            .into_iter()
+            .chain(self.route.and_then(|r| r.grade).map(|g| g.elevation))
+    }
+
     /// The named way points of a written path, in order (`derived.md` 3).
     pub fn way_names(&self) -> Vec<&str> {
         match &self.shape {
@@ -2261,16 +2285,8 @@ impl Decls {
                 None => None,
             };
             let route = match t.value("route") {
-                Some(v) => match text::formula_text(v) {
-                    Some(Ok(ft)) => Some(self.formulas.add(
-                        &ft,
-                        Subject::entity("feature", id),
-                        KeyPath::key("route"),
-                    )),
-                    Some(Err(e)) => {
-                        self.push(text::num_diag(&e, "feature", id, &["route"]));
-                        continue;
-                    }
+                Some(v) => match self.read_route(id, v) {
+                    Some(r) => Some(r),
                     None => continue,
                 },
                 None => None,
@@ -2439,6 +2455,57 @@ impl Decls {
                 },
             );
         }
+    }
+
+    fn read_route(&mut self, id: &str, value: &Value) -> Option<RouteDecl> {
+        let mut formula = |v: &Value, path: &[&str]| match text::formula_text(v)? {
+            Ok(ft) => Some(self.formulas.add(
+                &ft,
+                Subject::entity("feature", id),
+                text::path(path),
+            )),
+            Err(e) => {
+                self.push(text::num_diag(&e, "feature", id, path));
+                None
+            }
+        };
+        let Value::Table(t) = value else {
+            return Some(RouteDecl {
+                cost: formula(value, &["route"])?,
+                grade: None,
+            });
+        };
+        let cost = formula(t.value("cost")?, &["route", "cost"])?;
+        let elevation = formula(t.value("elevation")?, &["route", "elevation"])?;
+        let mut number = |key: &str| {
+            let n = text::number(t.value(key)?)?.ok()?;
+            if n < 0.0 {
+                self.push(at_path(
+                    codes::formula::RANGE,
+                    "feature",
+                    id,
+                    &["route", key],
+                    &format!("route {key} is negative"),
+                    "write zero or a positive number",
+                ));
+                return None;
+            }
+            Some(n)
+        };
+        let max_grade = number("max_grade")?;
+        let rise_cost = if t.get("rise_cost").is_some() {
+            number("rise_cost")?
+        } else {
+            0.0
+        };
+        Some(RouteDecl {
+            cost,
+            grade: Some(GradeDecl {
+                elevation,
+                max_grade,
+                rise_cost,
+            }),
+        })
     }
 
     /// `follows = { ref, span, offset }` (`geometry.md` 4).
@@ -3531,11 +3598,23 @@ impl Decls {
             // 3; `formulas.md` 6.1).
             if let Some(r) = f.route {
                 lets.push((
-                    r,
+                    r.cost,
                     Context::new(Key::Where)
                         .feature(&f.id)
                         .noise(&["noise", "feature", &f.id, "route"]),
                 ));
+                if let Some(g) = r.grade {
+                    lets.push((
+                        g.elevation,
+                        Context::new(Key::Where).feature(&f.id).noise(&[
+                            "noise",
+                            "feature",
+                            &f.id,
+                            "route",
+                            "elevation",
+                        ]),
+                    ));
+                }
             }
         }
         for i in self.imports.values() {

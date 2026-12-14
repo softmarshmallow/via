@@ -57,18 +57,20 @@ def kit(step, taxon, columns=("bounds", "params", "shared")):
     return rows
 
 
-def attrs(fl, f, names=None):
+def attrs(fl, f, names=None, *, raw=False):
     """The attributes of feature `f` of a feature list, by name: each column `names` lists (every
     column but the geometry's where None) that the feature has, past its `<name>?` null column
     (protocol.md 4.3). An attribute its `?` column marks null is absent. Text is decoded as JSON
     where it is JSON, as every library read it before (a list or a table travels as JSON text):
-    so a text attribute "12" or "true" comes back a number or a bool, and an empty text None."""
+    so a text attribute "12" or "true" comes back a number or a bool, and an empty text None.
+    With `raw=True`, preserve wire text, including JSON text for a list or table."""
     if names is None:
         names = [k for k in fl if not k.endswith("?") and k not in GEOMETRY]
     out = {}
     for a in names:
         if a in fl and (f"{a}?" not in fl or _list(fl[f"{a}?"])[f]):
-            out[a] = _json(_list(fl[a])[f])
+            value = _list(fl[a])[f]
+            out[a] = value if raw else _json(value)
     return out
 
 
@@ -81,8 +83,17 @@ def ground(step, x, y, view="full"):
         # In the view asked, the field too: a step that returns rows on the surface must not read
         # its full view (authority.md 4.4, `authority.step_view`; F4's review).
         (surface,) = step.fields(["role:surface"], window=[0, 0, 1, 1], **kw)
-    except (LookupError, RpcError):
-        return None
+    except RpcError as error:
+        if (error.code == -32602 and isinstance(error.data, dict)
+                and error.data.get("selector") == "role:surface" and error.data.get("matches") == 0):
+            return None
+        raise
+    except LookupError as error:
+        # The plain reader and legacy field adapters signal no match with a bare
+        # LookupError. Ambiguity, KeyError and IndexError carry different failures.
+        if type(error) is LookupError:
+            return None
+        raise
     x, y = list(x), list(y)
     if not x:
         return []

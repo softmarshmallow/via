@@ -15,7 +15,7 @@ SUITES = (
     "lib/review", "lib/town", "lib/vegetation", "lib/water", "lib/ways",
     "tools/caverns",
     "examples/dunes", "examples/masonry/garden", "examples/masonry/trestle",
-    "examples/rock", "examples/showreel", "examples/vegetation",
+    "examples/rock", "examples/showreel", "examples/surface-review", "examples/vegetation",
 )
 
 

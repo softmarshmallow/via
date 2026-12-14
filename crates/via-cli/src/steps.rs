@@ -639,7 +639,7 @@ fn features_data(store: &Store, b: &Build, world: &World, rank: Option<i64>) -> 
         authority: String,
         layer: String,
         geometry: u8,
-        ring: Vec<(i64, i64)>,
+        pieces: Vec<Vec<Vec<(i64, i64)>>>,
         attrs: BTreeMap<String, String>,
         types: BTreeMap<String, String>,
     }
@@ -673,10 +673,12 @@ fn features_data(store: &Store, b: &Build, world: &World, rank: Option<i64>) -> 
                 "path" => 1,
                 _ => 2,
             },
-            ring: if f.shape == "region" {
-                crate::out::canonical_ring(&f.points, true)
-            } else {
-                f.points.clone()
+            // A derived region's points hold only its first shell. Preserve the same
+            // pieces and hole orientation as build.features (protocol.md 4.3).
+            pieces: match f.shape.as_str() {
+                "region" if !f.rings.is_empty() => f.rings.clone(),
+                "region" => vec![vec![crate::out::canonical_ring(&f.points, true)]],
+                _ => vec![vec![f.points.clone()]],
             },
             attrs,
         });
@@ -691,7 +693,7 @@ fn features_data(store: &Store, b: &Build, world: &World, rank: Option<i64>) -> 
             authority: String::new(),
             layer: world.home("instance", inst).unwrap_or("").into(),
             geometry: 2,
-            ring: crate::out::canonical_ring(&f.ring, true),
+            pieces: vec![vec![crate::out::canonical_ring(&f.ring, true)]],
             attrs: BTreeMap::new(),
             types: BTreeMap::new(),
         });
@@ -700,15 +702,19 @@ fn features_data(store: &Store, b: &Build, world: &World, rank: Option<i64>) -> 
     let mut coords: Vec<J> = Vec::new();
     let mut raw: Vec<u8> = Vec::new();
     let (mut pieces, mut rings, mut starts) = (vec![0i64], vec![0i64], vec![0i64]);
-    for (i, r) in rows.iter().enumerate() {
-        for (x, y) in &r.ring {
-            coords.push(J::Arr(vec![J::int(*x), J::int(*y)]));
-            raw.extend_from_slice(&i32::try_from(*x).unwrap_or(0).to_le_bytes());
-            raw.extend_from_slice(&i32::try_from(*y).unwrap_or(0).to_le_bytes());
+    for row in &rows {
+        for piece in &row.pieces {
+            for ring in piece {
+                for (x, y) in ring {
+                    coords.push(J::Arr(vec![J::int(*x), J::int(*y)]));
+                    raw.extend_from_slice(&i32::try_from(*x).unwrap_or(0).to_le_bytes());
+                    raw.extend_from_slice(&i32::try_from(*y).unwrap_or(0).to_le_bytes());
+                }
+                starts.push(i64::try_from(coords.len()).unwrap_or(i64::MAX));
+            }
+            rings.push(i64::try_from(starts.len() - 1).unwrap_or(i64::MAX));
         }
-        starts.push(starts[i] + i64::try_from(r.ring.len()).unwrap_or(0));
-        rings.push(i64::try_from(i + 1).unwrap_or(0));
-        pieces.push(i64::try_from(i + 1).unwrap_or(0));
+        pieces.push(i64::try_from(rings.len() - 1).unwrap_or(i64::MAX));
     }
     let v = coords.len();
     let mut m = J::obj();

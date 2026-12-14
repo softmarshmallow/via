@@ -90,9 +90,9 @@ source cites it most (counted 2026-11-18).
 | `lib/ways` | concepts | library | Lanes, roads and where they cross water or each other |
 | `lib/town` | concepts | library | Streets, blocks, lots and houses |
 | `lib/building` | concepts | library | A building as storeys, rooms, doorways and flights |
-| `lib/masonry` | concepts | library | Fixed spans from mixed pitches and cuttable courses along a path |
+| `lib/masonry` | concepts | library | Fixed spans, cuttable courses and owned finishes |
 | `lib/map` | concepts | library | What a game reads from the world that changes no field |
-| `lib/review` | concepts | library | Where a build is judged from, and the measures beside the eye |
+| `lib/review` | concepts | library | Where a build is judged from, measures beside the eye and overlap of final draw faces |
 | `lib/packs` | worlds | world | The starter and primitive packs: imported assets with their facts |
 | `examples` | worlds | world | The example worlds, each with its change files and its views |
 | `spec/vocabulary.md` | mechanisms | contract | The eleven nouns and every key; read mostly by `via-doc` |
@@ -110,6 +110,7 @@ source cites it most (counted 2026-11-18).
 | `spec/rules.md` | mechanisms | contract | Placement and the three core rules; read mostly by `via-model` |
 | `spec/linear-spans.md` | concepts | contract | Members fitted or hung between named mounts and delivered to engine readers |
 | `spec/masonry.md` | mechanisms | contract | Fixed spans and course layout through the step protocol |
+| `spec/static-review.md` | concepts | contract | Clearance, reserved space and lines of sight in a final assembly |
 | `spec/surfaces.md` | mechanisms | contract | Surfaces; read mostly by `via-model` |
 | `spec/vegetation.md` | concepts | contract | Plant growth axes, attachment, passage and baked broadleaf appearance |
 | `spec/identity.md` | mechanisms | contract | Names and identity; read mostly by `via-model` |
@@ -170,45 +171,48 @@ a row, and every name in backticks exists.
 
 Each archetype followed through the layers, and the holes that shows. Written by
 `python3 tools/layers_check.py --write` and checked to be current.
+The cross-library scan matches quoted words. In `review.geometry`, `entry`
+is a reservation finding about direction. It creates no dependency on the
+town library.
 
 <!-- shows: begin -->
 
-Counted over 867 ledger rows, 68 kinds, 31 steps, 41 example worlds and 1024 conformance cases.
+Counted over 867 ledger rows, 69 kinds, 35 steps, 44 example worlds and 1031 conformance cases.
 
 | Archetype | Ledger rows that are ours: shown, partly, none | Chapters, with their cases | Kinds | Steps | Examples that use it |
 |---|---|---|---|---|---|
-| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 39 |
-| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 38 |
-| Asset | 16, 4, 27 | assets 93 | 0 | 0 | 25 |
-| Derivation | 10, 12, 25 | formulas 52, derived 33 | 2 | 1 | 25 |
-| Simulation | 4, 2, 12 | derived 33, protocol 89 | 3 | 2 | 2 |
-| Profile | 14, 11, 10 | authority 58 | 22 | 4 | 26 |
-| Network | 8, 3, 12 | geometry 85, derived 33 | 5 | 1 | 23 |
+| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 41 |
+| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 40 |
+| Asset | 16, 4, 27 | assets 93 | 0 | 0 | 27 |
+| Derivation | 10, 12, 25 | formulas 52, derived 37 | 2 | 1 | 27 |
+| Simulation | 4, 2, 12 | derived 37, protocol 91 | 3 | 2 | 2 |
+| Profile | 14, 11, 10 | authority 59 | 23 | 4 | 27 |
+| Network | 8, 3, 12 | geometry 85, derived 37 | 5 | 1 | 25 |
 | Area partition | 7, 13, 18 | geometry 85 | 6 | 0 | 3 |
-| Placement | 3, 0, 7 | rules 71 | 0 | 0 | 19 |
-| Linear placement | 7, 4, 13 | rules 71, masonry 1 | 4 | 6 | 14 |
-| Scatter | 10, 13, 18 | rules 71 | 0 | 1 | 13 |
+| Placement | 3, 0, 7 | rules 71 | 0 | 0 | 21 |
+| Linear placement | 7, 4, 13 | rules 71, masonry 1 | 4 | 6 | 16 |
+| Scatter | 10, 13, 18 | rules 71 | 0 | 1 | 14 |
 | Recipe | 3, 7, 10 | rules 71 | 0 | 1 | 4 |
-| Grammar | 2, 6, 10 | protocol 89 | 11 | 5 | 12 |
-| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 11 |
-| Meeting | 22, 36, 38 | authority 58, surfaces 94, composition 87 | 17 | 2 | 18 |
-| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 1 | 39 |
+| Grammar | 2, 6, 10 | protocol 91 | 11 | 5 | 12 |
+| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 12 |
+| Meeting | 22, 36, 38 | authority 59, surfaces 94, composition 87 | 17 | 2 | 20 |
+| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 2 | 41 |
 | Guidance | 1, 2, 61 | build 60 | 0 | 0 | 0 |
-| Measure | 7, 5, 18 | protocol 89, build 60 | 0 | 13 | 18 |
-| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 36 |
-| Delivery | 5, 6, 23 | build 60 | 0 | 2 | 3 |
+| Measure | 7, 5, 18 | protocol 91, build 60 | 0 | 16 | 18 |
+| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 38 |
+| Delivery | 5, 6, 23 | build 60 | 0 | 2 | 5 |
 
 **Archetypes with no form in the engine:** Grammar, Guidance.
 
-**Kinds no example writes (16):** `building.pipe_leg`, `building.platform`, `building.roof`, `building.yard`, `land.cavern_recipe_aperture`, `land.cavern_recipe_floor`, `land.cavern_recipe_ramp`, `land.cavern_recipe_shelf`, `land.cavern_recipe_view`, `land.firm_pad`, `masonry.masonry_layout`, `terrain.terrain_course`, `vegetation.clearing`, `vegetation.green`, `vegetation.wood`, `water.weir`.
+**Kinds no example writes (17):** `building.pipe_leg`, `building.platform`, `building.roof`, `building.yard`, `land.cavern_recipe_aperture`, `land.cavern_recipe_floor`, `land.cavern_recipe_ramp`, `land.cavern_recipe_shelf`, `land.cavern_recipe_view`, `land.firm_pad`, `masonry.masonry_layout`, `terrain.terrain_course`, `vegetation.clearing`, `vegetation.green`, `vegetation.wood`, `water.weir`, `ways.road_section`.
 
-**Steps that do in code what the engine has a form for:** `lib/building/row.py` (Linear placement, Grammar, 833 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/dunes.py` (Field, 294 lines); `lib/land/dune_ridge.py` (Profile, Field, 266 lines); `lib/land/wind_ripples.py` (Field, 146 lines); `lib/land/rock.py` (Profile, Measure, 554 lines); `lib/land/rock_surface.py` (Profile, Measure, 836 lines); `lib/land/rockfall.py` (Profile, Measure, 375 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/masonry/lay.py` (Linear placement, Grammar, Measure, 446 lines); `lib/masonry/loss.py` (Overlay, Measure, 439 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/linear_spans.py` (Linear placement, Meeting, Delivery, 371 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
+**Steps that do in code what the engine has a form for:** `lib/building/row.py` (Linear placement, Grammar, 833 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/dunes.py` (Field, 294 lines); `lib/land/dune_ridge.py` (Profile, Field, 266 lines); `lib/land/wind_ripples.py` (Field, 146 lines); `lib/land/rock.py` (Profile, Measure, 554 lines); `lib/land/rock_surface.py` (Profile, Measure, 836 lines); `lib/land/rockfall.py` (Profile, Measure, 375 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/masonry/boundary.py` (Overlay, 71 lines); `lib/masonry/lay.py` (Linear placement, Grammar, Measure, 446 lines); `lib/masonry/loss.py` (Overlay, Measure, 439 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/linear_spans.py` (Linear placement, Meeting, Delivery, 371 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
 
-**Concepts as data and as code:** 1923 lines of kinds, 18498 lines of steps (tests left out).
+**Concepts as data and as code:** 1960 lines of kinds, 19259 lines of steps (tests left out).
 
-**One library naming another's kinds:** `building` names `town.terrace`; `review` names `town.main_street`; `review` names `town.street`; `review` names `town.waterfront`; `review` names `ways.crossing`; `review` names `ways.trail`; `ways` names `water.beck`.
+**One library naming another's kinds:** `building` names `town.terrace`; `review` names `town.entry`; `review` names `town.main_street`; `review` names `town.street`; `review` names `town.waterfront`; `review` names `ways.crossing`; `review` names `ways.trail`; `ways` names `water.beck`.
 
-**Keys of the format that no example, library or pack writes (6):** `[lock.<id>]`, `max_grade`, `inputs`, `[defaults]`, `engine`, `repeat`.
+**Keys of the format that no example, library or pack writes (8):** `cost`, `elevation`, `rise_cost`, `[lock.<id>]`, `inputs`, `[defaults]`, `engine`, `repeat`.
 
 <!-- shows: end -->
 

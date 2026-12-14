@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from . import _wheel_env
+
 
 _ROOT = Path(__file__).resolve().parent / "_runtime"
 
@@ -19,10 +21,7 @@ def _binary(name):
 
 
 def _launch(*command):
-    # Resolving symlinks would bypass the virtual environment that supplies NumPy.
-    env = dict(os.environ, VIA_WHEEL_PYTHON=sys.executable)
-    env.pop("PYTHONHOME", None)
-    env.pop("PYTHONPATH", None)
+    env = _wheel_env()
     args = [*command, *sys.argv[1:]]
     try:
         if os.name == "nt":

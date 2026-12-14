@@ -1,0 +1,6 @@
+game/addons/
+game/.godot/
+game/worlds/
+game/**/*.uid
+game/*.uid
+.venv/

@@ -5,7 +5,7 @@ use crate::registry::{CoveredBy, Row};
 use crate::Severity;
 
 /// Every core code, sorted bytewise by code.
-pub(crate) static ROWS: [Row; 366] = [
+pub(crate) static ROWS: [Row; 367] = [
     Row {
         code: "asset.bad_footprint",
         severity: Severity::Error,
@@ -775,6 +775,17 @@ pub(crate) static ROWS: [Row; 366] = [
         worst: None,
         covered_by: CoveredBy::Conformance,
         explain: "A holds point lies in no piece of its where region, so the region is empty; the condition's value at the point.\nTo fix: Move holds into a piece, or change the condition.\nBad:   where = \"= 26 - f('height')\"\n       holds = [12, 90]   (the ground there is above 26 m)\nFixed: holds = [338, 186]   (a point in the hollow)\n",
+    },
+    Row {
+        code: "derive.grade",
+        severity: Severity::Error,
+        chapter: "derived",
+        milestone: 7,
+        summary: "A required leg is disconnected or a final segment exceeds `data.max_grade`. Its start position, `data.end`, `data.stage` and `data.segment` (3.1).",
+        data: &["max_grade", "end", "stage", "segment"],
+        worst: None,
+        covered_by: CoveredBy::Conformance,
+        explain: "The required waypoints are disconnected under the grade limit, or the final path exceeds it.\nThe position and data.end give the failed segment in metres. data.segment counts from one.\ndata.stage distinguishes search, replacement by waypoints and smoothing.\nTo fix: Move a waypoint, turn off smoothing if the curve fails, or change the limit.\nBad:   route = { cost = 1, elevation = \"= x\", max_grade = 0.7 }   (travelling east)\nFixed: route = { cost = 1, elevation = \"= x\", max_grade = 0.75 }  (diagonal steps)\n",
     },
     Row {
         code: "derive.holds_alone",
@@ -4200,665 +4211,667 @@ pub mod codes {
         pub const CHECKS_WHEN: Code = Code::from_index(68);
         /// `derive.dry` (warning): A `holds` point lies in no piece of its `where` region, so the region is empty; the condition's value at the point.
         pub const DRY: Code = Code::from_index(69);
+        /// `derive.grade` (error): A required leg is disconnected or a final segment exceeds `data.max_grade`. Its start position, `data.end`, `data.stage` and `data.segment` (3.1).
+        pub const GRADE: Code = Code::from_index(70);
         /// `derive.holds_alone` (error): `holds` is written without `where`.
-        pub const HOLDS_ALONE: Code = Code::from_index(70);
+        pub const HOLDS_ALONE: Code = Code::from_index(71);
         /// `derive.open` (warning): The piece `holds` keeps touches the extent's outline; its first vertex there.
-        pub const OPEN: Code = Code::from_index(71);
+        pub const OPEN: Code = Code::from_index(72);
         /// `derive.route_alone` (error): `route` is written on a feature without `path`.
-        pub const ROUTE_ALONE: Code = Code::from_index(72);
+        pub const ROUTE_ALONE: Code = Code::from_index(73);
     }
     /// The group `diag`, owned by `spec/diagnostics.md`.
     pub mod diag {
         use crate::registry::Code;
         /// `diag.internal` (error): The engine stopped on a defect of ours; the operation; `data.message` (the panic's text), `data.repro` (the reproduction's digest). Exit 3.
-        pub const INTERNAL: Code = Code::from_index(73);
+        pub const INTERNAL: Code = Code::from_index(74);
         /// `diag.malformed` (error): A step's diagnostic was malformed (section 6); `data.message`, `data.missing`.
-        pub const MALFORMED: Code = Code::from_index(74);
+        pub const MALFORMED: Code = Code::from_index(75);
         /// `diag.skipped` (info): A failed node's dependents were not built, or export steps did not run; `count`, `data.first` (the first ten by address), `data.stage`.
-        pub const SKIPPED: Code = Code::from_index(75);
+        pub const SKIPPED: Code = Code::from_index(76);
     }
     /// The group `doc`, owned by `spec/documents.md`.
     pub mod doc {
         use crate::registry::Code;
         /// `doc.change_adds_near` (warning): A change adds an entity whose id is near an existing one; the nearest id.
-        pub const CHANGE_ADDS_NEAR: Code = Code::from_index(76);
+        pub const CHANGE_ADDS_NEAR: Code = Code::from_index(77);
         /// `doc.change_conflict` (error): Two requested changes write or remove one key path; both changes and spans.
-        pub const CHANGE_CONFLICT: Code = Code::from_index(77);
+        pub const CHANGE_CONFLICT: Code = Code::from_index(78);
         /// `doc.change_empty` (warning): A change body that writes nothing.
-        pub const CHANGE_EMPTY: Code = Code::from_index(78);
+        pub const CHANGE_EMPTY: Code = Code::from_index(79);
         /// `doc.change_fixed` (error): A change writes `include` or `name`.
-        pub const CHANGE_FIXED: Code = Code::from_index(79);
+        pub const CHANGE_FIXED: Code = Code::from_index(80);
         /// `doc.change_nested` (error): `[change]` in a kinds file, pack, change file or change body.
-        pub const CHANGE_NESTED: Code = Code::from_index(80);
+        pub const CHANGE_NESTED: Code = Code::from_index(81);
         /// `doc.dangling` (error): A name whose target a change removed; the holding table and the change.
-        pub const DANGLING: Code = Code::from_index(81);
+        pub const DANGLING: Code = Code::from_index(82);
         /// `doc.file_missing` (error): A file not found: world, layer, change file, library folder.
-        pub const FILE_MISSING: Code = Code::from_index(82);
+        pub const FILE_MISSING: Code = Code::from_index(83);
         /// `doc.file_unreadable` (error): A file found but not readable.
-        pub const FILE_UNREADABLE: Code = Code::from_index(83);
+        pub const FILE_UNREADABLE: Code = Code::from_index(84);
         /// `doc.idle_change` (warning): An unrequested inline change has a fault; `data.code` holds its code.
-        pub const IDLE_CHANGE: Code = Code::from_index(84);
+        pub const IDLE_CHANGE: Code = Code::from_index(85);
         /// `doc.include_cycle` (error): Libraries that include each other; the loop.
-        pub const INCLUDE_CYCLE: Code = Code::from_index(85);
+        pub const INCLUDE_CYCLE: Code = Code::from_index(86);
         /// `doc.include_missing` (error): A library name found in no root; roots searched, by place not path; nearest name.
-        pub const INCLUDE_MISSING: Code = Code::from_index(86);
+        pub const INCLUDE_MISSING: Code = Code::from_index(87);
         /// `doc.include_shadowed` (info): A library name found in several roots; the one used.
-        pub const INCLUDE_SHADOWED: Code = Code::from_index(87);
+        pub const INCLUDE_SHADOWED: Code = Code::from_index(88);
         /// `doc.kind_outside_library` (error): `[kind]` in a world or layer file, or a kind a change adds.
-        pub const KIND_OUTSIDE_LIBRARY: Code = Code::from_index(88);
+        pub const KIND_OUTSIDE_LIBRARY: Code = Code::from_index(89);
         /// `doc.layer_file_twice` (error): Two layers name one file, or a layer names the world file.
-        pub const LAYER_FILE_TWICE: Code = Code::from_index(89);
+        pub const LAYER_FILE_TWICE: Code = Code::from_index(90);
         /// `doc.layer_rank` (error): Two layers with one rank, `world`'s included.
-        pub const LAYER_RANK: Code = Code::from_index(90);
+        pub const LAYER_RANK: Code = Code::from_index(91);
         /// `doc.missing_key` (error): A required key is absent; the table, the key and what it takes.
-        pub const MISSING_KEY: Code = Code::from_index(91);
+        pub const MISSING_KEY: Code = Code::from_index(92);
         /// `doc.not_yet` (error): A word of a later milestone; names the milestone.
-        pub const NOT_YET: Code = Code::from_index(92);
+        pub const NOT_YET: Code = Code::from_index(93);
         /// `doc.path_case` (error): A path whose case differs from the name on disk.
-        pub const PATH_CASE: Code = Code::from_index(93);
+        pub const PATH_CASE: Code = Code::from_index(94);
         /// `doc.path_form` (error): An absolute path, a `\`, a part not portable, or a change file not ending in `.toml`.
-        pub const PATH_FORM: Code = Code::from_index(94);
+        pub const PATH_FORM: Code = Code::from_index(95);
         /// `doc.placement_twice` (error): One table holds two placement keys; names both.
-        pub const PLACEMENT_TWICE: Code = Code::from_index(95);
+        pub const PLACEMENT_TWICE: Code = Code::from_index(96);
         /// `doc.remove_above_entity` (error): `remove` or `unset` at a change body's root or on a top table.
-        pub const REMOVE_ABOVE_ENTITY: Code = Code::from_index(96);
+        pub const REMOVE_ABOVE_ENTITY: Code = Code::from_index(97);
         /// `doc.remove_missing` (error): `remove` or `unset` names nothing in the base.
-        pub const REMOVE_MISSING: Code = Code::from_index(97);
+        pub const REMOVE_MISSING: Code = Code::from_index(98);
         /// `doc.remove_outside_change` (error): `remove` or `unset` outside a change body.
-        pub const REMOVE_OUTSIDE_CHANGE: Code = Code::from_index(98);
+        pub const REMOVE_OUTSIDE_CHANGE: Code = Code::from_index(99);
         /// `doc.remove_with_keys` (error): `remove = true` beside other keys, or a key both written and unset.
-        pub const REMOVE_WITH_KEYS: Code = Code::from_index(99);
+        pub const REMOVE_WITH_KEYS: Code = Code::from_index(100);
         /// `doc.reserved_attribute` (error): A kind declares an attribute named as a reserved feature key.
-        pub const RESERVED_ATTRIBUTE: Code = Code::from_index(100);
+        pub const RESERVED_ATTRIBUTE: Code = Code::from_index(101);
         /// `doc.syntax` (error): Not TOML 1.0.0, not UTF-8 (the byte offset in `data.offset`), or a `[[x]]` header (its exact rewrite in `data.rewrite`, section 1); position from the parser.
-        pub const SYNTAX: Code = Code::from_index(101);
+        pub const SYNTAX: Code = Code::from_index(102);
         /// `doc.too_deep` (error): Tables and lists nested over 64 deep (section 1); the file is read no further.
-        pub const TOO_DEEP: Code = Code::from_index(102);
+        pub const TOO_DEEP: Code = Code::from_index(103);
         /// `doc.type` (error): A value of the wrong form for its key, or a TOML date or time.
-        pub const TYPE: Code = Code::from_index(103);
+        pub const TYPE: Code = Code::from_index(104);
         /// `doc.unknown_change` (error): A requested change that does not exist; the nearest name.
-        pub const UNKNOWN_CHANGE: Code = Code::from_index(104);
+        pub const UNKNOWN_CHANGE: Code = Code::from_index(105);
         /// `doc.unknown_key` (error): A key or table not listed for its place; the nearest listed word, or a removed word's fixed hint (section 7).
-        pub const UNKNOWN_KEY: Code = Code::from_index(105);
+        pub const UNKNOWN_KEY: Code = Code::from_index(106);
         /// `doc.upward_ref` (error): A named reference to something in a higher layer; both entities, layers, owners.
-        pub const UPWARD_REF: Code = Code::from_index(106);
+        pub const UPWARD_REF: Code = Code::from_index(107);
         /// `doc.world_key_in_layer` (error): A world-file-only key or `[layer]` in a layer.
-        pub const WORLD_KEY_IN_LAYER: Code = Code::from_index(107);
+        pub const WORLD_KEY_IN_LAYER: Code = Code::from_index(108);
     }
     /// The group `field`, owned by `spec/fields.md`.
     pub mod field {
         use crate::registry::Code;
         /// `field.base_and_file` (error): A field with both `base` and `file`.
-        pub const BASE_AND_FILE: Code = Code::from_index(108);
+        pub const BASE_AND_FILE: Code = Code::from_index(109);
         /// `field.effect_cut` (warning): An effect's mask is above 0.02 on its ring; the effect, the feature and the first post.
-        pub const EFFECT_CUT: Code = Code::from_index(109);
+        pub const EFFECT_CUT: Code = Code::from_index(110);
         /// `field.file_coarse` (warning): A level step above 0.1 m on a field in `m`; the step (M2).
-        pub const FILE_COARSE: Code = Code::from_index(110);
+        pub const FILE_COARSE: Code = Code::from_index(111);
         /// `field.file_format` (error): An unsupported format, depth or palette; an array file whose `shape` is not 2-D or whose `descr` is not `<f4`; a raster with a dimension under 2.
-        pub const FILE_FORMAT: Code = Code::from_index(111);
+        pub const FILE_FORMAT: Code = Code::from_index(112);
         /// `field.file_key` (error): A file key without `file`, one that does not apply, an unknown `channel` or `filter`, or a channel the picture lacks.
-        pub const FILE_KEY: Code = Code::from_index(112);
+        pub const FILE_KEY: Code = Code::from_index(113);
         /// `field.file_nonfinite` (error): A non-finite sample; its row and column.
-        pub const FILE_NONFINITE: Code = Code::from_index(113);
+        pub const FILE_NONFINITE: Code = Code::from_index(114);
         /// `field.file_offworld` (warning): A raster `extent` wholly outside the world's.
-        pub const FILE_OFFWORLD: Code = Code::from_index(114);
+        pub const FILE_OFFWORLD: Code = Code::from_index(115);
         /// `field.file_outside` (error): `file` without `outside`.
-        pub const FILE_OUTSIDE: Code = Code::from_index(115);
+        pub const FILE_OUTSIDE: Code = Code::from_index(116);
         /// `field.file_profile` (info): A PNG's gamma, colour profile or `tRNS` was not applied (M2).
-        pub const FILE_PROFILE: Code = Code::from_index(116);
+        pub const FILE_PROFILE: Code = Code::from_index(117);
         /// `field.file_range` (error): `range` with `lo == hi` (M2).
-        pub const FILE_RANGE: Code = Code::from_index(117);
+        pub const FILE_RANGE: Code = Code::from_index(118);
         /// `field.file_too_large` (error): More samples than the post-count limit; the header's size.
-        pub const FILE_TOO_LARGE: Code = Code::from_index(118);
+        pub const FILE_TOO_LARGE: Code = Code::from_index(119);
         /// `field.role_missing` (error): No `surface` field, and something asked for ground; names the first that asked.
-        pub const ROLE_MISSING: Code = Code::from_index(119);
+        pub const ROLE_MISSING: Code = Code::from_index(120);
         /// `field.role_range` (warning): A `keep_out` value outside 0 to 1, clamped; the field and its first post.
-        pub const ROLE_RANGE: Code = Code::from_index(120);
+        pub const ROLE_RANGE: Code = Code::from_index(121);
         /// `field.role_twice` (error): A second `material` field; names both.
-        pub const ROLE_TWICE: Code = Code::from_index(121);
+        pub const ROLE_TWICE: Code = Code::from_index(122);
         /// `field.role_type` (error): A role on a field of the wrong type.
-        pub const ROLE_TYPE: Code = Code::from_index(122);
+        pub const ROLE_TYPE: Code = Code::from_index(123);
         /// `field.role_unit` (error): A role on a field with another unit.
-        pub const ROLE_UNIT: Code = Code::from_index(123);
+        pub const ROLE_UNIT: Code = Code::from_index(124);
         /// `field.role_unknown` (error): A role that is not `surface`, `material` or `keep_out`.
-        pub const ROLE_UNKNOWN: Code = Code::from_index(124);
+        pub const ROLE_UNKNOWN: Code = Code::from_index(125);
         /// `field.row_key` (error): `paint` on a scalar entry, or `value` on a weights entry; names the row or effect and the field.
-        pub const ROW_KEY: Code = Code::from_index(125);
+        pub const ROW_KEY: Code = Code::from_index(126);
         /// `field.row_missing` (error): A scalar row or entry with no `value`, or a weights one with no `paint`; names the row or effect.
-        pub const ROW_MISSING: Code = Code::from_index(126);
+        pub const ROW_MISSING: Code = Code::from_index(127);
         /// `field.step_base` (error): A step's document sets `base`, `file`, `role`, `type`, `unit` or `tags` on a field it did not declare (M2).
-        pub const STEP_BASE: Code = Code::from_index(127);
+        pub const STEP_BASE: Code = Code::from_index(128);
         /// `field.step_layer` (error): A step's row on a field of a higher layer (M2).
-        pub const STEP_LAYER: Code = Code::from_index(128);
+        pub const STEP_LAYER: Code = Code::from_index(129);
         /// `field.type_unknown` (error): A `type` not on the list.
-        pub const TYPE_UNKNOWN: Code = Code::from_index(129);
+        pub const TYPE_UNKNOWN: Code = Code::from_index(130);
         /// `field.unit_unknown` (error): A `unit` not on the list.
-        pub const UNIT_UNKNOWN: Code = Code::from_index(130);
+        pub const UNIT_UNKNOWN: Code = Code::from_index(131);
         /// `field.unpainted` (warning): Posts of the `material` field with weights summing below 1; the first and the count.
-        pub const UNPAINTED: Code = Code::from_index(131);
+        pub const UNPAINTED: Code = Code::from_index(132);
         /// `field.weights_base` (error): `base` or `file` on a `weights` field.
-        pub const WEIGHTS_BASE: Code = Code::from_index(132);
+        pub const WEIGHTS_BASE: Code = Code::from_index(133);
         /// `field.weights_unit` (error): A unit other than `ratio` on a `weights` field.
-        pub const WEIGHTS_UNIT: Code = Code::from_index(133);
+        pub const WEIGHTS_UNIT: Code = Code::from_index(134);
     }
     /// The group `formula`, owned by `spec/formulas.md`.
     pub mod formula {
         use crate::registry::Code;
         /// `formula.arguments` (error): Wrong count, an unknown or repeated named argument, or a positional one after a named one.
-        pub const ARGUMENTS: Code = Code::from_index(134);
+        pub const ARGUMENTS: Code = Code::from_index(135);
         /// `formula.cap` (error): `dist` or `sdist` without a cap and without a `radius` to default to.
-        pub const CAP: Code = Code::from_index(135);
+        pub const CAP: Code = Code::from_index(136);
         /// `formula.character` (error): A character outside the language; names it; for upper case, "names are lower case".
-        pub const CHARACTER: Code = Code::from_index(136);
+        pub const CHARACTER: Code = Code::from_index(137);
         /// `formula.empty_selection` (warning): A `kind:` selection is empty at its stratum; says the value used. Once per formula and stratum.
-        pub const EMPTY_SELECTION: Code = Code::from_index(137);
+        pub const EMPTY_SELECTION: Code = Code::from_index(138);
         /// `formula.not_finite` (error): A live operation gave a non-finite value; names the operation, operands, post and feature.
-        pub const NOT_FINITE: Code = Code::from_index(138);
+        pub const NOT_FINITE: Code = Code::from_index(139);
         /// `formula.operator` (error): An operator of another language, or `=` for `==`; names ours.
-        pub const OPERATOR: Code = Code::from_index(139);
+        pub const OPERATOR: Code = Code::from_index(140);
         /// `formula.outside_field` (error): A field read at a point beyond the extent.
-        pub const OUTSIDE_FIELD: Code = Code::from_index(140);
+        pub const OUTSIDE_FIELD: Code = Code::from_index(141);
         /// `formula.range` (error): A value outside its key's or parameter's range, at a named post or feature.
-        pub const RANGE: Code = Code::from_index(141);
+        pub const RANGE: Code = Code::from_index(142);
         /// `formula.rate` (error): A sub-expression's rate is above what the key or parameter allows; names it.
-        pub const RATE: Code = Code::from_index(142);
+        pub const RATE: Code = Code::from_index(143);
         /// `formula.seed` (error): A seed that is not a name.
-        pub const SEED: Code = Code::from_index(143);
+        pub const SEED: Code = Code::from_index(144);
         /// `formula.seed_shared` (warning): Two noise calls of one owner use one stream.
-        pub const SEED_SHARED: Code = Code::from_index(144);
+        pub const SEED_SHARED: Code = Code::from_index(145);
         /// `formula.selector` (error): A selector names nothing, is of the wrong class, or uses `role:`.
-        pub const SELECTOR: Code = Code::from_index(145);
+        pub const SELECTOR: Code = Code::from_index(146);
         /// `formula.selector_count` (error): A selection holds more things than the function takes, or none where it needs one.
-        pub const SELECTOR_COUNT: Code = Code::from_index(146);
+        pub const SELECTOR_COUNT: Code = Code::from_index(147);
         /// `formula.shadow` (error): A `let` or attribute name equals a built-in or keyword, a `let` name equals a field's, or one name is declared twice in one scope.
-        pub const SHADOW: Code = Code::from_index(147);
+        pub const SHADOW: Code = Code::from_index(148);
         /// `formula.shape` (error): A function given a feature of a shape it cannot take.
-        pub const SHAPE: Code = Code::from_index(148);
+        pub const SHAPE: Code = Code::from_index(149);
         /// `formula.syntax` (error): The text does not parse; names the span and what was expected (section 2's table).
-        pub const SYNTAX: Code = Code::from_index(149);
+        pub const SYNTAX: Code = Code::from_index(150);
         /// `formula.too_deep` (error): Nesting over 64 deep.
-        pub const TOO_DEEP: Code = Code::from_index(150);
+        pub const TOO_DEEP: Code = Code::from_index(151);
         /// `formula.too_long` (error): The formula text is over 4096 bytes.
-        pub const TOO_LONG: Code = Code::from_index(151);
+        pub const TOO_LONG: Code = Code::from_index(152);
         /// `formula.type` (error): A number where yes/no is needed, or the reverse; a selector out of place; a text, array or table attribute read; a formula for a bool or text attribute; a `weights` field read by `f`.
-        pub const TYPE: Code = Code::from_index(152);
+        pub const TYPE: Code = Code::from_index(153);
         /// `formula.unknown_function` (error): A call names no function in the table; the alias table below, else the nearest function.
-        pub const UNKNOWN_FUNCTION: Code = Code::from_index(153);
+        pub const UNKNOWN_FUNCTION: Code = Code::from_index(154);
         /// `formula.unknown_name` (error): A name is not visible here (`data.name`); nearest name, and where it does exist.
-        pub const UNKNOWN_NAME: Code = Code::from_index(154);
+        pub const UNKNOWN_NAME: Code = Code::from_index(155);
         /// `formula.unmarked` (error): A formula key holds a string that does not start with `=`, or any string starts with spaces before `=`.
-        pub const UNMARKED: Code = Code::from_index(155);
+        pub const UNMARKED: Code = Code::from_index(156);
     }
     /// The group `geom`, owned by `spec/geometry.md`.
     pub mod geom {
         use crate::registry::Code;
         /// `geom.bad_parameter` (error): An operation parameter outside its range; names it and its value.
-        pub const BAD_PARAMETER: Code = Code::from_index(156);
+        pub const BAD_PARAMETER: Code = Code::from_index(157);
         /// `geom.cell_merged` (info): A cell was merged into its neighbour, or bordered several stations.
-        pub const CELL_MERGED: Code = Code::from_index(157);
+        pub const CELL_MERGED: Code = Code::from_index(158);
         /// `geom.cell_none` (warning): A stretch of frontage is shorter than one cell.
-        pub const CELL_NONE: Code = Code::from_index(158);
+        pub const CELL_NONE: Code = Code::from_index(159);
         /// `geom.cell_small` (warning): A short cell had no neighbour to merge into; kept.
-        pub const CELL_SMALL: Code = Code::from_index(159);
+        pub const CELL_SMALL: Code = Code::from_index(160);
         /// `geom.dead_end` (info): A network has junctions of degree 1; the count.
-        pub const DEAD_END: Code = Code::from_index(160);
+        pub const DEAD_END: Code = Code::from_index(161);
         /// `geom.degenerate` (error): A path with fewer than two distinct points, or a ring with fewer than three or no area.
-        pub const DEGENERATE: Code = Code::from_index(161);
+        pub const DEGENERATE: Code = Code::from_index(162);
         /// `geom.duplicate_source` (error): One batch holds two inputs with one source id.
-        pub const DUPLICATE_SOURCE: Code = Code::from_index(162);
+        pub const DUPLICATE_SOURCE: Code = Code::from_index(163);
         /// `geom.face_needs_on` (error): A `face` word without `on`.
-        pub const FACE_NEEDS_ON: Code = Code::from_index(163);
+        pub const FACE_NEEDS_ON: Code = Code::from_index(164);
         /// `geom.face_side` (error): `face = "toward"` or `"away"` with `offset = 0`, or on a ref with no length.
-        pub const FACE_SIDE: Code = Code::from_index(164);
+        pub const FACE_SIDE: Code = Code::from_index(165);
         /// `geom.face_unknown` (error): A `face` word that is not `along`, `toward` or `away`.
-        pub const FACE_UNKNOWN: Code = Code::from_index(165);
+        pub const FACE_UNKNOWN: Code = Code::from_index(166);
         /// `geom.follow_broken` (error): A path along another feature breaks into pieces; each gap and the widest offset that holds.
-        pub const FOLLOW_BROKEN: Code = Code::from_index(166);
+        pub const FOLLOW_BROKEN: Code = Code::from_index(167);
         /// `geom.frontage_none` (warning): A cells table's `frontage` selects no side of any region it divides, so nothing is divided (8.2; M3).
-        pub const FRONTAGE_NONE: Code = Code::from_index(167);
+        pub const FRONTAGE_NONE: Code = Code::from_index(168);
         /// `geom.internal` (error): A guarantee check failed inside the kernel (Euler, closure, validity). A defect of ours; exit 3.
-        pub const INTERNAL: Code = Code::from_index(168);
+        pub const INTERNAL: Code = Code::from_index(169);
         /// `geom.many_rings` (error): `on`, `follows`, `interpolate` or `substring` on a region of more than one ring, which has no `t`.
-        pub const MANY_RINGS: Code = Code::from_index(169);
+        pub const MANY_RINGS: Code = Code::from_index(170);
         /// `geom.mask_dropped` (warning): A masked piece had no area on the lattice and was dropped.
-        pub const MASK_DROPPED: Code = Code::from_index(170);
+        pub const MASK_DROPPED: Code = Code::from_index(171);
         /// `geom.mask_empty` (warning): A mask is above 0 nowhere; the formula's text and its range of values.
-        pub const MASK_EMPTY: Code = Code::from_index(171);
+        pub const MASK_EMPTY: Code = Code::from_index(172);
         /// `geom.mask_tiny` (info): A masked region has pieces smaller than one grid cell; the count and positions; kept.
-        pub const MASK_TINY: Code = Code::from_index(172);
+        pub const MASK_TINY: Code = Code::from_index(173);
         /// `geom.meet_shape` (error): `starts_at`, `ends_at` or a way point in `path` names a whole path or a region.
-        pub const MEET_SHAPE: Code = Code::from_index(173);
+        pub const MEET_SHAPE: Code = Code::from_index(174);
         /// `geom.network_point` (error): A network's `from` names a point feature; a network is made of paths and region outlines (8.1; M3).
-        pub const NETWORK_POINT: Code = Code::from_index(174);
+        pub const NETWORK_POINT: Code = Code::from_index(175);
         /// `geom.no_area` (warning): A network encloses no area.
-        pub const NO_AREA: Code = Code::from_index(175);
+        pub const NO_AREA: Code = Code::from_index(176);
         /// `geom.no_length` (error): `t`, `offset` or `follows` on a point, a zero-length thing or an empty region. (A run's is `run.no_length`, `rules.md` 5.)
-        pub const NO_LENGTH: Code = Code::from_index(176);
+        pub const NO_LENGTH: Code = Code::from_index(177);
         /// `geom.offset_empty` (warning): An inset left nothing.
-        pub const OFFSET_EMPTY: Code = Code::from_index(177);
+        pub const OFFSET_EMPTY: Code = Code::from_index(178);
         /// `geom.offset_split` (info): An inset split a piece; the count.
-        pub const OFFSET_SPLIT: Code = Code::from_index(178);
+        pub const OFFSET_SPLIT: Code = Code::from_index(179);
         /// `geom.overlap` (info): Two sources, or one with itself, run along one another; the stretch and the ids.
-        pub const OVERLAP: Code = Code::from_index(179);
+        pub const OVERLAP: Code = Code::from_index(180);
         /// `geom.range` (error): A point the kernel computed (offset, cut, stroke, join) is outside ±(2^31 - 1) mm.
-        pub const RANGE: Code = Code::from_index(180);
+        pub const RANGE: Code = Code::from_index(181);
         /// `geom.repeated_point` (warning): A point repeats the one before it; it is removed.
-        pub const REPEATED_POINT: Code = Code::from_index(181);
+        pub const REPEATED_POINT: Code = Code::from_index(182);
         /// `geom.self_crossing` (error): A written ring crosses itself, visits a point twice or doubles back; the first fault.
-        pub const SELF_CROSSING: Code = Code::from_index(182);
+        pub const SELF_CROSSING: Code = Code::from_index(183);
         /// `geom.smooth_not_path` (error): `smooth` on a feature without `path`.
-        pub const SMOOTH_NOT_PATH: Code = Code::from_index(183);
+        pub const SMOOTH_NOT_PATH: Code = Code::from_index(184);
         /// `geom.span_order` (error): A `span` on a path whose `from` is not less than its `to`.
-        pub const SPAN_ORDER: Code = Code::from_index(184);
+        pub const SPAN_ORDER: Code = Code::from_index(185);
         /// `geom.t_range` (error): A `t` or a `span` end outside 0 to 1, or `nan`.
-        pub const T_RANGE: Code = Code::from_index(185);
+        pub const T_RANGE: Code = Code::from_index(186);
         /// `geom.unowned_crossing` (warning): Two paths with kinds cross or touch with no owner of the meeting (2.7); names both.
-        pub const UNOWNED_CROSSING: Code = Code::from_index(186);
+        pub const UNOWNED_CROSSING: Code = Code::from_index(187);
     }
     /// The group `graph`, owned by `spec/graph.md`.
     pub mod graph {
         use crate::registry::Code;
         /// `graph.build_file_restored` (info): A build file differed from its record and was written again. Run diagnostic.
-        pub const BUILD_FILE_RESTORED: Code = Code::from_index(187);
+        pub const BUILD_FILE_RESTORED: Code = Code::from_index(188);
         /// `graph.busy` (error): Another build holds this build directory's lock. Run diagnostic.
-        pub const BUSY: Code = Code::from_index(188);
+        pub const BUSY: Code = Code::from_index(189);
         /// `graph.cycle` (error): References form a loop; names one loop in source order, each member with the key that makes its edge.
-        pub const CYCLE: Code = Code::from_index(189);
+        pub const CYCLE: Code = Code::from_index(190);
         /// `graph.for_each_empty` (info): A `for_each` selector matched nothing in the step's view; the step did not run. (M3)
-        pub const FOR_EACH_EMPTY: Code = Code::from_index(190);
+        pub const FOR_EACH_EMPTY: Code = Code::from_index(191);
         /// `graph.input_missing` (error): A step's declared input (`inputs`, `protocol.md` 1) does not exist; names the path. The step does not run (5.1).
-        pub const INPUT_MISSING: Code = Code::from_index(191);
+        pub const INPUT_MISSING: Code = Code::from_index(192);
         /// `graph.read_outside` (error): A worker asked for something outside its stratum; names it and the lowest layer that could read it. (M2)
-        pub const READ_OUTSIDE: Code = Code::from_index(192);
+        pub const READ_OUTSIDE: Code = Code::from_index(193);
         /// `graph.step_unstable` (warning): Under `--rerun-step`, a step gave another value for a matching trace; names both digests. Run diagnostic.
-        pub const STEP_UNSTABLE: Code = Code::from_index(193);
+        pub const STEP_UNSTABLE: Code = Code::from_index(194);
         /// `graph.store_corrupt` (warning): A store entry did not match its name or could not be read; it was dropped and its node ran again. Run diagnostic.
-        pub const STORE_CORRUPT: Code = Code::from_index(194);
+        pub const STORE_CORRUPT: Code = Code::from_index(195);
         /// `graph.store_unavailable` (warning): The store cannot be written; this build keeps nothing more. Run diagnostic.
-        pub const STORE_UNAVAILABLE: Code = Code::from_index(195);
+        pub const STORE_UNAVAILABLE: Code = Code::from_index(196);
     }
     /// The group `identity`, owned by `spec/identity.md`.
     pub mod identity {
         use crate::registry::Code;
         /// `identity.bad_id` (error): An id breaks `[a-z][a-z0-9_]*` or is longer than 48 bytes.
-        pub const BAD_ID: Code = Code::from_index(196);
+        pub const BAD_ID: Code = Code::from_index(197);
         /// `identity.bad_key` (error): A step returned a key that breaks 2.2, or an unknown class; says which rule (M2).
-        pub const BAD_KEY: Code = Code::from_index(197);
+        pub const BAD_KEY: Code = Code::from_index(198);
         /// `identity.clear_empty` (warning): A clear removed nothing (4.3).
-        pub const CLEAR_EMPTY: Code = Code::from_index(198);
+        pub const CLEAR_EMPTY: Code = Code::from_index(199);
         /// `identity.duplicate_id` (error): Two tables in one namespace share an id; names both, with file and line, across layers too.
-        pub const DUPLICATE_ID: Code = Code::from_index(199);
+        pub const DUPLICATE_ID: Code = Code::from_index(200);
         /// `identity.key_collision` (error): One step gave two things one key; names both positions (M2).
-        pub const KEY_COLLISION: Code = Code::from_index(200);
+        pub const KEY_COLLISION: Code = Code::from_index(201);
         /// `identity.key_in_text` (error): A produced name is written in a key that takes a name.
-        pub const KEY_IN_TEXT: Code = Code::from_index(201);
+        pub const KEY_IN_TEXT: Code = Code::from_index(202);
         /// `identity.lock_asset_missing` (error): Reserved. A recorded item's asset is no longer bound by the pack (M3).
-        pub const LOCK_ASSET_MISSING: Code = Code::from_index(202);
+        pub const LOCK_ASSET_MISSING: Code = Code::from_index(203);
         /// `identity.lock_differs` (info): Reserved. What the producers would now do inside a lock, and live names dropped for a recorded one, as counts (M3).
-        pub const LOCK_DIFFERS: Code = Code::from_index(203);
+        pub const LOCK_DIFFERS: Code = Code::from_index(204);
         /// `identity.lock_ground_moved` (warning): Reserved. Recorded items stand on ground that moved, with count and largest change (M3).
-        pub const LOCK_GROUND_MOVED: Code = Code::from_index(204);
+        pub const LOCK_GROUND_MOVED: Code = Code::from_index(205);
         /// `identity.lock_pin_clash` (error): Reserved. A recorded item overlaps a pin, naming both (M3).
-        pub const LOCK_PIN_CLASH: Code = Code::from_index(205);
+        pub const LOCK_PIN_CLASH: Code = Code::from_index(206);
         /// `identity.lock_rerecorded` (info): Reserved. A record was replaced, with counts of the difference (M3).
-        pub const LOCK_RERECORDED: Code = Code::from_index(206);
+        pub const LOCK_RERECORDED: Code = Code::from_index(207);
         /// `identity.lock_unrecorded` (error): Reserved. A lock has no record (M3).
-        pub const LOCK_UNRECORDED: Code = Code::from_index(207);
+        pub const LOCK_UNRECORDED: Code = Code::from_index(208);
         /// `identity.near_none` (error): A maker has no candidate of the class asked for; lists every selection left with nothing.
-        pub const NEAR_NONE: Code = Code::from_index(208);
+        pub const NEAR_NONE: Code = Code::from_index(209);
         /// `identity.no_place` (error): A selection's `class` is `field` or `row`, which have no place (2.4).
-        pub const NO_PLACE: Code = Code::from_index(209);
+        pub const NO_PLACE: Code = Code::from_index(210);
         /// `identity.no_previous` (info): No baseline to report changes against.
-        pub const NO_PREVIOUS: Code = Code::from_index(210);
+        pub const NO_PREVIOUS: Code = Code::from_index(211);
         /// `identity.not_a_producer` (error): `by` names a set, or a maker that places no instances (a network, a cells table, a `where` feature).
-        pub const NOT_A_PRODUCER: Code = Code::from_index(211);
+        pub const NOT_A_PRODUCER: Code = Code::from_index(212);
         /// `identity.of_ambiguous` (error): `of` names a maker with several classes and no `class` (M3).
-        pub const OF_AMBIGUOUS: Code = Code::from_index(212);
+        pub const OF_AMBIGUOUS: Code = Code::from_index(213);
         /// `identity.on_both` (error): `on` has both `ref` and `of`.
-        pub const ON_BOTH: Code = Code::from_index(213);
+        pub const ON_BOTH: Code = Code::from_index(214);
         /// `identity.pin_in_clear` (warning): A pin stands inside a clear; names both.
-        pub const PIN_IN_CLEAR: Code = Code::from_index(214);
+        pub const PIN_IN_CLEAR: Code = Code::from_index(215);
         /// `identity.pin_in_keep_out` (warning): A pin stands where `keep_out` is above 0; names the field.
-        pub const PIN_IN_KEEP_OUT: Code = Code::from_index(215);
+        pub const PIN_IN_KEEP_OUT: Code = Code::from_index(216);
         /// `identity.pin_overlap` (warning): A pin overlaps an instance of a producer outside its `by`; names both.
-        pub const PIN_OVERLAP: Code = Code::from_index(216);
+        pub const PIN_OVERLAP: Code = Code::from_index(217);
         /// `identity.pin_removed` (info): What a pin removed: count and names.
-        pub const PIN_REMOVED: Code = Code::from_index(217);
+        pub const PIN_REMOVED: Code = Code::from_index(218);
         /// `identity.pins_overlap` (error): Two pins' footprints overlap; names both.
-        pub const PINS_OVERLAP: Code = Code::from_index(218);
+        pub const PINS_OVERLAP: Code = Code::from_index(219);
         /// `identity.reselected` (warning): A selection resolved to another name than in the baseline; names both and the distance moved. A run diagnostic (`build.md` 11.1).
-        pub const RESELECTED: Code = Code::from_index(219);
+        pub const RESELECTED: Code = Code::from_index(220);
         /// `identity.reserved` (error): An id is `world`, an import id is a collection's name (a top table's name, or `asset`, `kind`, `material`, `step`, `world`: an import's diagnostics name it as their collection, `composition.md` 2), or a mount, set item or kind surface is named `start`, `end` or `ground` (vocabulary 2.1, `rules.md` r65, `surfaces.md` 1).
-        pub const RESERVED: Code = Code::from_index(220);
+        pub const RESERVED: Code = Code::from_index(221);
         /// `identity.unknown_lock` (error): Reserved. The proposed lock id is unknown (M3).
-        pub const UNKNOWN_LOCK: Code = Code::from_index(221);
+        pub const UNKNOWN_LOCK: Code = Code::from_index(222);
         /// `identity.unknown_maker` (error): `of` names nothing.
-        pub const UNKNOWN_MAKER: Code = Code::from_index(222);
+        pub const UNKNOWN_MAKER: Code = Code::from_index(223);
         /// `identity.unknown_place` (error): A part of a place name names nothing.
-        pub const UNKNOWN_PLACE: Code = Code::from_index(223);
+        pub const UNKNOWN_PLACE: Code = Code::from_index(224);
         /// `identity.unknown_producer` (error): `by` names nothing.
-        pub const UNKNOWN_PRODUCER: Code = Code::from_index(224);
+        pub const UNKNOWN_PRODUCER: Code = Code::from_index(225);
     }
     /// The group `import`, owned by `spec/composition.md`.
     pub mod import {
         use crate::registry::Code;
         /// `import.binding_differs` (error): One asset id or material name bound differently by two packs of the build; `data.id`. (M4)
-        pub const BINDING_DIFFERS: Code = Code::from_index(225);
+        pub const BINDING_DIFFERS: Code = Code::from_index(226);
         /// `import.coarser` (info): The parent's posts are coarser than the import's, so detail is lost; `data.ratio`. (M4)
-        pub const COARSER: Code = Code::from_index(226);
+        pub const COARSER: Code = Code::from_index(227);
         /// `import.cycle` (error): Worlds that import each other; the files of the loop, in order. (M4)
-        pub const CYCLE: Code = Code::from_index(227);
+        pub const CYCLE: Code = Code::from_index(228);
         /// `import.datum_differs` (error): The import and the parent declare different datums and the import has no `lift`; `data.datum`, `data.parent_datum`. (M4)
-        pub const DATUM_DIFFERS: Code = Code::from_index(228);
+        pub const DATUM_DIFFERS: Code = Code::from_index(229);
         /// `import.exit_mismatch` (error): An answer to an exit whose attribute differs from the exit's; `data.attribute`, `data.exit_value`, `data.answer_value`, the fixing line in `data.write`. (M4)
-        pub const EXIT_MISMATCH: Code = Code::from_index(229);
+        pub const EXIT_MISMATCH: Code = Code::from_index(230);
         /// `import.exit_outside` (error): An exit lies outside its import's footprint. (M4)
-        pub const EXIT_OUTSIDE: Code = Code::from_index(230);
+        pub const EXIT_OUTSIDE: Code = Code::from_index(231);
         /// `import.exit_unanswered` (error): An exit of a direct import that no parent reference names; the line that answers it in `data.write`. (M4)
-        pub const EXIT_UNANSWERED: Code = Code::from_index(231);
+        pub const EXIT_UNANSWERED: Code = Code::from_index(232);
         /// `import.field_differs` (error): An import's field and the parent's field of one name differ in role, type or unit; `data.field`. (M4)
-        pub const FIELD_DIFFERS: Code = Code::from_index(232);
+        pub const FIELD_DIFFERS: Code = Code::from_index(233);
         /// `import.field_unmatched` (warning): An import's field the parent does not declare, so not brought; `data.field`, the declaration in `data.write`. (M4)
-        pub const FIELD_UNMATCHED: Code = Code::from_index(233);
+        pub const FIELD_UNMATCHED: Code = Code::from_index(234);
         /// `import.give_outside` (error): A given field does not cover the fill's extent as placed; `data.area`. (M4)
-        pub const GIVE_OUTSIDE: Code = Code::from_index(234);
+        pub const GIVE_OUTSIDE: Code = Code::from_index(235);
         /// `import.given_dropped` (warning): A given feature's attribute the fill's kind does not declare was dropped; `data.attribute`. (M4)
-        pub const GIVEN_DROPPED: Code = Code::from_index(235);
+        pub const GIVEN_DROPPED: Code = Code::from_index(236);
         /// `import.given_type` (error): What is given is not the form the given `accepts`; `data.accepts`. (M4)
-        pub const GIVEN_TYPE: Code = Code::from_index(236);
+        pub const GIVEN_TYPE: Code = Code::from_index(237);
         /// `import.given_unknown` (error): `give` names a name the import does not declare in `[given]`; the nearest name. (M4)
-        pub const GIVEN_UNKNOWN: Code = Code::from_index(237);
+        pub const GIVEN_UNKNOWN: Code = Code::from_index(238);
         /// `import.lift_on_datum` (error): `lift` on an import that declares the parent's datum. (M4)
-        pub const LIFT_ON_DATUM: Code = Code::from_index(238);
+        pub const LIFT_ON_DATUM: Code = Code::from_index(239);
         /// `import.no_datum` (warning): The import or the parent declares no datum and the import has no `lift`; the line to add in `data.write`, and `data.lift_hint` the lift that meets this world's ground across the edge (5). (M4)
-        pub const NO_DATUM: Code = Code::from_index(239);
+        pub const NO_DATUM: Code = Code::from_index(240);
         /// `import.outside` (warning): Part of an import's footprint lies past the parent's extent and is not brought; `data.area`. (M4)
-        pub const OUTSIDE: Code = Code::from_index(240);
+        pub const OUTSIDE: Code = Code::from_index(241);
         /// `import.overlap` (warning): Two imports' footprints, as placed, intersect with an area above 0; `data.area` (6.8). (M4)
-        pub const OVERLAP: Code = Code::from_index(241);
+        pub const OVERLAP: Code = Code::from_index(242);
         /// `import.place_blended` (warning): A place the parent names stands where the import's weight is below 1; `data.weight`, `data.moved`. (M4)
-        pub const PLACE_BLENDED: Code = Code::from_index(242);
+        pub const PLACE_BLENDED: Code = Code::from_index(243);
         /// `import.seam` (warning): A step in the ground across the join steeper than `max_grade`, worst first by data.grade; `data.lift_hint` the lift that meets this world's ground across the edge (5). (M4)
-        pub const SEAM: Code = Code::from_index(243);
+        pub const SEAM: Code = Code::from_index(244);
         /// `import.surface_dropped` (warning): A kind surface of an import leaves the lattice where the import is placed and is not brought; `data.surface` (6.1). (M7)
-        pub const SURFACE_DROPPED: Code = Code::from_index(244);
+        pub const SURFACE_DROPPED: Code = Code::from_index(245);
     }
     /// The group `load`, owned by `spec/build.md`.
     pub mod load {
         use crate::registry::Code;
         /// `load.bad_file` (error): An array file's header, size or shape is wrong, or a listed file is missing.
-        pub const BAD_FILE: Code = Code::from_index(245);
+        pub const BAD_FILE: Code = Code::from_index(246);
         /// `load.bad_target` (warning): An output feature's camera target (a name attribute) is missing, is not the resolved form `{ "at", "name" }` of 9.1, or lies within 1 mm of the eye in plan, or its eye height is missing or not a finite number (15.1); names the feature and the attribute. That feature gets no camera. Hint: check that its kind lists the attribute in `names` (`authority.md` 1.2) and gives the eye height a default.
-        pub const BAD_TARGET: Code = Code::from_index(246);
+        pub const BAD_TARGET: Code = Code::from_index(247);
         /// `load.fields_not_drawn` (info): The fields the loader neither drew nor kept, by name.
-        pub const FIELDS_NOT_DRAWN: Code = Code::from_index(247);
+        pub const FIELDS_NOT_DRAWN: Code = Code::from_index(248);
         /// `load.format` (error): A loader found no manifest, or a `format` it does not read; names `diagnostics.json` when present.
-        pub const FORMAT: Code = Code::from_index(248);
+        pub const FORMAT: Code = Code::from_index(249);
         /// `load.too_many_materials` (warning): A chunk names more materials than this loader draws; names the chunk and its materials (`fields.md` 7.1).
-        pub const TOO_MANY_MATERIALS: Code = Code::from_index(249);
+        pub const TOO_MANY_MATERIALS: Code = Code::from_index(250);
     }
     /// The group `num`, owned by `spec/numbers.md`.
     pub mod num {
         use crate::registry::Code;
         /// `num.empty_reduction` (error): A mean, minimum or maximum over a feature with no samples. Names the feature.
-        pub const EMPTY_REDUCTION: Code = Code::from_index(250);
+        pub const EMPTY_REDUCTION: Code = Code::from_index(251);
         /// `num.extent_empty` (error): `extent` has `x1 <= x0` or `y1 <= y0`. Any other wrong form is `doc.type`.
-        pub const EXTENT_EMPTY: Code = Code::from_index(251);
+        pub const EXTENT_EMPTY: Code = Code::from_index(252);
         /// `num.extent_not_multiple` (error): The extent's width or height is not a whole multiple of `resolution`. The hint keeps `x0`, `y0` and gives `x1`, `y1` rounded down and up, and the nearest resolutions that divide both widths.
-        pub const EXTENT_NOT_MULTIPLE: Code = Code::from_index(252);
+        pub const EXTENT_NOT_MULTIPLE: Code = Code::from_index(253);
         /// `num.not_finite` (error): A number in text is `inf` or `nan`.
-        pub const NOT_FINITE: Code = Code::from_index(253);
+        pub const NOT_FINITE: Code = Code::from_index(254);
         /// `num.not_finite_result` (error): A step or a stored feature value would store an infinite or NaN value. Names the step or feature and the row or position. A formula's is `formula.not_finite`.
-        pub const NOT_FINITE_RESULT: Code = Code::from_index(254);
+        pub const NOT_FINITE_RESULT: Code = Code::from_index(255);
         /// `num.out_of_range` (error): A number in text out of range: a length beyond plus or minus `2^31 - 1` mm, a facing beyond 64 bits, a double whose nearest value is infinite. Computed positions out of range are `geom.range`.
-        pub const OUT_OF_RANGE: Code = Code::from_index(255);
+        pub const OUT_OF_RANGE: Code = Code::from_index(256);
         /// `num.overflow` (error): A checked integer operation overflowed. Names the subject and the position.
-        pub const OVERFLOW: Code = Code::from_index(256);
+        pub const OVERFLOW: Code = Code::from_index(257);
         /// `num.resolution` (error): `resolution` is below 1 mm.
-        pub const RESOLUTION: Code = Code::from_index(257);
+        pub const RESOLUTION: Code = Code::from_index(258);
         /// `num.seed_range` (error): The world `seed` is negative.
-        pub const SEED_RANGE: Code = Code::from_index(258);
+        pub const SEED_RANGE: Code = Code::from_index(259);
         /// `num.seed_type` (error): A seed of the wrong form: a world seed not an integer; a scatter seed not a name, or a name that breaks the id grammar. The hint suggests a name, or the lower-cased form.
-        pub const SEED_TYPE: Code = Code::from_index(259);
+        pub const SEED_TYPE: Code = Code::from_index(260);
         /// `num.too_many_posts` (error): `nx * ny` exceeds the post limit. Names `nx`, `ny` and the limit.
-        pub const TOO_MANY_POSTS: Code = Code::from_index(260);
+        pub const TOO_MANY_POSTS: Code = Code::from_index(261);
         /// `num.too_precise` (error): A length is not a whole number of millimetres, or a facing not a whole number of millidegrees. The hint names the two nearest values that are.
-        pub const TOO_PRECISE: Code = Code::from_index(261);
+        pub const TOO_PRECISE: Code = Code::from_index(262);
     }
     /// The group `pack`, owned by `spec/assets.md`.
     pub mod pack {
         use crate::registry::Code;
         /// `pack.accept_refused` (error): `via pack accept` found errors; nothing written.
-        pub const ACCEPT_REFUSED: Code = Code::from_index(262);
+        pub const ACCEPT_REFUSED: Code = Code::from_index(263);
         /// `pack.bad_axes` (error): `front` or `up` is not one of the six signed axes, or both name one axis.
-        pub const BAD_AXES: Code = Code::from_index(263);
+        pub const BAD_AXES: Code = Code::from_index(264);
         /// `pack.bad_facts` (error): The facts file is not readable, or not in 4.1's form.
-        pub const BAD_FACTS: Code = Code::from_index(264);
+        pub const BAD_FACTS: Code = Code::from_index(265);
         /// `pack.bad_model` (error): A model is not readable glTF 2.0, holds a non-finite number or a bad index count, or uses an extension v0 does not read.
-        pub const BAD_MODEL: Code = Code::from_index(265);
+        pub const BAD_MODEL: Code = Code::from_index(266);
         /// `pack.include_clash` (error): Two packs of one include tree give one name two meanings (2.8): an included asset id, after its prefix, that is this pack's or another include's; a material two includes give differently where this pack gives none. Names both.
-        pub const INCLUDE_CLASH: Code = Code::from_index(266);
+        pub const INCLUDE_CLASH: Code = Code::from_index(267);
         /// `pack.include_cycle` (error): A pack includes itself, or one that leads back to it (2.8); names the chain.
-        pub const INCLUDE_CYCLE: Code = Code::from_index(267);
+        pub const INCLUDE_CYCLE: Code = Code::from_index(268);
         /// `pack.material_repeat` (error): A material has `file` without `repeat`, or `repeat` without `file`.
-        pub const MATERIAL_REPEAT: Code = Code::from_index(268);
+        pub const MATERIAL_REPEAT: Code = Code::from_index(269);
         /// `pack.missing_file` (error): `root`, a file the pack names, or a URI a model references, does not exist. M1 checks `root` and a material's `file`; M2 adds models, `detail` copies and their URIs.
-        pub const MISSING_FILE: Code = Code::from_index(269);
+        pub const MISSING_FILE: Code = Code::from_index(270);
         /// `pack.not_found` (error): The `pack` string names no file; the roots searched, by place.
-        pub const NOT_FOUND: Code = Code::from_index(270);
+        pub const NOT_FOUND: Code = Code::from_index(271);
         /// `pack.outside_root` (error): A file reached outside `root`: an absolute URI, a `..` out of it, a scheme other than `data:`, a symbolic link.
-        pub const OUTSIDE_ROOT: Code = Code::from_index(271);
+        pub const OUTSIDE_ROOT: Code = Code::from_index(272);
         /// `pack.range` (error): A pack number out of range: `size` or `repeat` not above 0, `triangles`, `max_relief` below 0, a `colour` part outside 0 to 1.
-        pub const RANGE: Code = Code::from_index(272);
+        pub const RANGE: Code = Code::from_index(273);
         /// `pack.shadowed` (info): A pack name found in several roots.
-        pub const SHADOWED: Code = Code::from_index(273);
+        pub const SHADOWED: Code = Code::from_index(274);
         /// `pack.stale_facts` (info): The facts file holds ids the pack no longer has.
-        pub const STALE_FACTS: Code = Code::from_index(274);
+        pub const STALE_FACTS: Code = Code::from_index(275);
         /// `pack.unaccepted` (info): The pack has model assets and no facts file; revisions cannot be reported.
-        pub const UNACCEPTED: Code = Code::from_index(275);
+        pub const UNACCEPTED: Code = Code::from_index(276);
         /// `pack.unknown_material` (error): A `paint` names a material the pack lacks.
-        pub const UNKNOWN_MATERIAL: Code = Code::from_index(276);
+        pub const UNKNOWN_MATERIAL: Code = Code::from_index(277);
         /// `pack.unknown_taxon` (error): An asset's `taxon`, a selection or a `--taxon` filter names an undeclared taxon.
-        pub const UNKNOWN_TAXON: Code = Code::from_index(277);
+        pub const UNKNOWN_TAXON: Code = Code::from_index(278);
     }
     /// The group `place`, owned by `spec/rules.md`.
     pub mod place {
         use crate::registry::Code;
         /// `place.asset_or_set` (error): A placement writes both `asset` and `set`, or neither; a run writes more than one of `asset`, `set` and `assets`, or none.
-        pub const ASSET_OR_SET: Code = Code::from_index(278);
+        pub const ASSET_OR_SET: Code = Code::from_index(279);
         /// `place.crowded` (warning): Two produced instances overlap (8.1), one overlaps a thing in a higher layer, or two things one step returned overlap, a member of its run and its instance or two of its instances; names both.
-        pub const CROWDED: Code = Code::from_index(279);
+        pub const CROWDED: Code = Code::from_index(280);
         /// `place.gave_way` (info): A producer's candidates dropped by overlap and by relief, as counts, with their box.
-        pub const GAVE_WAY: Code = Code::from_index(280);
+        pub const GAVE_WAY: Code = Code::from_index(281);
         /// `place.keep_out` (warning): An instance stands where `keep_out` is above 0; names the field and the position.
-        pub const KEEP_OUT: Code = Code::from_index(281);
+        pub const KEEP_OUT: Code = Code::from_index(282);
         /// `place.margin_alone` (error): `margin` without `ground`.
-        pub const MARGIN_ALONE: Code = Code::from_index(282);
+        pub const MARGIN_ALONE: Code = Code::from_index(283);
         /// `place.no_footprint` (error): `ground` on an asset with no footprint; only a model measures a point footprint, `assets.md` 2.4 (M2).
-        pub const NO_FOOTPRINT: Code = Code::from_index(283);
+        pub const NO_FOOTPRINT: Code = Code::from_index(284);
         /// `place.no_position` (error): An instance or pin has neither `at` nor `on`; a run has no `on`.
-        pub const NO_POSITION: Code = Code::from_index(284);
+        pub const NO_POSITION: Code = Code::from_index(285);
         /// `place.on_form` (error): `span` in an instance's `on`, or `t` in a run's `on`. (`t` or `offset` on a thing with no length is `geom.no_length`.)
-        pub const ON_FORM: Code = Code::from_index(285);
+        pub const ON_FORM: Code = Code::from_index(286);
         /// `place.outside` (error): A hand instance or set item whose origin is outside the extent; not placed (8.4).
-        pub const OUTSIDE: Code = Code::from_index(286);
+        pub const OUTSIDE: Code = Code::from_index(287);
         /// `place.overlap` (error): Two hand instances' footprints overlap on one level (8.1); names both. Two instances one step returned are `place.crowded`.
-        pub const OVERLAP: Code = Code::from_index(287);
+        pub const OVERLAP: Code = Code::from_index(288);
         /// `place.range` (error): On an instance, run or set item: `scale` not above 0, `tint` below 0, `margin` below 0, or a `[lo, hi]` pair (only a scatter draws).
-        pub const RANGE: Code = Code::from_index(288);
+        pub const RANGE: Code = Code::from_index(289);
         /// `place.relief` (warning): Relief under an instance exceeds its asset's `max_relief`; gives both numbers and the position.
-        pub const RELIEF: Code = Code::from_index(289);
+        pub const RELIEF: Code = Code::from_index(290);
     }
     /// The group `protocol`, owned by `spec/protocol.md`.
     pub mod protocol {
         use crate::registry::Code;
         /// `protocol.absolute_path` (error): `command` holds an absolute path.
-        pub const ABSOLUTE_PATH: Code = Code::from_index(290);
+        pub const ABSOLUTE_PATH: Code = Code::from_index(291);
         /// `protocol.blob_digest` (error): A blob's bytes do not match its name (M2).
-        pub const BLOB_DIGEST: Code = Code::from_index(291);
+        pub const BLOB_DIGEST: Code = Code::from_index(292);
         /// `protocol.blob_header` (error): A column blob whose header or size does not match the `dtype` and `shape` its message gives. A non-finite sample is `num.not_finite_result` (4.2) (M2).
-        pub const BLOB_HEADER: Code = Code::from_index(292);
+        pub const BLOB_HEADER: Code = Code::from_index(293);
         /// `protocol.code_folder` (error): The code folder is or holds the world's folder; move the script into its own folder.
-        pub const CODE_FOLDER: Code = Code::from_index(293);
+        pub const CODE_FOLDER: Code = Code::from_index(294);
         /// `protocol.column_mixed` (error): One attribute has two types across the selected kinds; names both kinds.
-        pub const COLUMN_MIXED: Code = Code::from_index(294);
+        pub const COLUMN_MIXED: Code = Code::from_index(295);
         /// `protocol.commit_refused` (error): `via step commit` found errors in the build; nothing written (M2).
-        pub const COMMIT_REFUSED: Code = Code::from_index(295);
+        pub const COMMIT_REFUSED: Code = Code::from_index(296);
         /// `protocol.crashed` (error): The worker exited during a call (M2).
-        pub const CRASHED: Code = Code::from_index(296);
+        pub const CRASHED: Code = Code::from_index(297);
         /// `protocol.deadline` (error): No answer by the deadline; which phase, `data.phase` (`initialize`, `step.call` or `cancel`), and the deadline in seconds, `data.deadline`.
-        pub const DEADLINE: Code = Code::from_index(297);
+        pub const DEADLINE: Code = Code::from_index(298);
         /// `protocol.explain_differs` (warning): A step sent two `explain` texts for one code.
-        pub const EXPLAIN_DIFFERS: Code = Code::from_index(298);
+        pub const EXPLAIN_DIFFERS: Code = Code::from_index(299);
         /// `protocol.failed` (error): A plain command exited non-zero; `data.exit`.
-        pub const FAILED: Code = Code::from_index(299);
+        pub const FAILED: Code = Code::from_index(300);
         /// `protocol.field_file` (error): A returned field file is outside 4.2's `.npy` subset, or has the wrong `descr` or `shape` for its field; the hint is `step.out.field` (M2).
-        pub const FIELD_FILE: Code = Code::from_index(300);
+        pub const FIELD_FILE: Code = Code::from_index(301);
         /// `protocol.for_each_form` (error): `for_each` is not `kind:<name>` (M2).
-        pub const FOR_EACH_FORM: Code = Code::from_index(301);
+        pub const FOR_EACH_FORM: Code = Code::from_index(302);
         /// `protocol.framing` (error): A frame was not `Content-Length` and JSON; likely output written to the protocol descriptor (M2).
-        pub const FRAMING: Code = Code::from_index(302);
+        pub const FRAMING: Code = Code::from_index(303);
         /// `protocol.input_undeclared` (error): `input.open` named a path not in `inputs` (M2).
-        pub const INPUT_UNDECLARED: Code = Code::from_index(303);
+        pub const INPUT_UNDECLARED: Code = Code::from_index(304);
         /// `protocol.key_shadows` (error): A returned key equals a name the step can see (M2).
-        pub const KEY_SHADOWS: Code = Code::from_index(304);
+        pub const KEY_SHADOWS: Code = Code::from_index(305);
         /// `protocol.message_too_large` (error): A frame over 16 MiB, `data.bytes` long; send the data as a blob (M2).
-        pub const MESSAGE_TOO_LARGE: Code = Code::from_index(305);
+        pub const MESSAGE_TOO_LARGE: Code = Code::from_index(306);
         /// `protocol.no_entry` (error): The script has no top-level function named after `when` (M2).
-        pub const NO_ENTRY: Code = Code::from_index(306);
+        pub const NO_ENTRY: Code = Code::from_index(307);
         /// `protocol.no_explain` (warning): A step sent a code with no `explain` text.
-        pub const NO_EXPLAIN: Code = Code::from_index(307);
+        pub const NO_EXPLAIN: Code = Code::from_index(308);
         /// `protocol.no_output` (error): A generate step returned no document (M2).
-        pub const NO_OUTPUT: Code = Code::from_index(308);
+        pub const NO_OUTPUT: Code = Code::from_index(309);
         /// `protocol.no_program` (error): `command[0]` has no usable program or names a refused batch file. Check the distribution or use `via config program`.
-        pub const NO_PROGRAM: Code = Code::from_index(309);
+        pub const NO_PROGRAM: Code = Code::from_index(310);
         /// `protocol.output_file` (error): A returned `file` leaves `out` or names nothing (M2).
-        pub const OUTPUT_FILE: Code = Code::from_index(310);
+        pub const OUTPUT_FILE: Code = Code::from_index(311);
         /// `protocol.output_json` (error): A plain command's `out/diagnostics.json` is not a list of diagnostic objects.
-        pub const OUTPUT_JSON: Code = Code::from_index(311);
+        pub const OUTPUT_JSON: Code = Code::from_index(312);
         /// `protocol.output_table` (error): A returned document holds a table or key a step may not return, or a lint or export returned one.
-        pub const OUTPUT_TABLE: Code = Code::from_index(312);
+        pub const OUTPUT_TABLE: Code = Code::from_index(313);
         /// `protocol.output_twice` (error): A worker returned a document and wrote `document.toml` (M2).
-        pub const OUTPUT_TWICE: Code = Code::from_index(313);
+        pub const OUTPUT_TWICE: Code = Code::from_index(314);
         /// `protocol.raised` (error): The step raised an exception it did not catch; `data.exception` (M2).
-        pub const RAISED: Code = Code::from_index(314);
+        pub const RAISED: Code = Code::from_index(315);
         /// `protocol.slow_exit` (info): A worker had to be killed after `shutdown` (M2).
-        pub const SLOW_EXIT: Code = Code::from_index(315);
+        pub const SLOW_EXIT: Code = Code::from_index(316);
         /// `protocol.start` (error): The process could not be started; `data.kind` (6.2).
-        pub const START: Code = Code::from_index(316);
+        pub const START: Code = Code::from_index(317);
         /// `protocol.unknown_library` (error): A `lib:` element names a library not in `include`; the nearest name.
-        pub const UNKNOWN_LIBRARY: Code = Code::from_index(317);
+        pub const UNKNOWN_LIBRARY: Code = Code::from_index(318);
         /// `protocol.untrusted` (error): A generate step is not trusted and has no committed result; the hint is `via trust` (M2).
-        pub const UNTRUSTED: Code = Code::from_index(318);
+        pub const UNTRUSTED: Code = Code::from_index(319);
         /// `protocol.untrusted_result` (info): An untrusted step was built from its committed result, which matched (M2).
-        pub const UNTRUSTED_RESULT: Code = Code::from_index(319);
+        pub const UNTRUSTED_RESULT: Code = Code::from_index(320);
         /// `protocol.untrusted_skipped` (warning): An untrusted lint or export step was skipped.
-        pub const UNTRUSTED_SKIPPED: Code = Code::from_index(320);
+        pub const UNTRUSTED_SKIPPED: Code = Code::from_index(321);
         /// `protocol.untrusted_stale` (error): A committed result's static key or a read of its trace differs from the current build; names the first difference (M2).
-        pub const UNTRUSTED_STALE: Code = Code::from_index(321);
+        pub const UNTRUSTED_STALE: Code = Code::from_index(322);
         /// `protocol.version` (error): The worker speaks another protocol version; both versions, `data.engine` and `data.worker` (M2).
-        pub const VERSION: Code = Code::from_index(322);
+        pub const VERSION: Code = Code::from_index(323);
         /// `protocol.when_unserved` (error): The worker's `capabilities.when` lacks the step's `when`, `data.when` (M2).
-        pub const WHEN_UNSERVED: Code = Code::from_index(323);
+        pub const WHEN_UNSERVED: Code = Code::from_index(324);
     }
     /// The group `run`, owned by `spec/rules.md`.
     pub mod run {
         use crate::registry::Code;
         /// `run.count` (error): `count` below 1, or below 2 with `ends = "both"` on an open stretch; `assets` empty, or too short for its `ends`; or `count` beside `assets` that is not the list's length, with both numbers (M3).
-        pub const COUNT: Code = Code::from_index(324);
+        pub const COUNT: Code = Code::from_index(325);
         /// `run.count_or_spacing` (error): A run writes both `count` and `spacing`, or neither; or `spacing` beside `assets` (M3).
-        pub const COUNT_OR_SPACING: Code = Code::from_index(325);
+        pub const COUNT_OR_SPACING: Code = Code::from_index(326);
         /// `run.no_length` (error): The run's `on` names a thing with no length, or its stretch is zero millimetres (M3).
-        pub const NO_LENGTH: Code = Code::from_index(326);
+        pub const NO_LENGTH: Code = Code::from_index(327);
         /// `run.outside` (warning): Members fell outside the extent and were not made; gives the count (M3).
-        pub const OUTSIDE: Code = Code::from_index(327);
+        pub const OUTSIDE: Code = Code::from_index(328);
     }
     /// The group `scatter`, owned by `spec/rules.md`.
     pub mod scatter {
         use crate::registry::Code;
         /// `scatter.clump` (error): `clump` breaks 7.3: both forms, no `radius`, a value out of range, or `around` naming a non-producer (M2).
-        pub const CLUMP: Code = Code::from_index(328);
+        pub const CLUMP: Code = Code::from_index(329);
         /// `scatter.empty` (warning): A scatter placed nothing; names the stage that removed the last candidate.
-        pub const EMPTY: Code = Code::from_index(329);
+        pub const EMPTY: Code = Code::from_index(330);
         /// `scatter.keep_out_twice` (info): `density` reads a `keep_out` field, which the scatter already applies.
-        pub const KEEP_OUT_TWICE: Code = Code::from_index(330);
+        pub const KEEP_OUT_TWICE: Code = Code::from_index(331);
         /// `scatter.range` (error): A `[lo, hi]` with `lo > hi`, a `scale` not above 0, a `tint` below 0, a `jitter` outside 0 to 1, a `spacing` not above 0, or a `weight` not above 0.
-        pub const RANGE: Code = Code::from_index(331);
+        pub const RANGE: Code = Code::from_index(332);
         /// `scatter.within` (error): `within` names a path or a point.
-        pub const WITHIN: Code = Code::from_index(332);
+        pub const WITHIN: Code = Code::from_index(333);
     }
     /// The group `set`, owned by `spec/rules.md`.
     pub mod set {
         use crate::registry::Code;
         /// `set.empty` (error): A set has no items (M3).
-        pub const EMPTY: Code = Code::from_index(333);
+        pub const EMPTY: Code = Code::from_index(334);
         /// `set.unknown` (error): `set` names no set (M3).
-        pub const UNKNOWN: Code = Code::from_index(334);
+        pub const UNKNOWN: Code = Code::from_index(335);
         /// `set.unused` (info): A set nothing places (M3).
-        pub const UNUSED: Code = Code::from_index(335);
+        pub const UNUSED: Code = Code::from_index(336);
     }
     /// The group `surface`, owned by `spec/surfaces.md`.
     pub mod surface {
         use crate::registry::Code;
         /// `surface.apart` (error): Two paired mounts lie at different plan points; gives both.
-        pub const APART: Code = Code::from_index(336);
+        pub const APART: Code = Code::from_index(337);
         /// `surface.bound` (error): Its `bound` is not above 0 or not finite; gives the value.
-        pub const BOUND: Code = Code::from_index(337);
+        pub const BOUND: Code = Code::from_index(338);
         /// `surface.clipped` (info): Its bound reaches beyond the extent; the share lost.
-        pub const CLIPPED: Code = Code::from_index(338);
+        pub const CLIPPED: Code = Code::from_index(339);
         /// `surface.connector` (error): Different connectors; names both.
-        pub const CONNECTOR: Code = Code::from_index(339);
+        pub const CONNECTOR: Code = Code::from_index(340);
         /// `surface.cut` (error): Its surface's `cut` is below 0 or not finite; gives the value.
-        pub const CUT: Code = Code::from_index(340);
+        pub const CUT: Code = Code::from_index(341);
         /// `surface.empty_region` (error): A region given to `relief` has zero area.
-        pub const EMPTY_REGION: Code = Code::from_index(341);
+        pub const EMPTY_REGION: Code = Code::from_index(342);
         /// `surface.facing` (error): Two paired mounts, or two mounts that join, do not face opposite ways; both bearings.
-        pub const FACING: Code = Code::from_index(342);
+        pub const FACING: Code = Code::from_index(343);
         /// `surface.fold` (error): Its strip overlaps itself; position and the largest bound that holds.
-        pub const FOLD: Code = Code::from_index(343);
+        pub const FOLD: Code = Code::from_index(344);
         /// `surface.gap` (error): The two sides differ in height; both heights, the gap in millimetres, and what sets each (3.4). Hint: "make the two sides equal: change \<a\> or \<b\>, or add an effect of \<owner\> that sets the ground to \<z\>".
-        pub const GAP: Code = Code::from_index(344);
+        pub const GAP: Code = Code::from_index(345);
         /// `surface.ground_off_terrain` (error): `ground` on an instance that stands on a kind surface.
-        pub const GROUND_OFF_TERRAIN: Code = Code::from_index(345);
+        pub const GROUND_OFF_TERRAIN: Code = Code::from_index(346);
         /// `surface.host_missing` (error): What it is placed `on`, or the owner of the mount it is placed on, was not placed (4.1).
-        pub const HOST_MISSING: Code = Code::from_index(346);
+        pub const HOST_MISSING: Code = Code::from_index(347);
         /// `surface.joint_many` (error): Three or more instances' mounts with connectors share one point and height; a joint is two. Names them all.
-        pub const JOINT_MANY: Code = Code::from_index(347);
+        pub const JOINT_MANY: Code = Code::from_index(348);
         /// `surface.meets_self` (error): `meets` names the mount itself.
-        pub const MEETS_SELF: Code = Code::from_index(348);
+        pub const MEETS_SELF: Code = Code::from_index(349);
         /// `surface.meets_twice` (error): The mount is in two `meets` pairs; names both others.
-        pub const MEETS_TWICE: Code = Code::from_index(349);
+        pub const MEETS_TWICE: Code = Code::from_index(350);
         /// `surface.mount_face` (error): A face word on a kind mount. Hint: a number, 0 along travel, 180 against.
-        pub const MOUNT_FACE: Code = Code::from_index(350);
+        pub const MOUNT_FACE: Code = Code::from_index(351);
         /// `surface.name_clash` (error): A surface and a mount share a name.
-        pub const NAME_CLASH: Code = Code::from_index(351);
+        pub const NAME_CLASH: Code = Code::from_index(352);
         /// `surface.none_at` (error): Its `at` carries a height, and no kind surface's bound holds the plan point (4.1). Hint: drop the third number to stand on the terrain, or move it onto a surface.
-        pub const NONE_AT: Code = Code::from_index(352);
+        pub const NONE_AT: Code = Code::from_index(353);
         /// `surface.not_surface` (error): Its `surface` names a place that is not a kind surface (a mount, a feature, the terrain's field); lists the owner's surfaces.
-        pub const NOT_SURFACE: Code = Code::from_index(353);
+        pub const NOT_SURFACE: Code = Code::from_index(354);
         /// `surface.off_bound` (warning): Part of its footprint lies outside its surface's bound; the share.
-        pub const OFF_BOUND: Code = Code::from_index(354);
+        pub const OFF_BOUND: Code = Code::from_index(355);
         /// `surface.on_rise` (error): Its `on` names an asset mount with a `rise`: nothing stands there (3.2). Names the mount and its rise.
-        pub const ON_RISE: Code = Code::from_index(355);
+        pub const ON_RISE: Code = Code::from_index(356);
         /// `surface.outside` (error): Its plan point lies inside the extent but outside the bound of the kind surface it stands on. An origin outside the extent is `place.outside` (`rules.md` 8.4), never this code.
-        pub const OUTSIDE: Code = Code::from_index(356);
+        pub const OUTSIDE: Code = Code::from_index(357);
         /// `surface.owner_shape` (error): A surface on a point kind, a path owner without `bound`, or a region owner with one.
-        pub const OWNER_SHAPE: Code = Code::from_index(357);
+        pub const OWNER_SHAPE: Code = Code::from_index(358);
         /// `surface.placed_twice` (error): `surface` written with `on`, or with a height in `at`: each already says the surface. Hint: drop `surface`, or place it by `at` with two numbers.
-        pub const PLACED_TWICE: Code = Code::from_index(358);
+        pub const PLACED_TWICE: Code = Code::from_index(359);
         /// `surface.through` (warning): Its height reaches through another surface above its origin; names it.
-        pub const THROUGH: Code = Code::from_index(359);
+        pub const THROUGH: Code = Code::from_index(360);
         /// `surface.too_early` (error): `meetings()` called at `generate`.
-        pub const TOO_EARLY: Code = Code::from_index(360);
+        pub const TOO_EARLY: Code = Code::from_index(361);
         /// `surface.two_terrains` (error): Two surface fields at the top level. Hint: make one a kind's surface.
-        pub const TWO_TERRAINS: Code = Code::from_index(361);
+        pub const TWO_TERRAINS: Code = Code::from_index(362);
         /// `surface.unknown_mount` (error): `meets` names a mount the kind lacks; lists the kind's mounts.
-        pub const UNKNOWN_MOUNT: Code = Code::from_index(362);
+        pub const UNKNOWN_MOUNT: Code = Code::from_index(363);
         /// `surface.unknown_surface` (error): `surface` names a surface the kind lacks; lists the kind's surfaces.
-        pub const UNKNOWN_SURFACE: Code = Code::from_index(363);
+        pub const UNKNOWN_SURFACE: Code = Code::from_index(364);
         /// `surface.unmet` (warning): A mount with a connector is answered by nothing (R18: a stub). Hint: "end a path whose kind has connector \<c\> here: `ends_at = \"<place>\"`". For an asset mount, also the nearest open mount of another instance with the same connector within 2 m, and the miss in millimetres (`near`, `miss`, `miss_z`), and the other instances' mounts at its own point (`beside`).
-        pub const UNMET: Code = Code::from_index(364);
+        pub const UNMET: Code = Code::from_index(365);
         /// `surface.which` (error): `on` a thing, or a path end on a kind, with two or more surfaces; lists them. Hint: place it `on` a mount.
-        pub const WHICH: Code = Code::from_index(365);
+        pub const WHICH: Code = Code::from_index(366);
     }
 }

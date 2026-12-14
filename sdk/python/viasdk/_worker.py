@@ -71,6 +71,7 @@ def serve(script, rfile, wfile):
     conn = Connection(rfile, wfile)
     conn.start()
     script = _Script(script)
+    methods = ()
 
     while True:
         msg = conn.inbox.get()
@@ -87,6 +88,7 @@ def serve(script, rfile, wfile):
                 })
                 sys.stderr.flush()
                 os._exit(1)
+            methods = (params.get("capabilities") or {}).get("methods", ())
             # capabilities.when is what this SDK can dispatch, all three points, not what the
             # script defines: a missing function is protocol.no_entry at step.call (protocol.md
             # 3.2), so one condition has one code.
@@ -103,7 +105,7 @@ def serve(script, rfile, wfile):
             if error is not None:
                 reply = {"error": _raised(error)}
             else:
-                reply = _call(module, conn, id_, params)
+                reply = _call(module, conn, id_, params, methods)
             conn.busy_with(False)
             conn.respond(id_, **reply)
         elif method == "shutdown":
@@ -116,14 +118,14 @@ def serve(script, rfile, wfile):
                                      "data": {"method": method}})
 
 
-def _call(module, conn, id_, request):
+def _call(module, conn, id_, request, methods):
     """One step.call: the step function's result, or the wire error it ends in."""
     when = request.get("when")
     fn = getattr(module, when, None) if when in _POINTS else None
     if not callable(fn):
         return {"error": {"code": -32601, "message": f"the script has no function {when}",
                           "data": {"code": "protocol.no_entry", "when": when}}}
-    step = Step(request, conn, id_)
+    step = Step(request, conn, id_, methods=methods)
     try:
         try:
             fn(step)

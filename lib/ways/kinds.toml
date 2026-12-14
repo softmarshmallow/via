@@ -432,3 +432,40 @@ output = "ferry"
 
 [kind.ferry.defaults]
 minutes = 5                                 # the crossing's time, for the game's timetable
+
+# A road section between two surveyed elevations (spec/authority.md 10).
+# Use the companion sections.py lint to check the finished ground, including
+# later writes. A deck above this line is a separate feature.
+[kind.road_section]
+authority = "shaped"
+requires = ["z0", "z1"]
+radius = 16
+
+[kind.road_section.defaults]
+width = 4
+shoulder = 1
+camber = 0.02
+max_cut = 2
+max_fill = 2
+max_grade = 0.08
+
+[kind.road_section.let]
+edge = "= width / 2 + shoulder"
+bed = "= z0 + (z1 - z0) * t - camber * d"
+
+[kind.road_section.effect.lower]
+field = "role:surface"
+value = "= min(v, bed)"
+mask = "= 1 - smoothstep(edge, edge + 2, d)"
+max_change = "= max_cut"
+
+[kind.road_section.effect.raise]
+field = "role:surface"
+value = "= max(v, bed)"
+mask = "= 1 - smoothstep(edge, edge + 2, d)"
+max_change = "= max_fill"
+
+[kind.road_section.effect.verge]
+field = "role:keep_out"
+value = 1
+mask = "= 1 - smoothstep(edge, edge + 2, d)"

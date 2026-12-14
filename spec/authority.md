@@ -604,6 +604,81 @@ move it off the pond; or let the pond's bed read the ground the lake leaves (`v`
 that conforms to the ground (section 8) is the same `lake` written as a derived feature; its order
 would not change.
 
+## 10. Two heights and both shoulders
+
+The `ways` library's `road_section` is our application of sections 2.2, 4 and 5. A
+`road` smooths the current field. A section instead declares the centre heights at
+its two ends, in metres. Join sections at named places for additional anchors.
+
+```toml
+[feature.climb]
+kind = "road_section"
+path = [[16, 20], [96, 20]]
+z0 = 9
+z1 = 11
+width = 4
+shoulder = 1
+camber = 0.02
+max_grade = 0.03
+max_cut = 2
+max_fill = 2
+
+[step.sections]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "lib:ways/sections.py"]
+```
+
+The centre height is linear in arc-length fraction `t`. The fall either side is
+`camber * d` metres across the tread and shoulders. The example's outer shoulders
+are 3 m from the line, 60 mm below it. Beyond that edge the effect fades over
+2 m. Keep the outer edge within 13 m for the kind's 16 m radius. The width must
+be positive, the shoulder width, camber and grade limit nonnegative.
+Each post's lowering and raising are separate effects using `max_change`
+for `max_cut` and `max_fill` respectively. These limits bound the section's own
+work on the incoming ground. They do not constrain another feature's effects.
+
+The worker checks the absolute difference of the anchor heights divided by
+length against `max_grade`, then checks the delivered triangles after **all**
+writes. It checks each
+segment in travel order, at both ends and at equal intervals no longer than
+one grid spacing. Sample the centre, both tread edges and both outer shoulders,
+normal to this segment, XY rounded to millimetres. At a corner both normals
+are checked. Each sample must have support, be within 1 mm of the requested
+height and differ from the preceding one along the same strip by at most
+`max_grade` times horizontal distance plus 1 mm for sampling and storage.
+This checks absolute grades in either direction. The straight section above
+needs 0.025 m/m. A crossing over it has its own surface and does not replace
+the ground being checked. Use a separate section for an approach to a deck.
+The `road_sections` case asks for 2 m of headroom under its crossing with
+a separate lint. That clearance belongs to the world.
+
+The worker reports a missing sample (`support`), a lost anchor or profile
+(`profile`) or an excessive measured grade (`grade`) at the section and position.
+It checks local sections only. As a library lint it must be trusted and run
+to provide this evidence. Sharp corners and incompatible junctions can fail.
+There is no automatic widening, regrading or junction design.
+
+To repeat the walk from the checkout with a matching local wheel active,
+first review [the section lint](../lib/ways/sections.py) and
+[the headroom check](cases/authority/road_sections/steps/headroom.py).
+Run these commands in a fresh shell with `VIA_LIB` unset.
+
+```sh
+work=$(mktemp -d)
+export VIA_CONFIG_DIR="$work/config"
+world=spec/cases/authority/road_sections/world.toml
+via config program python "$(command -v python)"
+via trust "$world" --yes
+via build "$world" --out "$work/sections" --store "$work/store"
+godot --headless --path engines/godot --script res://tests/test_stream_walks.gd -- \
+    --build "$work/sections" --radius 32 --log "$work/walks.json"
+```
+
+Check for `arrived` on both `up` and `down` in the whole and streamed reports.
+The walk test compares runs, so a repeated stop alone can also pass. With
+`--change low` the build must fail at (60, 20) with 0.9 m of clearance.
+
 ## Diagnostics
 
 | Code | Severity | Raised when |
@@ -671,6 +746,7 @@ Six entries fit a 32-bit float exactly.
 | max_change_each | M2 | Two pads of one kind on one slope, both past their `max_change` | build | `authority.max_change` twice, one per pad (2.2: once per effect, feature and field). |
 | gave_way | M3 | A step returns two `pad` houses on a slope, one past `max_change`, and the world writes a third past it by hand | build | `authority.gave_way` for the produced one past its limit, which is not placed; the other produced one stands; `authority.max_change` for the written one; exit 1. |
 | max_change_negative | M1 | `max_change = "= -1"` | build | `formula.range` at the feature. |
+| road_sections | M7 | Section 10, a switchback, junction and elevated crossing. Tighten each limit, raise protected ground, move the adjacent line, lower the deck, restore. | build each | Both shoulders and centre keep their profile. `authority.max_change` on excessive cut or fill, lint errors on excessive grade, altered shoulders or lost headroom, identical files after restore. |
 | bare_field | M1 | An effect with `field = "height"` | build | `authority.selector`, hint `role:surface`. |
 | bad_role | M1 | An effect with `field = "role:surfce"` | build | `authority.selector`, nearest `surface`. |
 | no_field | M1 | An effect on `tag:snow` in a world with no such tag, its kind with one feature | build | `authority.no_field` once. |

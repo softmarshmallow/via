@@ -11,7 +11,7 @@ Diagnostics table holds its row, and the `data` fields its records carry. `data.
 added where the row gives a nearest name (`spec/diagnostics.md` 1.4); a row that gives the
 nearest value, resolution, candidate or instance does not count as one.
 
-366 codes in 23 groups. 3 have no bad and fixed example yet; their explain text is the
+367 codes in 23 groups. 3 have no bad and fixed example yet; their explain text is the
 chapter's summary and hint.
 
 | Group | Chapter | Codes |
@@ -21,7 +21,7 @@ chapter's summary and hint.
 | [`build`](#build) | `spec/build.md` | 12 |
 | [`check`](#check) | `spec/build.md` | 14 |
 | [`cli`](#cli) | `spec/diagnostics.md` | 3 |
-| [`derive`](#derive) | `spec/derived.md` | 6 |
+| [`derive`](#derive) | `spec/derived.md` | 7 |
 | [`diag`](#diag) | `spec/diagnostics.md` | 3 |
 | [`doc`](#doc) | `spec/documents.md` | 32 |
 | [`field`](#field) | `spec/fields.md` | 26 |
@@ -977,6 +977,7 @@ Fixed: via build world.toml --change a
 | `derive.checks_target` | error | 2 | `nearest` | `checks` names something that is not a generate step of this world; the nearest generate step. |
 | `derive.checks_when` | error | 2 |  | `checks` on a step whose `when` is not `lint`. |
 | `derive.dry` | warning | 2 |  | A `holds` point lies in no piece of its `where` region, so the region is empty; the condition's value at the point. |
+| `derive.grade` | error | 7 | `max_grade`, `end`, `stage`, `segment` | A required leg is disconnected or a final segment exceeds `data.max_grade`. Its start position, `data.end`, `data.stage` and `data.segment` (3.1). |
 | `derive.holds_alone` | error | 2 |  | `holds` is written without `where`. |
 | `derive.open` | warning | 2 |  | The piece `holds` keeps touches the extent's outline; its first vertex there. |
 | `derive.route_alone` | error | 2 |  | `route` is written on a feature without `path`. |
@@ -1015,6 +1016,19 @@ To fix: Move holds into a piece, or change the condition.
 Bad:   where = "= 26 - f('height')"
        holds = [12, 90]   (the ground there is above 26 m)
 Fixed: holds = [338, 186]   (a point in the hollow)
+```
+
+### `derive.grade`
+
+error, milestone 7, `spec/derived.md`.
+
+```text
+The required waypoints are disconnected under the grade limit, or the final path exceeds it.
+The position and data.end give the failed segment in metres. data.segment counts from one.
+data.stage distinguishes search, replacement by waypoints and smoothing.
+To fix: Move a waypoint, turn off smoothing if the curve fails, or change the limit.
+Bad:   route = { cost = 1, elevation = "= x", max_grade = 0.7 }   (travelling east)
+Fixed: route = { cost = 1, elevation = "= x", max_grade = 0.75 }  (diagonal steps)
 ```
 
 ### `derive.holds_alone`

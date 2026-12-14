@@ -1,0 +1,7 @@
+.via/
+.venv/
+game/.godot/
+game/addons/
+game/builds/
+game/*.uid
+__pycache__/

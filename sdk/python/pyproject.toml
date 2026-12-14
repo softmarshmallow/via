@@ -33,3 +33,7 @@ path = "viasdk/__init__.py"
 packages = ["via", "viasdk"]
 
 [tool.hatch.build.targets.wheel.hooks.custom]
+
+[tool.uv]
+# Hatch reads the version from the SDK, so an editable metadata cache also needs this input.
+cache-keys = [{ file = "pyproject.toml" }, { file = "viasdk/__init__.py" }, { file = "hatch_build.py" }]

@@ -6,7 +6,7 @@
 //! caller gives the subject and the site. Nothing here panics on bad input.
 
 use std::fmt;
-use via_diag::{codes, Code, Diag, Position, Site, Subject, Text};
+use via_diag::{codes, Code, Diag, Position, Site, Subject, Text, Value};
 use via_num::NumError;
 
 /// An error of `via-raster`. [`RasterError::code`] gives its registry code.
@@ -20,6 +20,16 @@ pub enum RasterError {
     /// A `route` cost at or below 0, or not finite, at a post (`formula.range`, `derived.md` 3):
     /// a course over free ground has no least.
     CostRange { at: (i64, i64), cost: f64 },
+    /// Failed pair of waypoints or polyline segment, numbered from one (`derived.md` 3.1).
+    Grade {
+        at: (i64, i64),
+        end: (i64, i64),
+        segment: usize,
+        stage: &'static str,
+        limit: f64,
+    },
+    /// Each limit or penalty of a route is finite and nonnegative.
+    GradeParameter { what: &'static str },
     /// A cap or a width outside its range (`formula.range`).
     ParameterRange { what: &'static str, value: f64 },
     /// A read beyond the extent, or with no neighbour on either side (`formula.outside_field`).
@@ -54,7 +64,9 @@ impl RasterError {
     pub fn code(&self) -> Code {
         match self {
             RasterError::NotFinite { .. } => codes::num::NOT_FINITE_RESULT,
+            RasterError::Grade { .. } => codes::derive::GRADE,
             RasterError::MaskRange { .. }
+            | RasterError::GradeParameter { .. }
             | RasterError::CostRange { .. }
             | RasterError::ParameterRange { .. } => codes::formula::RANGE,
             RasterError::OutsideField { .. } => codes::formula::OUTSIDE_FIELD,
@@ -75,6 +87,7 @@ impl RasterError {
     pub fn position(&self) -> Option<Position> {
         match self {
             RasterError::NotFinite { at, .. }
+            | RasterError::Grade { at, .. }
             | RasterError::MaskRange { at, .. }
             | RasterError::CostRange { at, .. }
             | RasterError::OutsideField { at }
@@ -86,6 +99,11 @@ impl RasterError {
     fn hint(&self) -> Text {
         let s = match self {
             RasterError::NotFinite { .. } => "keep the value within the 32-bit float range",
+            RasterError::Grade {
+                stage: "smooth", ..
+            } => "turn off smoothing or move the nearby waypoint",
+            RasterError::Grade { .. } => "move a waypoint or change the maximum grade",
+            RasterError::GradeParameter { .. } => "write zero or a positive number",
             RasterError::MaskRange { .. } => "wrap the mask in `clamp(..., 0, 1)`",
             RasterError::CostRange { .. } => {
                 "keep the cost above 0 everywhere, for example `= 1 + ...`"
@@ -116,7 +134,26 @@ impl RasterError {
     pub fn diag(&self, subject: Subject, site: Site) -> Diag {
         let message = Text::new(self.to_string())
             .unwrap_or_else(|_| via_diag::text!("a raster operation failed"));
-        let d = Diag::new(self.code(), subject, site, message, self.hint());
+        let mut d = Diag::new(self.code(), subject, site, message, self.hint());
+        if let Self::Grade {
+            end,
+            segment,
+            stage,
+            limit,
+            ..
+        } = self
+        {
+            d = d
+                .with("stage", Value::text(*stage))
+                .with("segment", Value::Int(*segment as i64))
+                .with(
+                    "end",
+                    Value::List(vec![Value::Length(end.0), Value::Length(end.1)]),
+                );
+            if let Some(v) = Value::double(*limit) {
+                d = d.with("max_grade", v);
+            }
+        }
         match self.position() {
             Some(p) => d.at(p),
             None => d,
@@ -172,8 +209,20 @@ impl fmt::Display for RasterError {
                 mm(at.0),
                 mm(at.1)
             ),
+            RasterError::Grade { at, end, stage, segment, limit } => {
+                let reason = if *stage == "search" {
+                    "no connected course meets"
+                } else {
+                    "the segment exceeds"
+                };
+                write!(f, "{stage} segment {segment} from ({}, {}) to ({}, {}) m: {reason} max_grade {limit} m/m",
+                    mm(at.0), mm(at.1), mm(end.0), mm(end.1))
+            }
             RasterError::ParameterRange { what, value } => {
                 write!(f, "{what} {value} is not a finite value above 0")
+            }
+            RasterError::GradeParameter { what } => {
+                write!(f, "route {what} must be finite and nonnegative")
             }
             RasterError::OutsideField { at } => write!(
                 f,

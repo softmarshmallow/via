@@ -1,0 +1,216 @@
+name = "bellport"
+extent = [-240, -120, 240, 240]
+resolution = 1
+chunk = 24
+seed = 603
+include = ["town", "review", "map"]
+pack = "pack.toml"
+
+# Lower quay, west and east climbs, sunken street below the arch and outer headlands.
+[field.tide]
+base = "= max(1 - smoothstep(-25, -24, y), (1 - smoothstep(4, 5, abs(x - 13))) * (1 - smoothstep(8, 9, y)))"
+[field.rise]
+base = "= 8 * smoothstep(68,88,y) * max(smoothstep(5,8,abs(x)), smoothstep(109,135,y)) + 10 * smoothstep(139,175,y)"
+[field.salt_bed]
+base = 1
+[field.height]
+role = "surface"
+base = "= 2 - 6 * f('tide') + f('salt_bed') * max(0, 1 - abs(x+46)/9) * max(0, 1 - abs(y+28)/4) + f('rise') * smoothstep(0,1,abs(x+59)-1) + 8 * smoothstep(87,88,y) * (1 - smoothstep(0,1,abs(x+59)-1)) + 10 * smoothstep(139,175,y) * (1 - smoothstep(0,1,abs(x+59)-1)) + (13 + 5 * fbm(20,3,seed='bluff')) * max(smoothstep(155,218,abs(x)),smoothstep(192,224,y)) * smoothstep(-36,24,y)"
+[field.sea]
+tags = ["water_level"]
+base = 0
+
+[feature.dock]
+at = [0,-9]
+kind = "poi"
+label = "Customs"
+[feature.market]
+at = [0,26]
+kind = "poi"
+label = "Clock market"
+[feature.yard]
+at = [92,-9]
+kind = "poi"
+label = "Repair yard"
+[feature.light]
+at = [-19.8,-73]
+kind = "poi"
+label = "Breakwater"
+[feature.colour]
+at = [-38,22]
+kind = "poi"
+label = "Dyers"
+[feature.court]
+at = [28,29]
+kind = "poi"
+label = "Tile court"
+[feature.north]
+at = [0,177]
+kind = "poi"
+label = "North gate"
+[feature.vault]
+at = [0,4]
+kind = "bookmark"
+toward = "market"
+[feature.street]
+starts_at = "dock"
+ends_at = "market"
+path = [[0,5],[0,13]]
+[feature.salt]
+path = [[-70,-6],[0,-6],[0,10.9],[27,10.9],[27,-6],[57,-6],[77,-11],[85,-11],[85,14]]
+[feature.low]
+path = [[0,26],[0,32],[-10,32],[-10,39],[-28,41],[-28,54],[-21,60],[0,61],[0,112],[0,177]]
+[feature.high]
+path = [[-89,60],[-57,60],[-42,65],[-30,76],[-23,91],[-18,98],[21,98],[40,91],[49,76],[62,65],[89,60]]
+[feature.outside]
+path = [[-145,-10],[-82,-10],[-45,-10],[-7,-10],[0,-9],[0,10.9],[27,10.9],[27,-7],[69,-10],[78,-15],[104,-15],[142,-9],[148,1],[148,163],[136,181],[-124,181],[-145,164],[-145,-10]]
+
+[feature.west]
+path = [[-28,-16],[-28,42],[-23,52],[-23,59]]
+[feature.bell]
+path = [[-25,98],[-25,109],[0,109],[25,108],[37,98]]
+[feature.garden]
+smooth = true
+path = [[-137,39],[-112,46],[-98,60],[-62,60],[0,61],[60,60],[112,55],[143,45]]
+[feature.electric]
+path = [[-18,63],[-16,69],[-16,77],[-16,82],[-16,91],[-18,98]]
+[feature.steps]
+path = [[-59,59],[-59,89],[-30,89],[-23,95]]
+[feature.fork]
+path = [[37,11],[31,13],[15,14],[14,31],[14,46],[22,47],[65,40],[74,16],[78,-9]]
+[feature.outer_link]
+smooth = true
+path = [[-145,164],[-116,132],[-100,98],[-90,66]]
+[field.road]
+base = "= min(min(dist('street',10)-3.5,dist('outside',10)-2.6),min(dist('high',10)-3,dist('salt',10)-3),min(dist('low',10)-2.7,dist('west',10)-1.8),min(dist('bell',10)-2,dist('garden',10)-2.7),min(dist('steps',10)-1.5,dist('fork',10)-1.7),dist('outer_link',10)-1.6,dist('electric',10)-1.18)"
+
+[instance.line]
+asset = "pole"
+at = [-14,70]
+[instance.corner]
+asset = "pole"
+at = [-14,77]
+[instance.latch]
+asset = "pole"
+at = [-19,80]
+[instance.endpost]
+asset = "pole"
+at = [-19,86]
+
+[feature.lower]
+kind = "linear_span"
+at = [-14,73]
+start = "line.seat"
+end = "corner.seat"
+stock = "rail"
+[feature.upper]
+kind = "linear_span"
+at = [-19,83]
+start = "latch.seat"
+end = "endpost.seat"
+stock = "rail"
+[feature.opening]
+kind = "linear_span"
+at = [-16,79]
+start = "corner.seat"
+end = "latch.seat"
+stock = "rail"
+gap = true
+[feature.feed]
+kind = "linear_span"
+at = [-14,73]
+start = "line.tip"
+end = "corner.tip"
+sag = 0.62
+[feature.across]
+kind = "linear_span"
+at = [-16,79]
+start = "corner.tip"
+end = "latch.tip"
+sag = 0.46
+[feature.returnline]
+kind = "linear_span"
+at = [-19,83]
+start = "latch.tip"
+end = "endpost.tip"
+sag = 0.55
+
+[instance.west_bank]
+asset = "seat"
+at = [3,-16]
+[instance.east_bank]
+asset = "seat"
+at = [22,-16]
+
+[step.plots]
+when = "generate"
+worker = true
+command = ["python", "-m", "viasdk", "steps/plots.py"]
+
+[step.spans]
+when = "export"
+output = "linear_spans"
+worker = true
+command = ["python", "-m", "viasdk", "lib:town/linear_spans.py"]
+[step.spans.params.stocks.rail]
+asset = "rail"
+start = "near"
+end = "far"
+fit = "axial"
+min_length = 2
+max_length = 11
+
+[step.buildings]
+when = "export"
+output = "bellport"
+command = ["python", "-m", "viasdk", "steps/dress.py"]
+worker = true
+[step.buildings.params]
+open_shop = false
+fairlead = []
+balcony = false
+block = false
+exchange_mm = 20000
+split_lease = false
+closed = false
+levels = 2
+oriel = false
+damage = false
+stars = false
+
+[change.open.feature.passage]
+path = [[-12,22.5],[-28,22.5]]
+[change.open.step.buildings.params]
+open_shop = true
+[change.pole.instance.corner]
+at = [-12.5,78]
+[change.balcony.step.buildings.params]
+balcony = true
+[change.bridge.instance.east_bank]
+at = [25,-16]
+[change.blocked.step.buildings.params]
+block = true
+[change.bad_span.instance.corner]
+at = [-32,80]
+
+# Named architectural trials. Rebuild without a change to restore all of them.
+[change.wider.step.buildings.params]
+exchange_mm = 26000
+[change.add_floor.step.buildings.params]
+levels = 3
+[change.lose_floor.step.buildings.params]
+levels = 1
+[change.insert.step.buildings.params]
+split_lease = true
+[change.loge.step.buildings.params]
+oriel = true
+[change.glass.step.buildings.params]
+stars = true
+[change.slope.field.salt_bed]
+base = 2.75
+[change.storm.step.buildings.params]
+damage = true
+[change.narrow.step.buildings.params]
+exchange_mm = 7000
+[change.shut.step.buildings.params]
+closed = true

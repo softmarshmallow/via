@@ -1,0 +1,30 @@
+format = "via-case-1"
+summary = "The same lint reads precise coordinates, a rotated instance and text attributes both ways. The worker can inspect its offers and still receives the engine's refusal for an unknown method."
+milestone = 7
+actions = ["program", "trust", "build"]
+
+[copy.pack]
+from = "examples/masonry/pack.toml"
+to = "pack.toml"
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes", "--lib", "{work}/libs"]
+exit = 0
+
+[action.build]
+via = ["build", "world.toml", "--out", "build/world", "--lib", "{work}/libs"]
+out = "build/world"
+exit = 0
+diagnostics = "includes"
+
+[action.build.diag.plain]
+code = "step.plain.read"
+data = { x_mm = -1250, z_m = 2.375, face_mdeg = 37500, text = "12" }
+
+[action.build.diag.worker]
+code = "step.worker.read"
+data = { x_mm = -1250, z_m = 2.375, face_mdeg = 37500, text = "12" }

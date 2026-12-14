@@ -1787,16 +1787,14 @@ impl<'w> ModelPlan<'w> {
                     shape_edges.push(("follows".to_string(), t));
                 }
             }
-            let shape_formula = match &f.shape {
-                ShapeDecl::Where(w) => Some(*w),
-                _ => f.route,
-            };
-            if let Some(w) = shape_formula {
-                // A `where` region, or a `route`'s cost, reads fields in their head view over the
+            if f.shape_formulas().next().is_some() {
+                // A `where` region, or a `route`'s cost and elevation, reads fields in their head view over the
                 // whole extent (`graph.md` 1, "Views"; `authority.md` 2.3), and the shapes it
                 // names (`derived.md` 1, "Head, not effects").
                 let mut r = FReads::default();
-                self.freads(Some(w), &mut r);
+                for w in f.shape_formulas() {
+                    self.freads(Some(w), &mut r);
+                }
                 for fname in &r.fields {
                     for (_, c) in &self.chunks {
                         shape_edges
@@ -4031,11 +4029,8 @@ impl<'w> ModelPlan<'w> {
             if f.rank != rank || d.stands_returned(name) {
                 continue;
             }
-            let formulas = f.route.into_iter().chain(match &f.shape {
-                crate::decl::ShapeDecl::Where(w) => Some(*w),
-                _ => None,
-            });
-            let found = formulas
+            let found = f
+                .shape_formulas()
                 .flat_map(|fid| d.where_reads(fid).1)
                 .find(|sel| self.selects_returned_at(sel, |r| r == rank));
             if let Some(sel) = found {

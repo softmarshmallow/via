@@ -413,7 +413,7 @@ and its span. A change file not requested is not read.
 Changes merge onto the base, entity by entity. Whether a table merges or is replaced is set by its
 key, never by whether it was written inline or with a header. This is the one list:
 
-- **Value tables**, replaced whole like every list: `on`, `follows`, `clump`, and every item of a
+- **Value tables**, replaced whole like every list: `on`, `follows`, `clump`, a feature's `route`, and every item of a
   list. Writing only `t` in a change's `on` replaces `on` with a table that lacks `ref`:
   `doc.missing_key`, whose hint says to write the whole `on`.
 - **Every other table merges** key by key, to any depth: top tables, `let`, `defaults`, `then`,

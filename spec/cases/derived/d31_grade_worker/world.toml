@@ -1,0 +1,12 @@
+name = "worker"
+extent = [0, 0, 8, 8]
+resolution = 1
+
+[field.height]
+role = "surface"
+base = "= x"
+
+[step.find]
+when = "generate"
+worker = true
+command = ["python", "-m", "viasdk", "steps/grade.py"]

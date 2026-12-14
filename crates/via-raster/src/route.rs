@@ -15,10 +15,103 @@
 
 use crate::error::RasterError;
 use crate::flood::{Low, Whole};
-use crate::raster::Raster;
-use crate::window::post_mm;
+use crate::raster::{lerp, sample_with, Raster};
+use crate::window::{post_mm, Window};
 use std::collections::BinaryHeap;
 use via_num::Grid;
+
+/// Optional directional grade, sampled in the same view as the cost (`derived.md` 3.1).
+pub struct Grade {
+    elevation: Raster<f64>,
+    limit: f64,
+    rise_cost: f64,
+}
+
+impl Grade {
+    pub fn new(
+        grid: &Grid,
+        values: Vec<f64>,
+        limit: f64,
+        rise_cost: f64,
+    ) -> Result<Self, RasterError> {
+        for (what, v) in [("max_grade", limit), ("rise_cost", rise_cost)] {
+            if !(v.is_finite() && v >= 0.0) {
+                return Err(RasterError::GradeParameter { what });
+            }
+        }
+        let elevation = Raster::from_values(Window::whole(grid), values).ok_or_else(|| {
+            RasterError::Internal {
+                reason: "elevation does not match the grid".into(),
+            }
+        })?;
+        Ok(Self {
+            elevation,
+            limit,
+            rise_cost,
+        })
+    }
+
+    fn at(&self, grid: &Grid, p: (i64, i64)) -> Result<f64, RasterError> {
+        // A level blend stays exact even at a zero grade limit (case d32).
+        sample_with(grid, &self.elevation, p.0, p.1, |a, b, f| {
+            if a == b {
+                a
+            } else {
+                lerp(a, b, f)
+            }
+        })
+    }
+
+    /// Sample along the *delivered* polyline too. An endpoint difference alone
+    /// can hide a steep shortcut through a peak whose two ends are level.
+    pub fn check(
+        &self,
+        grid: &Grid,
+        points: &[(i64, i64)],
+        stage: &'static str,
+    ) -> Result<(), RasterError> {
+        for (index, pair) in points.windows(2).enumerate() {
+            let (a, b) = (pair[0], pair[1]);
+            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+            let n = (dx.abs().max(dy.abs()) + grid.resolution - 1) / grid.resolution;
+            let mut prev = a;
+            let mut z = self.at(grid, a)?;
+            for k in 1..=n {
+                let sample = |x: i64, delta: i64| {
+                    via_num::round_to_lattice(x as f64 + delta as f64 * k as f64 / n as f64)
+                        .map_err(|e| RasterError::from_num(e, a))
+                };
+                let p = (sample(a.0, dx)?, sample(a.1, dy)?);
+                let next = self.at(grid, p)?;
+                let x = via_num::metres(p.0 - prev.0);
+                let y = via_num::metres(p.1 - prev.1);
+                let len = if x.abs() == y.abs() {
+                    x.abs() * 2f64.sqrt()
+                } else {
+                    via_num::hypot(x, y)
+                };
+                let grade = (next - z).abs() / len;
+                if !grade.is_finite() {
+                    return Err(RasterError::NotFinite {
+                        at: p,
+                        bits: grade.to_bits(),
+                    });
+                }
+                if grade > self.limit {
+                    return Err(RasterError::Grade {
+                        at: a,
+                        end: b,
+                        segment: index + 1,
+                        stage,
+                        limit: self.limit,
+                    });
+                }
+                (prev, z) = (p, next);
+            }
+        }
+        Ok(())
+    }
+}
 
 /// A course before smoothing.
 #[derive(Clone, Debug, PartialEq)]
@@ -62,7 +155,22 @@ pub fn route(
     cost: &Raster<f64>,
     waypoints: &[(i64, i64)],
 ) -> Result<Course, RasterError> {
+    route_with_grade(grid, cost, waypoints, None)
+}
+
+/// One search for scalar and grade-constrained routes.
+pub fn route_with_grade(
+    grid: &Grid,
+    cost: &Raster<f64>,
+    waypoints: &[(i64, i64)],
+    grade: Option<&Grade>,
+) -> Result<Course, RasterError> {
     let w = Whole::read(grid, cost)?;
+    if grade.is_some_and(|g| g.elevation.window() != cost.window()) {
+        return Err(RasterError::Internal {
+            reason: "grade and cost grids differ".into(),
+        });
+    }
     for (k, &c) in w.v.iter().enumerate() {
         if !(c.is_finite() && c > 0.0) {
             let (i, j) = w.ij(k);
@@ -77,18 +185,34 @@ pub fn route(
             reason: "a course with no written point".into(),
         });
     };
-    let r = (grid.resolution as f64) / 1000.0;
-    let diag = r * 2f64.sqrt();
     let half = grid.resolution / 2;
     // Each point and whether it is written (a written point is never dropped).
     let mut points: Vec<((i64, i64), bool)> = vec![(first, true)];
+    let mut unsimplified = vec![first];
     let mut total = 0.0;
     let index = |p: (u64, u64)| p.1 as usize * w.nx + p.0 as usize;
-    for leg in waypoints.windows(2) {
+    for (index_of_leg, leg) in waypoints.windows(2).enumerate() {
         let a = index(nearest_post(grid, leg[0].0, leg[0].1));
         let b = index(nearest_post(grid, leg[1].0, leg[1].1));
-        let (posts, d) = dijkstra(&w, a, b, r, diag);
+        let (posts, d) = dijkstra(&w, a, b, grid, grade)?;
+        if let Some(g) = grade {
+            if posts.first() != Some(&a) {
+                return Err(RasterError::Grade {
+                    at: leg[0],
+                    end: leg[1],
+                    segment: index_of_leg + 1,
+                    stage: "search",
+                    limit: g.limit,
+                });
+            }
+        }
         total += d;
+        if !total.is_finite() {
+            return Err(RasterError::NotFinite {
+                at: leg[1],
+                bits: total.to_bits(),
+            });
+        }
         let mm: Vec<(i64, i64)> = posts
             .iter()
             .map(|&k| {
@@ -97,6 +221,12 @@ pub fn route(
             })
             .collect();
         let kept = simplify(&mm, half);
+        if grade.is_some() {
+            if mm.len() > 2 {
+                unsimplified.extend_from_slice(&mm[1..mm.len() - 1]);
+            }
+            unsimplified.push(leg[1]);
+        }
         // The leg's end posts give way to the written points they are nearest.
         if kept.len() > 2 {
             points.extend(kept[1..kept.len() - 1].iter().map(|&p| (p, false)));
@@ -111,7 +241,17 @@ pub fn route(
             false
         }
     });
-    let points = unfold(points, half);
+    let mut points = unfold(points, half);
+    if let Some(g) = grade {
+        match g.check(grid, &points, "waypoints") {
+            Err(RasterError::Grade { .. }) => {
+                unsimplified.dedup();
+                g.check(grid, &unsimplified, "waypoints")?;
+                points = unsimplified;
+            }
+            other => other?,
+        }
+    }
     Ok(Course {
         points,
         cost: total,
@@ -195,7 +335,15 @@ fn unfold(mut pts: Vec<((i64, i64), bool)>, min: i64) -> Vec<(i64, i64)> {
 }
 
 /// One leg: the posts from `a` to `b` inclusive, and the distance.
-fn dijkstra(w: &Whole, a: usize, b: usize, r: f64, diag: f64) -> (Vec<usize>, f64) {
+fn dijkstra(
+    w: &Whole,
+    a: usize,
+    b: usize,
+    grid: &Grid,
+    grade: Option<&Grade>,
+) -> Result<(Vec<usize>, f64), RasterError> {
+    let r = via_num::metres(grid.resolution);
+    let diag = r * 2f64.sqrt();
     let n = w.v.len();
     let mut dist = vec![f64::INFINITY; n];
     let mut pred: Vec<Option<usize>> = vec![None; n];
@@ -218,8 +366,26 @@ fn dijkstra(w: &Whole, a: usize, b: usize, r: f64, diag: f64) -> (Vec<usize>, f6
             }
             let (mi, mj) = w.ij(m);
             let len = if mi != i && mj != j { diag } else { r };
-            let nd = d + 0.5 * (w.v[k] + w.v[m]) * len;
-            if nd < dist[m] {
+            let mut weight = 0.5 * (w.v[k] + w.v[m]) * len;
+            if let Some(g) = grade {
+                let z = g.elevation.values();
+                let rise = (z[m] - z[k]).abs();
+                let slope = rise / len;
+                if !slope.is_finite() {
+                    return Err(RasterError::NotFinite {
+                        at: post_mm(grid, mi as u64, mj as u64),
+                        bits: slope.to_bits(),
+                    });
+                }
+                if slope > g.limit {
+                    continue;
+                }
+                weight += g.rise_cost * rise;
+            }
+            let nd = d + weight;
+            // Even an overflowing first distance establishes connectivity. Every finite
+            // alternative takes precedence. Only the chosen course's total must be finite.
+            if pred[m].is_none() || nd < dist[m] {
                 dist[m] = nd;
                 pred[m] = Some(k);
                 q.push(Low(nd, m));
@@ -233,7 +399,7 @@ fn dijkstra(w: &Whole, a: usize, b: usize, r: f64, diag: f64) -> (Vec<usize>, f6
         k = p;
     }
     posts.reverse();
-    (posts, dist[b])
+    Ok((posts, dist[b]))
 }
 
 #[cfg(test)]
@@ -322,6 +488,63 @@ mod tests {
                 assert_eq!(e.position(), Some(via_diag::Position::plan(3_000, 2_000)));
             }
             other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn overflowing_candidate_does_not_hide_a_finite_route() {
+        let grid = Grid::new([0, 0, 8_000, 8_000], 2_000).unwrap();
+        let raster = |floor| {
+            Raster::from_fn(Window::whole(&grid), |_, j| {
+                Ok::<_, ()>(if j == 0 { floor } else { 1.79e308 })
+            })
+            .unwrap()
+        };
+        let flat = Grade::new(&grid, vec![0.0; 25], 0.0, 0.0).unwrap();
+        for grade in [None, Some(&flat)] {
+            let run = |v| route_with_grade(&grid, &raster(v), &[(0, 0), (2_000, 0)], grade);
+            assert_eq!(run(1.0).unwrap().cost, 2.0);
+            assert!(matches!(run(1e308), Err(RasterError::NotFinite { .. })));
+        }
+    }
+
+    #[test]
+    fn vertical_cost_and_grade_are_symmetric_in_travel() {
+        let c = cost(|_, _| 1.0);
+        let ridge = cost(|x, y| if x == 1 && y == 1 { 1.0 } else { 0.0 });
+        let grade = Grade::new(&g8(), ridge.values().to_vec(), 1.0, 1.0).unwrap();
+        for (a, b) in [((0, 1000), (2000, 1000)), ((2000, 1000), (0, 1000))] {
+            let path = route_with_grade(&g8(), &c, &[a, b], Some(&grade)).unwrap();
+            assert_eq!(path.points, vec![a, (1000, 0), b]);
+            assert_eq!(path.cost, 2.0 * 2f64.sqrt());
+            let free = Grade::new(&g8(), ridge.values().to_vec(), 1.0, 0.0).unwrap();
+            let path = route_with_grade(&g8(), &c, &[a, b], Some(&free)).unwrap();
+            assert_eq!(path.points, vec![a, b]);
+            assert_eq!(path.cost, 2.0);
+        }
+    }
+
+    #[test]
+    fn grade_validates_waypoint_substitution_even_on_one_post() {
+        let c = cost(|_, _| 1.0);
+        let z = cost(|x, _| x as f64);
+        let grade = Grade::new(&g8(), z.values().to_vec(), 0.75, 0.0).unwrap();
+        let result = route_with_grade(&g8(), &c, &[(0, 0), (300, 0)], Some(&grade));
+        assert!(matches!(
+            result,
+            Err(RasterError::Grade {
+                stage: "waypoints",
+                segment: 1,
+                at: (0, 0),
+                end: (300, 0),
+                ..
+            })
+        ));
+        for (limit, penalty) in [(-1.0, 0.0), (0.75, -1.0), (f64::NAN, 1.0)] {
+            assert!(matches!(
+                Grade::new(&g8(), z.values().to_vec(), limit, penalty),
+                Err(RasterError::GradeParameter { .. })
+            ));
         }
     }
 

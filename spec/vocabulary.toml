@@ -310,7 +310,27 @@ chapter = "derived"
 sections = ["Features"]
 
 [key."route"]
+takes = "formula or table"
+chapter = "derived"
+sections = ["Features"]
+
+[key."cost"]
 takes = "formula"
+chapter = "derived"
+sections = ["Features"]
+
+[key."elevation"]
+takes = "formula"
+chapter = "derived"
+sections = ["Features"]
+
+[key."max_grade"]
+takes = "number"
+chapter = "derived"
+sections = ["Features", "Imports and composition"]
+
+[key."rise_cost"]
+takes = "number"
 chapter = "derived"
 sections = ["Features"]
 
@@ -646,11 +666,6 @@ sections = ["Imports and composition"]
 
 [key."lift"]
 takes = "length"
-chapter = "composition"
-sections = ["Imports and composition"]
-
-[key."max_grade"]
-takes = "number"
 chapter = "composition"
 sections = ["Imports and composition"]
 

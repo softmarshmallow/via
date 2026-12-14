@@ -1,0 +1,24 @@
+name = "sdk_rings"
+extent = [0, 0, 8, 8]
+resolution = 1
+
+[field.radius]
+base = "= abs(x - 4) + abs(y - 4)"
+
+[feature.band]
+where = "= min(f('radius') - 0.5, 2.5 - f('radius'))"
+
+[feature.pair]
+where = "= 0.5 - min(abs(x - 2), abs(x - 6)) - abs(y - 4)"
+
+[feature.point]
+at = [1, 2]
+
+[step.plain]
+when = "lint"
+command = ["python", "-m", "viasdk", "steps/rings.py"]
+
+[step.worker]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "steps/rings.py"]

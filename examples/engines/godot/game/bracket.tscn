@@ -1,0 +1,31 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://bracket.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="Paint"]
+albedo_color = Color(0.74, 0.22, 0.08, 1)
+
+[sub_resource type="BoxMesh" id="Post"]
+size = Vector3(0.2, 1.6, 0.2)
+material = SubResource("Paint")
+
+[sub_resource type="BoxMesh" id="Arm"]
+size = Vector3(0.4, 0.3, 0.75)
+material = SubResource("Paint")
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(0.4, 0.3, 0.75)
+
+[node name="Bracket" type="StaticBody3D" unique_id=201]
+script = ExtResource("1")
+
+[node name="Post" type="MeshInstance3D" parent="." unique_id=202]
+position = Vector3(0, 0.8, 0)
+mesh = SubResource("Post")
+
+[node name="Arm" type="MeshInstance3D" parent="." unique_id=203]
+position = Vector3(0, 1.45, 0.375)
+mesh = SubResource("Arm")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=204]
+position = Vector3(0, 1.45, 0.375)
+shape = SubResource("Shape")

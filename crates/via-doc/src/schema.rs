@@ -23,6 +23,8 @@ pub enum Takes {
     Bool,
     /// A formula string or a number.
     Formula,
+    /// A cost formula or the grade-constrained form of `derived.md` 3.1.
+    Route,
     /// `[x, y]`.
     Point,
     /// `[x, y]`, or `[x, y, z]` with a height: two lengths and a number (`surfaces.md` 4.1).
@@ -77,6 +79,7 @@ impl Takes {
             Takes::Facing => "a bearing in degrees or a word",
             Takes::Bool => "`true` or `false`",
             Takes::Formula => "a formula string or a number",
+            Takes::Route => "a cost formula, a number or a route table",
             Takes::Point => "a point `[x, y]`",
             Takes::PointZ => "a point `[x, y]`, or `[x, y, z]` with a height",
             Takes::Points => "a list of points",
@@ -113,6 +116,8 @@ pub enum Shape {
     Then,
     /// `[feature.<id>]`: reserved keys, then its kind's attributes.
     Feature,
+    /// The table form of `route`.
+    Route,
     /// `[kind.<name>]`.
     Kind,
     /// `[kind.<k>.effect.<id>]`.
@@ -317,9 +322,15 @@ pub fn keys(shape: Shape) -> &'static [(&'static str, Rule)] {
             ("face", Ok(T::Facing)),
             ("surface", Ok(T::Name)),
             ("holds", Ok(T::Point)),
-            ("route", Ok(T::Formula)),
+            ("route", Ok(T::Route)),
             ("over", Fixed("`over` was dropped; change one decision, see `authority.md` 5")),
             ("joins", Fixed("write `starts_at` or `ends_at`")),
+        ],
+        Shape::Route => &[
+            ("cost", Ok(T::Formula)),
+            ("elevation", Ok(T::Formula)),
+            ("max_grade", Ok(T::Number)),
+            ("rise_cost", Ok(T::Number)),
         ],
         Shape::Kind => &[
             ("authority", Ok(T::Str)),

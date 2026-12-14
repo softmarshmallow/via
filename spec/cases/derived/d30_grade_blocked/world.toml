@@ -1,0 +1,17 @@
+name = "blocked"
+extent = [0, 0, 8, 8]
+resolution = 1
+
+[field.height]
+role = "surface"
+base = "= x"
+
+[feature.course]
+path = [[0, 0], [0, 4], [2, 4]]
+route = { cost = 1, elevation = "= f('height')", max_grade = 0.7 }
+
+[change.relax.feature.course]
+route = { cost = 1, elevation = "= f('height')", max_grade = 0.75 }
+
+[change.empty.feature.course]
+path = []

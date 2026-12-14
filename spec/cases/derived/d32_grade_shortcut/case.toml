@@ -1,0 +1,34 @@
+format = "via-case-1"
+summary = "The shortcut passes 2 m above both ends at its middle. Retain the level search edges. Scalar route still simplifies."
+milestone = 7
+actions = ["graded", "off", "level"]
+
+[action.graded]
+via = ["build", "world.toml", "--out", "build/w"]
+out = "build/w"
+exit = 0
+
+[action.graded.file.course]
+path = "build/w/features.json"
+pointer = "/features/0/points"
+value = [[0, 0, 0], [1, 0, 0], [2, 1, 0]]
+
+[action.off]
+via = ["build", "world.toml", "--out", "build/w", "--change", "off"]
+out = "build/w"
+exit = 0
+
+[action.off.file.course]
+path = "build/w/features.json"
+pointer = "/features/0/points"
+value = [[0, 0, 0], [2, 1, 0]]
+
+[action.level]
+via = ["build", "world.toml", "--out", "build/w", "--change", "level"]
+out = "build/w"
+exit = 0
+
+[action.level.file.course]
+path = "build/w/features.json"
+pointer = "/features/0/points"
+value = [[0.022, 0, 0], [2, 0, 0]]

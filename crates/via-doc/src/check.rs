@@ -165,6 +165,14 @@ impl<'w> Checker<'w> {
             Shape::On if t.get("ref").is_none() && t.get("of").is_none() => &[("ref", "a name")],
             Shape::Follows if t.get("ref").is_none() => &[("ref", "a name")],
             Shape::Choice if t.get("id").is_none() => &[("id", "an asset id")],
+            Shape::Route => &[
+                ("cost", "the positive cost per metre"),
+                ("elevation", "the elevation formula in metres"),
+                (
+                    "max_grade",
+                    "the largest absolute rise per horizontal metre",
+                ),
+            ],
             // `build.md` 5.1: a waiver names its chunk and says why.
             // An empty `reason` says nothing, so it counts as none (M6 slice 1 review).
             Shape::Waive => match (
@@ -205,6 +213,9 @@ impl<'w> Checker<'w> {
             _ => &[],
         };
         for (key, takes) in need {
+            if t.get(key).is_some() && shape == Shape::Route {
+                continue;
+            }
             let mut f = Fault::new(
                 codes::doc::MISSING_KEY,
                 ctx.subject(),
@@ -212,10 +223,11 @@ impl<'w> Checker<'w> {
                 format!("{} has no `{key}`", ctx.place()),
                 format!("write `{key}`, {takes}"),
             );
-            if ctx
-                .path
-                .last()
-                .is_some_and(|k| schema::VALUE_TABLES.contains(&k.as_str()))
+            if shape == Shape::Route
+                || ctx
+                    .path
+                    .last()
+                    .is_some_and(|k| schema::VALUE_TABLES.contains(&k.as_str()))
             {
                 f.hint = format!(
                     "write `{key}`, {takes}: a change replaces `{}` whole, so write the whole table",
@@ -344,10 +356,14 @@ impl<'w> Checker<'w> {
             }
             (Takes::Facing, Value::Str(_)) => true,
             (Takes::Bool, Value::Bool(_)) => true,
-            (Takes::Formula, Value::Num(n)) => {
+            (Takes::Route, Value::Table(t)) => {
+                self.table(Shape::Route, t, ctx);
+                true
+            }
+            (Takes::Formula | Takes::Route, Value::Num(n)) => {
                 self.num(via_num::parse_double(&n.norm).map(|_| ()), e, ctx)
             }
-            (Takes::Formula, Value::Str(s)) => {
+            (Takes::Formula | Takes::Route, Value::Str(s)) => {
                 if !s.text.starts_with('=') {
                     // `formulas.md` 1: spaces before `=` get the hint to remove them.
                     let rest = s.text.trim_start_matches([' ', '\t']);

@@ -750,3 +750,44 @@ assert plan.losses[0].source_id == "coping"
 
 The [breach example](../examples/masonry/README.md#breaches-in-straight-courses)
 exports the intact and damaged models with the corresponding loss records.
+
+## 12. Owned surface of a panel
+
+This is a Via assembly rule for one rectangular exposed skin in a
+common local plane. The author assigns the underlay and each covering
+rectangle a unique owner and a material. All are opaque, share winding,
+transform, lifetime and detail state, and have identical coverage rules.
+Each cover is the sole desired finish throughout its footprint. Declare
+this ownership by calling `via.library("masonry.boundary").partition`.
+Never apply the rule to imported faces by inference, independent parts,
+other sides of a joint, perforated materials or removable overlays.
+Keep the original body, support, opposite skin and collision intact.
+
+`Panel(owner, material, bounds_um)` uses increasing integer micrometre
+bounds (u0, v0, u1, v1). For example on a 120000 × 80000 shelf a
+cover from (30000, 0) to (120000, 40000) owns 3600 mm² and the shelf
+keeps 6000 mm². `partition(base, covers)` rejects duplicate owners,
+outside covers or covers sharing interior area. Adjacent edges are
+legal. In owner order, subtract each cover from all remaining base
+rectangles by cutting left and right strips and then lower and upper
+strips within the common width. Keep only positive rectangles. Emit
+residual base panels sorted by bounds then intact covers in owner order.
+Their interiors are disjoint and their union is the input base, including
+when covers fill it. `triangles_um()` splits a panel along its increasing
+diagonal in the local uv plane at w = 0 with +w front. Transform and
+check final draw triangles separately (static review sections 4 and 5).
+
+### Meeting at an authored section
+
+Our example application of section 12 and R83. Two adjacent runs can
+have a single, permanently assembled front at their meeting. Declare
+its plane, extent, common opening and named finish. Split the front
+around the opening first. Within each intact rectangle assign only the
+common patch to the joint, partition both participants against it and
+emit that joint piece once. For two 100 mm high fronts with a 60 mm
+overlap and a 20 × 60 mm opening inside it, the joint owns 4800 mm².
+Retain the unshared strips and all free ends. An absent connection,
+break or incompatible lifetime gives no such authority. Rebuild each
+complete state independently when membership changes. In particular,
+trimming for a neighbour absent in a coarser state would leave a hole.
+This rule does not apply to opposed end caps or to physical contact.

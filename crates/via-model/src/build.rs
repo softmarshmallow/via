@@ -1981,11 +1981,10 @@ pub(crate) fn feature_deps(d: &Decls, id: &str, seen: &mut BTreeSet<String>) -> 
             ShapeDecl::Point(crate::decl::Place::Of(o)) => refs.push(o.of.clone()),
             ShapeDecl::Follows(fl) => refs.push(fl.reference.clone()),
             ShapeDecl::Where(_) | ShapeDecl::Path(_) => {
-                let w = match &f.shape {
-                    ShapeDecl::Where(w) => Some(*w),
-                    _ => f.route,
-                };
-                if let Some(p) = w.and_then(|w| d.formulas.programs.get(&w)) {
+                for p in f
+                    .shape_formulas()
+                    .filter_map(|w| d.formulas.programs.get(&w))
+                {
                     for (class, sel) in &p.reads.selectors {
                         match class {
                             via_expr::Class::Field => {

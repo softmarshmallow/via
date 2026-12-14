@@ -1,0 +1,38 @@
+format = "via-case-1"
+summary = "The 4.3 feature list retains a derived hole and two disjoint pieces in both transports."
+milestone = 7
+actions = ["program", "trust", "build"]
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes"]
+exit = 0
+
+[action.build]
+via = ["build", "world.toml", "--out", "build/world"]
+out = "build/world"
+exit = 0
+diagnostics = "includes"
+
+[action.build.check.hole]
+fn = "json_count"
+path = "build/world/features.json"
+pointer = "/features/0/pieces/0/holes"
+count = 1
+
+[action.build.check.pair]
+fn = "json_count"
+path = "build/world/features.json"
+pointer = "/features/1/pieces"
+count = 2
+
+[action.build.diag.plain]
+code = "step.plain.shape"
+data = { holes = 1, pieces = 2, clockwise = true, point = [1000, 2000] }
+
+[action.build.diag.worker]
+code = "step.worker.shape"
+data = { holes = 1, pieces = 2, clockwise = true, point = [1000, 2000] }

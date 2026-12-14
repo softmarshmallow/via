@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://port.gd" id="1"]
+[sub_resource type="CapsuleShape3D" id="body"]
+radius = 0.31
+height = 1.78
+
+[node name="Bellport" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Walker" type="CharacterBody3D" parent="."]
+floor_snap_length = 0.37
+floor_max_angle = 0.92
+floor_constant_speed = true
+
+[node name="Body" type="CollisionShape3D" parent="Walker"]
+position = Vector3(0,0.89,0)
+shape = SubResource("body")
+
+[node name="Eye" type="Camera3D" parent="Walker"]
+position = Vector3(0,1.62,0)
+current = true
+near = 0.065
+far = 610.0
+fov = 66.0
+
+[node name="UI" type="CanvasLayer" parent="."]

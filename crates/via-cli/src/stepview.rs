@@ -2115,10 +2115,43 @@ impl<'a> View<'a> {
 
     fn derive_route(&self, p: &Value) -> Result<Value, Refusal> {
         let view = p.get("view").and_then(Value::as_str).unwrap_or("full");
-        let cost = p
-            .get("cost")
-            .and_then(Value::as_str)
-            .ok_or_else(|| invalid("cost: a formula"))?;
+        let (cost, grade) = match p.get("cost") {
+            Some(Value::String(s)) => (s.as_str(), None),
+            Some(Value::Object(t)) => {
+                // Passing a table in place of the old formula fails closed on old readers.
+                for key in t.keys() {
+                    if !matches!(
+                        key.as_str(),
+                        "cost" | "elevation" | "max_grade" | "rise_cost"
+                    ) {
+                        return Err(invalid(format!("cost: unknown route key `{key}`")));
+                    }
+                }
+                let formula = |k: &str| {
+                    t.get(k)
+                        .and_then(Value::as_str)
+                        .ok_or_else(|| invalid(format!("cost.{k}: a formula string")))
+                };
+                let number = |k: &str| {
+                    t.get(k)
+                        .and_then(Value::as_f64)
+                        .ok_or_else(|| invalid(format!("cost.{k}: a number")))
+                };
+                let cost = formula("cost")?;
+                let max_grade = number("max_grade")?;
+                let rise_cost = if t.contains_key("rise_cost") {
+                    number("rise_cost")?
+                } else {
+                    0.0
+                };
+                let elevation = self.evaluate(formula("elevation")?, view, &self.whole())?;
+                let grade =
+                    via_model::derived::Grade::new(&self.grid, elevation, max_grade, rise_cost)
+                        .map_err(|e| self.raster_refusal(&e, "cost"))?;
+                (cost, Some(grade))
+            }
+            _ => return Err(invalid("cost: a formula string or route table")),
+        };
         let wp = p
             .get("waypoints")
             .ok_or_else(|| invalid("waypoints: a feature list of paths"))?;
@@ -2129,8 +2162,9 @@ impl<'a> View<'a> {
         for (k, w) in ways.iter().enumerate() {
             let pts: Vec<via_geom::P> = w.iter().map(|&(x, y)| via_geom::P::new(x, y)).collect();
             // The one implementation of `route` (`derived.md` 1 and 3, R19b).
-            let course = via_model::derived::route(&self.grid, &values, &pts)
-                .map_err(|e| self.raster_refusal(&e, &format!("waypoints {k}")))?;
+            let course =
+                via_model::derived::route_with_grade(&self.grid, &values, &pts, grade.as_ref())
+                    .map_err(|e| self.raster_refusal(&e, &format!("waypoints {k}")))?;
             costs.push(course.cost);
             rows.push(path_row(
                 k,
@@ -2151,10 +2185,25 @@ impl<'a> View<'a> {
             _ => -32602,
         };
         let d = e.diag(Subject::entity("step", self.step.id.clone()), Site::Header);
+        let mut data = json!({"code": e.code().to_string()});
+        if let via_raster::RasterError::Grade {
+            at,
+            end,
+            stage,
+            segment,
+            limit,
+        } = e
+        {
+            data["start"] = json!([via_num::metres(at.0), via_num::metres(at.1)]);
+            data["end"] = json!([via_num::metres(end.0), via_num::metres(end.1)]);
+            data["stage"] = json!(stage);
+            data["segment"] = json!(segment);
+            data["max_grade"] = json!(limit);
+        }
         Refusal {
             code,
             message: format!("{what}: {e}"),
-            data: Some(json!({"code": e.code().to_string()})),
+            data: Some(data),
             diag: Some(d),
         }
     }
@@ -2609,6 +2658,9 @@ fn read_paths(v: &Value, objects: &Objects) -> Result<Vec<Vec<(i64, i64)>>, Refu
                     pts.push((x, y));
                 }
             }
+        }
+        if pts.is_empty() {
+            return Err(invalid(format!("waypoints {f}: empty path")));
         }
         out.push(pts);
     }

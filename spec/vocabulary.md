@@ -133,8 +133,8 @@ is built (`documents.md` 5, 6).
   libraries that declare one kind are `identity.duplicate_id`. A world writes onto an included kind
   only through a change (`documents.md` 4).
 - Which tables a change merges key by key and which it replaces whole is `documents.md` 6.2's one
-  list: `on`, `follows`, `clump` and every list item are values, replaced whole; every other table
-  merges to any depth, however it was written.
+  list. `on`, `follows`, `clump`, a feature's `route` and every list item are values, replaced
+  whole. Every other table merges to any depth, however it was written.
 - `remove = true` deletes an entity or the sub-table it is written in, with no other key beside it.
   `unset = ["key", ...]` deletes keys from the table it is written in. Neither acts on a whole world
   or a top table (`doc.remove_above_entity`); one that names nothing in the base is
@@ -246,7 +246,10 @@ placement of the head is ours; `authority.md` 4 is the source and this summary f
 | `smooth` | bool | Smooth a path through its written points by centripetal Catmull-Rom (Yuksel, Schaefer and Keyser, 2011). `t` is measured along the final curve. Default `false`; a kind cannot change it. Taken only with `path`, else `geom.smooth_not_path` (`geometry.md` 2.4). | geometry |
 | `starts_at`, `ends_at` | name | The place a path begins or ends at. A path meets another thing at its ends or by `follows`, nowhere else. From M5 the place may be a kind surface: the end meets it at its own point (`surfaces.md` 3.3). | geometry |
 | `holds` | point | With `where` only: keep the one piece that holds this point, such as a hollow filled to a level (M2). | derived |
-| `route` | formula | On a path only: the cost per metre of travel, above 0; the course between its written points is found over the posts (R16, M2). | derived |
+| `route` | formula or table | A path through the written points at least cost over the posts (R16). A formula gives the positive cost per metre. A table also limits the grade on each edge (derived 3.1). | derived |
+| `cost`, `elevation` | formula | In a route table, the positive cost per metre and the height in metres at each post. Both required. | derived |
+| `max_grade` | number | In a route table, maximum absolute rise per horizontal metre, required. | derived |
+| `rise_cost` | number | In a route table, the cost per metre of absolute rise, default 0. | derived |
 
 Axes: `x` east, `y` north, metres; heights up. A `face` in degrees is a bearing: clockwise from
 north, 0 north, 90 east. The loader maps these to the engine's axes. This convention is ours.

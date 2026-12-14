@@ -1,0 +1,143 @@
+format = "via-case-1"
+summary = "A climb under a separate deck and a level switchback at a fork. Limits and final shoulders survive independent edits or say why."
+milestone = 7
+actions = ["program", "trust", "base", "cut", "fill", "steep", "protected", "close", "low", "back"]
+
+[action.program]
+via = ["config", "program", "python", "{python}"]
+exit = 0
+
+[action.trust]
+via = ["trust", "world.toml", "--yes"]
+exit = 0
+
+[action.base]
+via = ["build", "world.toml", "--out", "build/w"]
+out = "build/w"
+exit = 0
+diagnostics = "includes"
+
+[action.base.diag.review]
+code = "step.sections.checked"
+data = { sections = 5, strips = 5, samples = 1685 }
+
+[action.base.diag.headroom]
+code = "step.headroom.clear"
+data = { centre_m = 6, least_m = 5.9, posts = 63 }
+
+[action.base.file.deck]
+path = "build/w/meshes/over.deck.glb"
+exists = true
+
+[action.base.file.collision]
+path = "build/w/manifest.json"
+pointer = "/meshes/0/collides"
+value = true
+
+[action.base.file.start]
+path = "build/w/fields/height.npy"
+post = [16, 20]
+value = 9
+
+[action.base.file.end]
+path = "build/w/fields/height.npy"
+post = [96, 20]
+value = 11
+
+[action.base.file.under]
+path = "build/w/fields/height.npy"
+post = [56, 20]
+value = 10
+
+[action.base.file.left]
+path = "build/w/fields/height.npy"
+post = [56, 23]
+value = 9.94
+
+[action.base.file.right]
+path = "build/w/fields/height.npy"
+post = [56, 17]
+value = 9.94
+
+[action.base.file.fork]
+path = "build/w/fields/height.npy"
+post = [16, 64]
+value = 10.5
+
+[action.base.file.beside]
+path = "build/w/fields/height.npy"
+post = [48, 48]
+value = 9.5
+
+[action.cut]
+via = ["build", "world.toml", "--change", "cut", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.cut.diag.limit]
+code = "authority.max_change"
+
+[action.fill]
+via = ["build", "world.toml", "--change", "fill", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.fill.diag.limit]
+code = "authority.max_change"
+
+[action.steep]
+via = ["build", "world.toml", "--change", "steep", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.steep.diag.limit]
+code = "step.sections.grade"
+subject = "feature.climb"
+data = { max_grade = 0.02 }
+
+[action.protected]
+via = ["build", "world.toml", "--change", "protected", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.protected.diag.overwritten]
+code = "step.sections.profile"
+subject = "feature.climb"
+data = { strip = "left_shoulder" }
+
+[action.close]
+via = ["build", "world.toml", "--change", "close", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.close.diag.shoulder]
+code = "step.sections.profile"
+subject = "feature.neighbor"
+data = { strip = "left_shoulder" }
+
+[action.low]
+via = ["build", "world.toml", "--change", "low", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.low.diag.headroom]
+code = "step.headroom.low"
+subject = "feature.over"
+position = [60, 20]
+data = { centre_m = 1, least_m = 0.9, posts = 63 }
+
+[action.back]
+via = ["build", "world.toml", "--out", "build/w"]
+out = "build/w"
+exit = 0
+diagnostics = "includes"
+
+[action.back.same.base]
+action = "base"
+what = "files"

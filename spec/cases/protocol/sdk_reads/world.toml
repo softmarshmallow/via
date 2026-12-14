@@ -1,0 +1,37 @@
+name = "sdk_reads"
+extent = [-4, -4, 4, 4]
+resolution = 1
+include = ["marks"]
+pack = "pack.toml"
+
+[field.height]
+role = "surface"
+base = 0.125
+
+[feature.shelf]
+kind = "slab"
+region = [[-3, 0], [0, 0], [0, 3], [-3, 3]]
+level = 2.375
+
+[feature.a]
+kind = "mark"
+at = [-1.25, 1]
+label = "12"
+
+[feature.b]
+kind = "mark"
+at = [0, 0]
+
+[step.write]
+when = "generate"
+worker = true
+command = ["python", "-m", "viasdk", "steps/read.py"]
+
+[step.plain]
+when = "lint"
+command = ["python", "-m", "viasdk", "steps/read.py"]
+
+[step.worker]
+when = "lint"
+command = ["python", "-m", "viasdk", "steps/read.py"]
+worker = true

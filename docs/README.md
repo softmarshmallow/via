@@ -5,6 +5,7 @@
 1. [Install or update Via](install.md). For a Windows source build or work on the compiler, use [development setup](install.md#7-development-and-windows).
 2. [Move a stream crossing](../examples/ford/README.md) and compare two builds. [Browse the gallery](../examples/README.md) for more worlds and their requirements.
 3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
+4. [Walk Alder Crossing](../examples/engines/godot/README.md), move its bridge and reimport the world with local scene overrides.
 
 ## Choose a contract
 
@@ -16,6 +17,7 @@
 | Read fields or fit geometry | [Fields](../spec/fields.md), [surfaces](../spec/surfaces.md), [spans](../spec/linear-spans.md) |
 | Author specialist geometry | [Caverns](../spec/caverns.md), [rock](../spec/rock-surface.md), [dunes](../spec/dunes.md), [masonry](../spec/masonry.md), [vegetation](../spec/vegetation.md) |
 | Extend a build | [Python SDK](../sdk/python/README.md), [step protocol and trust](../spec/protocol.md) |
+| Drive the compiler from Python | [Host operations](sdk-workflow.md), [local wheels](distribution.md#local-wheel-development), [assembled geometry checks](../spec/static-review.md) |
 | Understand a failure | [Diagnostics](../spec/diagnostics.md), [conformance cases](../spec/cases/), [runner](../tools/conformance/README.md) |
 
 The [CLI](../crates/via-cli/) lists available commands with `via --help`. A specification can reserve vocabulary ahead of implementation. Check the corresponding cases and the [open work](../TODO.md) before relying on a reserved feature. Current engine integration is described in the Godot guide. Other proposed integrations remain design work.

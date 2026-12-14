@@ -78,7 +78,7 @@ condition: a step finds it with `derive.spill` (4.1) and returns the lake.
 
 ## 3. A found course: `route`
 
-`route` takes a formula, the cost per metre of travel at a point, written only on a path. The
+The scalar form of `route` takes a formula, the cost per metre of travel at a point, written only on a path. The
 path's written points are its waypoints: `starts_at`, every entry of `path`, then `ends_at`
 (`geometry.md` 2.7). Between each two in turn, the course is the least-cost way over the posts. A
 typed course is a path without `route` (R16).
@@ -153,10 +153,60 @@ route     = "= 1 + 40 * slope('start')"          # 'start' is the ground before 
    field beyond it (`formula.outside_field`, case d25). The hold is ours. `t` is
    measured on the result.
 
-Every post has a finite cost and the grid is connected, so a course always exists. Moving an end
+With the scalar form every post has a finite cost and the grid is connected. An overflow
+on a candidate step ranks that distance after every finite distance. Only if the selected
+course's total cost overflows is the result `num.not_finite_result` (R26). This also
+applies to section 3.1. A path with fewer than two distinct waypoints after resolving
+its ends is `geom.degenerate` as for other paths.
+
+Moving an end
 (`haven`) finds a new course with no other edit (`basin`). The cost here reads `start`, a field the
 simulation does not write, so the course is found over the starting ground and the step may read the
 course without a cycle (`graph.md` 2.2). `route` without `path` is `derive.route_alone`.
+
+### 3.1 A limit on rise per metre
+
+A post cost cannot distinguish two departures from one post. On `height = x` every post
+has the same slope. A step east rises 1 m per metre, a step north-east only `1 / sqrt(2)`.
+This optional form is ours, using the same eight neighbours and search as section 3.
+
+```toml
+[feature.course]
+path = [[0, 4], [2, 4]]
+route = { cost = 1, elevation = "= f('height')", max_grade = 0.75, rise_cost = 2 }
+```
+
+- The table requires `cost` as above, `elevation` (a formula in metres, read over the same
+  posts in the same view), and `max_grade` (a nonnegative number in m/m). Optional
+  `rise_cost` is a nonnegative cost per metre of absolute vertical travel, default 0.
+  A negative parameter is `formula.range`. A scalar `route` keeps all six rules unchanged.
+- For each directed edge let `rise = elevation(b) - elevation(a)`. With `len` as in step 3,
+  discard the edge when `abs(rise) / len > max_grade`. Add `rise_cost * abs(rise)` to the
+  weight of each remaining edge. Ties, leg order and required waypoints are unchanged.
+  Here the course goes via (1, 3), at cost `2 * (sqrt(2) + 2)`.
+- Recheck the course after simplification, replacement by waypoints and removal of turns.
+  For each segment use `ceil(max(abs(dx), abs(dy)) / r)` equal parts, rounding each sample
+  to the lattice and reading elevation bilinearly (fields 1.2). For this grade test
+  each linear blend of two equal elevations keeps that value exactly. A level edge
+  must pass a zero grade limit even between posts. Test the rise divided by
+  horizontal distance between consecutive samples. The test is discrete, over this view
+  and spacing. Effects and the finished ground need a separate check.
+- If a shortcut fails, retain the search posts between the written waypoints instead,
+  removing consecutive repeats only. Reject any remaining violation. With `smooth = true`
+  check the final, clamped polyline by the same rule. Reject a violating curve, preserving
+  the author's choice to smooth.
+- A disconnected leg, a failed waypoint substitution or a failed curve is `derive.grade`.
+  Report the start position, `data.end` in metres, `data.max_grade` in m/m, `data.stage`
+  (`search`, `waypoints` or `smooth`) and the one-based `data.segment`. In search these
+  identify the failed pair of required waypoints. Otherwise they identify the first
+  offending segment of the polyline at that stage. There is no second search.
+
+`derive.route` accepts the same table as its `cost` argument. Use formula strings for both
+formula members. Using an object in place of the old string makes older readers reject
+an unsupported constraint. Both formulas contribute traced reads. A grade refusal
+uses `-32602` with `data.code = "derive.grade"`, `data.start` in metres and the other
+four data members above. An example call is
+`step.route({"cost": "= 1", "elevation": "= f('height')", "max_grade": 0.75}, [[(0, 4000), (2000, 4000)]])`.
 
 ## 4. Engine operations for steps (R23)
 
@@ -167,7 +217,7 @@ field it reads is traced as a `build.field` read of that view. `view` is `head` 
 | Method | Params | Result |
 |---|---|---|
 | `derive.where` | `formulas` (str column, n rows), `holds` (optional, i32 `(n, 2)`), `view` | A feature list of n regions: 3.7's mask of each formula, kept to the piece holding its point as section 2; a bool column `dry`. |
-| `derive.route` | `cost` (a formula), `waypoints` (a feature list of n paths), `view` | A feature list of n paths, each as section 3 steps 2 to 6 without `smooth`; an f64 column `cost`, the sum of the weights of the steps the search took. |
+| `derive.route` | `cost` (a formula or the table in 3.1), `waypoints` (a feature list of n paths), `view` | A feature list of n paths, each as section 3 steps 2 to 6 without `smooth`; an f64 column `cost`, the sum of the weights of the steps the search took. |
 | `derive.descend` | `field` (a name or selector matching one scalar field), `x`, `y` (i32 columns), `view` | A feature list of n lines (4.2); a str column `end`, `pit` or `edge`. |
 | `derive.spill` | `field`, `x`, `y`, `radius` (i32 column, millimetres, 0 for none), `view` | f64 column `level`; bool column `dry` (4.1). |
 
@@ -278,6 +328,7 @@ Codes of other chapters used here: `formula.range`, `authority.unchecked`, `grap
 | `derive.dry` | warning | 2 | A `holds` point lies in no piece of its `where` region, so the region is empty; the condition's value at the point. | Move `holds` into a piece, or change the condition. |
 | `derive.open` | warning | 2 | The piece `holds` keeps touches the extent's outline; its first vertex there. | Change the condition so the piece closes inside; `derive.spill` gives a level that does. |
 | `derive.holds_alone` | error | 2 | `holds` is written without `where`. | Write `where`, or remove `holds`. |
+| `derive.grade` | error | 7 | A required leg is disconnected or a final segment exceeds `data.max_grade`. Its start position, `data.end`, `data.stage` and `data.segment` (3.1). | Move a waypoint, turn off smoothing if the curve fails, or change the limit. |
 | `derive.route_alone` | error | 2 | `route` is written on a feature without `path`. | Give the path its ends with `starts_at` and `ends_at`, or remove `route`. |
 | `derive.checks_when` | error | 2 | `checks` on a step whose `when` is not `lint`. | Move `checks` to a lint step. |
 | `derive.checks_target` | error | 2 | `checks` names something that is not a generate step of this world; the nearest generate step. | The nearest generate step id. |
@@ -320,6 +371,10 @@ incremental one. Cases live in `spec/cases/derived/<case>/`. Unless a row says o
 | d26 | d22's flat cost with the waypoint written as `"mid"`, a point feature `on` a guide path `[[0, 1], [8, 1]]` at `t = 0.625`; a change moving the guide to `[[0, 3], [8, 3]]` | build, then with the change | The course equals d22's (it passes (5, 1)); with the change it passes (5, 3), the guide's edit its cause; no edit to the course (M4). |
 | d27 | A typed path `path = ["a", [4, 4], "b.end"]`, `a` a point feature at (1, 1), `b` a path ending at (7, 2) | build | The path is (1, 1), (4, 4), (7, 2); no meeting record for `a` or `b`; a change moving `a` to (2, 1) gives (2, 1), (4, 4), (7, 2), its cause `feature.a` (M4). |
 | d28 | `path` naming a region, a name of nothing, and `"x#k"` | build | `geom.meet_shape` at `path`; `identity.unknown_place` with the nearest name; `identity.key_in_text`; exit 1 (M4). |
+| d29 | Section 3.1's plane and course. Smooth, flatten the field, restore, then change the path to a point. | build each, merge the point | Two diagonals via (1, 3), `derive.grade` on the smoothed corner, direct on the flat, two diagonals again. The point drops the route. |
+| d30 | As d29 from (0, 0) through (0, 4) with `max_grade = 0.7`, then 0.75, then no points | build each | `derive.grade` on leg 2, then the required waypoint and diagonal detour, then `geom.degenerate`. |
+| d31 | A worker runs d29 with `rise_cost = 2`, then raise the field by 1 m, then double the slope | build each | Same path at cost 6.82842712474619. Recompute on elevation read even though the search result is unchanged. The steeper field fails on leg 1. |
+| d32 | d07, 4 m peak at (1, 1), level elsewhere, `max_grade = 0`. Then scalar cost, then flat between posts. | build each | The shortcut's middle is 2 m high so keep (1, 0). Scalar routing still simplifies. A level off-post start passes the zero limit. |
 
 ## Changed from the spike
 

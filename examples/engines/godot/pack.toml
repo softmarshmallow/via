@@ -1,0 +1,58 @@
+# Primitive bounds in Via's east, north, up axes. Bound scenes supply their own collision.
+[taxon."workshop"]
+[taxon."plant"]
+
+[asset.bay]
+taxon = "workshop"
+primitive = "box"
+size = [3, 4, 3.5]
+collision = "box"
+colour = [0.8, 0.54, 0.27]
+
+[asset.railing]
+primitive = "box"
+size = [0.15, 2, 1]
+collision = "box"
+colour = [0.31, 0.15, 0.06]
+
+[asset.bracket]
+primitive = "box"
+size = [0.2, 0.2, 1.6]
+collision = "box"
+
+[asset.lamp]
+primitive = "cylinder"
+size = [0.2, 0.2, 3]
+
+[asset.sign]
+primitive = "box"
+size = [0.15, 0.15, 2]
+
+[asset.return_sign]
+primitive = "box"
+size = [0.15, 0.15, 2]
+
+[asset.pine]
+taxon = "plant"
+primitive = "cone"
+size = [3.8, 3.8, 8]
+colour = [0.039, 0.19, 0.12]
+footprint = [[-0.3, -0.3], [0.3, -0.3], [0.3, 0.3], [-0.3, 0.3]]
+collision = "hull"
+
+[asset.alder]
+taxon = "plant"
+primitive = "sphere"
+size = [3.5, 3.5, 5]
+colour = [0.29, 0.45, 0.115]
+footprint = [[-0.3, -0.3], [0.3, -0.3], [0.3, 0.3], [-0.3, 0.3]]
+collision = "hull"
+
+[material.grass]
+colour = [0.18, 0.34, 0.085]
+
+[material.earth]
+colour = [0.68, 0.48, 0.28]
+
+[material.shingle]
+colour = [0.42, 0.39, 0.32]

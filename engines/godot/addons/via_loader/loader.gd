@@ -22,6 +22,9 @@ const LinearSpans := preload("res://addons/via_loader/linear_spans.gd")
 const Primitives := preload("res://addons/via_loader/primitives.gd")
 const TERRAIN_SHADER := preload("res://addons/via_loader/terrain.gdshader")
 const INSTANCE_SHADER := preload("res://addons/via_loader/instance.gdshader")
+# Keep the programs across reloads. Each stream supplies its own materials and loaded texture.
+const FAR_SHADER := preload("res://addons/via_loader/far.gdshader")
+const FAR_WATER_SHADER := preload("res://addons/via_loader/far_water.gdshader")
 
 const FORMAT := "via-build-1"
 ## The most materials one chunk's shader draws: the layers of one Texture2DArray every renderer
@@ -420,10 +423,8 @@ func make_far_ground(step_m := FAR_STEP) -> MeshInstance3D:
 		water.name = "far_water"
 		water.mesh = wmesh
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var shader := Shader.new()
-		shader.code = "shader_type spatial;\nrender_mode blend_mix, cull_disabled;\nuniform sampler2D loaded : filter_nearest, repeat_disable;\nuniform vec4 colour : source_color;\nvoid fragment() {\n\tif (texelFetch(loaded, ivec2(floor(UV)), 0).r > 0.5) {\n\t\tdiscard;\n\t}\n\tALBEDO = colour.rgb;\n\tALPHA = COLOR.a;\n\tROUGHNESS = 0.25;\n\tSPECULAR = 0.3;\n}\n"
 		var mat := ShaderMaterial.new()
-		mat.shader = shader
+		mat.shader = FAR_WATER_SHADER
 		mat.set_shader_parameter("colour", Color(WATER_COLOUR, 1.0))
 		water.material_override = mat
 		node.add_child(water)
@@ -533,10 +534,9 @@ func _far_material(roughness: float) -> ShaderMaterial:
 	## The far layers' material: the vertex colour, linear as the pack's colours are (assets.md
 	## 2.6), drawn as terrain.gdshader draws a colour, through linear.gdshaderinc; a fragment whose
 	## chunk (its UV, the chunk's `at` plus a half) is set in the `loaded` texture is discarded.
-	var shader := Shader.new()
-	shader.code = "shader_type spatial;\n#include \"res://addons/via_loader/linear.gdshaderinc\"\nuniform sampler2D loaded : filter_nearest, repeat_disable;\nvoid fragment() {\n\tif (texelFetch(loaded, ivec2(floor(UV)), 0).r > 0.5) {\n\t\tdiscard;\n\t}\n\tALBEDO = albedo_from_linear(COLOR.rgb);\n\tROUGHNESS = %.2f;\n}\n" % roughness
 	var mat := ShaderMaterial.new()
-	mat.shader = shader
+	mat.shader = FAR_SHADER
+	mat.set_shader_parameter("roughness", roughness)
 	return mat
 
 

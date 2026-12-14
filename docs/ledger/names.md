@@ -167,6 +167,7 @@ has and on which fields, its surfaces, its mounts, and whether it is an exit or 
 | `lane` | `ways` | Profile | shaped; 2 effects on role:keep_out, role:surface |
 | `ford` | `ways` | Meeting | anchored; 1 effect on role:surface |
 | `road` | `ways` | Profile | shaped; 2 effects on role:keep_out, role:surface |
+| `road_section` | `ways` | Profile | shaped; 3 effects on role:keep_out, role:surface |
 | `trail` | `ways` | Profile | shaped; 2 effects on role:keep_out, role:surface |
 | `crossing` | `ways` | Meeting, Representation switch | anchored; 3 effects on role:keep_out, role:surface; surface deck |
 | `freeway` | `ways` | Profile | shaped; 2 effects on role:keep_out, role:surface |
@@ -196,14 +197,17 @@ A library declares no step; a world restates the step's table (`spec/protocol.md
 | `lib/land/rockfall.py` | optional authoring helper | Profile, Measure | Places fallen blocks from a source scar and measures runout and ground contact |
 | `lib/land/uplands.py` | generate | Field | A hillside made from noise and the water that runs off it |
 | `lib/land/weather.py` | generate | Simulation | Ground steeper than its angle of repose sheds downhill |
+| `lib/masonry/boundary.py` | optional authoring helper | Overlay | Partitions a permanent exposed skin between explicitly named finishes |
 | `lib/masonry/interference.py` | optional authoring helper | Measure | Checks the signed clearance of independently placed convex prisms in a common frame |
 | `lib/masonry/lay.py` | generate, lint | Linear placement, Grammar, Measure | Fills fixed spans in level courses or terrain-grounded lines, and checks final placed instances |
 | `lib/masonry/loss.py` | optional authoring helper | Overlay, Measure | Cuts straight courses, records the source of each loss and checks support and interference on surviving stone and rubble |
 | `lib/map/export.py` | export | Delivery | The player map as data |
 | `lib/review/checks.py` | lint | Measure | The measures a world is judged by beside the eye |
 | `lib/review/form.py` | lint | Measure | How a town's ways are shaped, as numbers |
+| `lib/review/geometry.py` | optional authoring helper | Measure | Tests clearance, reservations and sightlines against supplied world triangles |
 | `lib/review/near.py` | lint | Measure | Whether each chosen instance stands within reach of a way |
 | `lib/review/reach.py` | lint | Measure | Whether a declared body can walk between the places a world states |
+| `lib/review/surfaces.py` | optional authoring helper | Measure | Measures competing draw patches independently of draw rules and sampled sightlines |
 | `lib/town/houses.py` | generate | Recipe | One house on each lot, its front to the street |
 | `lib/town/kit.py` | generate | Linear placement | A kit of pieces laid along a path, with ends, corners, fillers and steps |
 | `lib/town/linear_spans.py` | export | Linear placement, Meeting, Delivery | Fits stock or a hanging cord between named mounts and exports each member under its feature name |
@@ -211,6 +215,7 @@ A library declares no step; a world restates the step's table (`spec/protocol.md
 | `lib/vegetation/clumps.py` | generate | Scatter | Things placed in groups, as a scatter's `clump` does in the engine |
 | `lib/water/fill.py` | generate | Derivation (global) | Each tarn becomes a lake filled to where its hollow would run over |
 | `lib/ways/check.py` | lint | Measure | Whether water passes beneath each deck, a way meets each end level, and every end is joined |
+| `lib/ways/sections.py` | lint | Measure | Final longitudinal grade and crossfall across a road section and both shoulders |
 | `lib/ways/parapet.py` | generate | Linear placement | A run of posts along each edge of a crossing's deck |
 | `crates/via-terrain` | generate | Simulation | `lib/terrain`'s program: the land settled under a few stated facts |
 

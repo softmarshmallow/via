@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://sign.tscn" id="1"]
+
+[node name="ReturnSign" unique_id=601 instance=ExtResource("1")]
+
+[node name="Destination" parent="." index="2" unique_id=504]
+text = "RETURN PATH  >"
+
+[node name="Return" parent="." index="3" unique_id=505]
+text = "OVERLOOK"

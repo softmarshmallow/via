@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://sill.gd" id="sill"]
+
+[sub_resource type="StandardMaterial3D" id="Plaster"]
+albedo_color = Color(0.95, 0.83, 0.65, 1)
+
+[sub_resource type="StandardMaterial3D" id="Oak"]
+albedo_color = Color(0.25, 0.15, 0.12, 1)
+
+[sub_resource type="StandardMaterial3D" id="Roof"]
+albedo_color = Color(0.33, 0.45, 0.47, 1)
+
+[sub_resource type="StandardMaterial3D" id="Paint"]
+albedo_color = Color(0.68, 0.21, 0.115, 1)
+
+[sub_resource type="StandardMaterial3D" id="Glass"]
+albedo_color = Color(0.095, 0.155, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="Walls"]
+size = Vector3(3, 3.5, 4)
+material = SubResource("Plaster")
+
+[sub_resource type="BoxMesh" id="Frame"]
+size = Vector3(0.2, 3.5, 4.16)
+material = SubResource("Oak")
+
+[sub_resource type="BoxMesh" id="Tie"]
+size = Vector3(3, 0.18, 4.2)
+material = SubResource("Oak")
+
+[sub_resource type="BoxMesh" id="Door"]
+size = Vector3(1.05, 2.5, 0.08)
+material = SubResource("Paint")
+
+[sub_resource type="BoxMesh" id="Window"]
+size = Vector3(1.18, 1.45, 0.09)
+material = SubResource("Glass")
+
+[sub_resource type="PrismMesh" id="Gable"]
+size = Vector3(4.9, 1.45, 3)
+material = SubResource("Roof")
+
+[sub_resource type="BoxShape3D" id="Body"]
+size = Vector3(3, 3.5, 4)
+
+[sub_resource type="BoxShape3D" id="Shelf"]
+size = Vector3(1.25, 0.125, 0.5)
+
+[node name="Bay" type="StaticBody3D" unique_id=101]
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=102]
+shape = SubResource("Body")
+position = Vector3(0, 1.75, 0)
+
+[node name="Walls" type="MeshInstance3D" parent="." unique_id=103]
+mesh = SubResource("Walls")
+position = Vector3(0, 1.75, 0)
+
+[node name="Frame" type="MeshInstance3D" parent="." unique_id=104]
+mesh = SubResource("Frame")
+position = Vector3(-1.4, 1.75, 0)
+
+[node name="Lintel" type="MeshInstance3D" parent="." unique_id=105]
+mesh = SubResource("Tie")
+position = Vector3(0, 2.55, 0)
+
+[node name="Eaves" type="MeshInstance3D" parent="." unique_id=106]
+mesh = SubResource("Tie")
+position = Vector3(0, 3.42, 0)
+
+[node name="Door" type="MeshInstance3D" parent="." unique_id=107]
+mesh = SubResource("Door")
+position = Vector3(-0.67, 1.25, 2.02)
+
+[node name="Window" type="MeshInstance3D" parent="." unique_id=108]
+mesh = SubResource("Window")
+position = Vector3(0.65, 1.64, 2.02)
+
+[node name="Gable" type="MeshInstance3D" parent="." unique_id=109]
+mesh = SubResource("Gable")
+position = Vector3(0, 4.2, 0)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Sill" type="MeshInstance3D" parent="." unique_id=110]
+position = Vector3(0, 0.875, 2.5)
+script = ExtResource("sill")
+
+[node name="ShelfBody" type="CollisionShape3D" parent="." unique_id=111]
+position = Vector3(0.625, 0.8125, 2.25)
+shape = SubResource("Shelf")

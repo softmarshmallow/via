@@ -178,6 +178,13 @@ impl<'v, 'a> Svc<'v, 'a> {
                         texts.push(s.to_string());
                     }
                 }
+                if method == "derive.route" {
+                    for key in ["cost", "elevation"] {
+                        if let Some(s) = params["cost"].get(key).and_then(Value::as_str) {
+                            texts.push(s.to_string());
+                        }
+                    }
+                }
                 if let Some(f) = params.get("formulas") {
                     if let Ok(Column::Str(v)) = column::read("formulas", f, self.view.objects) {
                         texts.extend(v);

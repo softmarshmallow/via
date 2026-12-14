@@ -130,3 +130,77 @@ enter the exact version without the tag prefix. The workflow checks the installe
 version, tag name and commit. Only the isolated publish job can request an OIDC token.
 It downloads the tested artifact by ID and publishes the six wheels to PyPI.
 Creating a tag alone does not publish the package. Native archive drafts remain separate.
+
+## Local wheel development
+
+Use `tools/dist/dev.py` from the checkout with Python 3.12 and uv. A development
+build compiles both programs, checks the actual package inventory and marks the
+wheel as local. It fails on an unselected new SDK or runtime input. Review and
+pass each one with `--include path/relative/to/checkout`. This never changes the
+Git index. The ordinary release commands above keep their tracked inventory.
+
+```sh
+work=$(mktemp -d)
+py="$PWD/sdk/python/.venv/bin/python"
+dev="$PWD/tools/dist/dev.py"
+"$py" "$dev" setup "$work/public"
+"$py" "$dev" build "$work/candidate"
+"$py" "$dev" setup "$work/local" --wheel "$work/candidate"/*.whl
+"$py" "$dev" verify "$work/local"
+```
+
+Use a fresh directory per build and per installation. Keep the wheel with
+its environment. To switch, select the environment at launch. For example,
+from a consumer directory containing a copy of Ford, run the same command
+against each environment.
+
+```sh
+for env in public local public; do
+  "$py" "$dev" run "$work/$env" -- sh -ec '
+    python -IB -m via build ford/world.toml --out base --store "$VIA_DEV_STORE"
+    via check base'
+done
+```
+
+Setup defaults to libvia 1.0.0a1. Only install reviewed wheels. Verification
+checks for accidental mixing, it does not authenticate a publisher. It runs
+a small reviewed worker with disposable trust and compares its interpreter
+and the carried files with the host. Run checks the installation again,
+selects the same interpreter for child processes and sets a clean Via
+configuration. It also checks the cached SDK copy if the compiler has
+already unpacked one. If that copy is damaged, set up under a new parent
+directory to start with a clean store.
+
+`dev.py run` supplies `VIA_DEV_STORE` to the child. The consumer must pass
+it as `--store "$VIA_DEV_STORE"` inside that child shell, or use
+`store=os.environ["VIA_DEV_STORE"]` in `via.host.build` where available.
+Without that argument both build paths use the ordinary `.via/store` beside
+the world, even when switching wheels. The supplied local store is scoped by input fingerprint,
+including the two binaries, build options, SDK, libraries, examples and loader.
+The wheel SHA-256 identifies the archive separately. Rebuilding source creates
+a separate artifact, so select it with a new setup. No version bump is needed.
+
+For an automated comparison, run these commands from the checkout root in
+the shell used for setup. The script copies installed Ford to a temporary
+directory, runs the downstream edit, compares a warm repeat with an empty
+store and verifies byte equality after restoring the base GLB.
+
+```sh
+for env in public local public; do
+  "$py" "$dev" run "$work/$env" -- python -IB tools/dist/check_dev.py
+done
+time "$py" tools/dist/smoke_wheel.py "$work/candidate"/*.whl
+```
+
+To exercise an actual edit in a disposable checkout, change the cottage
+offset in `examples/ford/world.toml` from 12 to 14. Put a new `probe.py` in
+each of `sdk/python/viasdk` and `lib/review`, and add a constant to
+`sdk/python/viasdk/__init__.py`. The first build must list both omissions.
+Repeat in a fresh folder with `--include sdk/python/viasdk/probe.py
+--include lib/review/probe.py`. Setup must succeed, including the byte
+comparison against the SDK used by the worker. The new base ID and GLB
+digest should differ. Restore the disposable inputs, build again and
+compare with the original. A changed installed module or executable must
+stop `run` before any consumer command starts. When testing an older
+binary with newer files, compare the carried SDK using the same worker
+probe. An import alone cannot detect this mismatch.

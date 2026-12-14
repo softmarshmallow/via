@@ -843,7 +843,7 @@ the engine to keep `numbers.md` 9, and every settled landscape re-banded), stays
 | `viasdk.request()` | For a plain command: reads `VIA_STEP` and gives the same `step` object. Reads are answered from `data`; computes raise `viasdk.NotAWorker`. A script with its own `main` may call it directly instead of using the launcher. (M1) |
 | `step.params`, `step.grid`, `step.for_each_item`, `step.seed` | From the request. |
 | `step.fields(names, view="full", window=None, halo=0)` | `build.field`: read-only mapped arrays, each with its window; weights with their material names. |
-| `step.features(select, within=None, columns=())` | `build.features`: a feature list of NumPy columns, coordinates in millimetres, with a helper to metres. |
+| `step.features(select="*", within=None, columns=(), resolve_names=())` | `build.features`: a feature list of NumPy columns, coordinates in millimetres, with a helper to metres. See the transport limits below. |
 | `step.instances(...)`, `step.input(path)`, `step.pack(select, columns=())` | The other traced reads. |
 | `step.meetings()`, `step.surfaces_at(x, y, view="full")`, `step.sample(surface, x, y, view="full")` | `surface.meetings`, `surface.surfaces_at`, `surface.sample`: one call per batch, a table back (M2, M5). |
 | `step.terrain_at(x, y)`, `step.terrain_cut()` | Delivered terrain (surfaces.md 2.8): worker point samples and the cut mask; a plain command reads the mask from `data.terrain_cut`. |
@@ -864,6 +864,38 @@ The SDK's version is recorded in each step result and never checked; the protoco
 The launcher tells the two transports apart by `VIA_STEP` alone: the engine sets it for a plain
 command and never for a worker (6.1). So the same script runs both ways, and moving a step from
 plain to worker is one key, `worker = true`, with no change to the script.
+
+**Python reads (ours).** Both transports return a `FeatureList` for a wildcard, a
+kind, an individual feature or a list of feature names. A list gives distinct names
+in byte order. A missing name fails the whole selection (`LookupError` on a plain
+command, the engine's `RpcError` on a worker). A kind can have no matches.
+A plain command retains all handed columns. It has no name grounding, so nonempty
+`resolve_names` raises `NotAWorker`. A worker needs lint or export for that option
+(4.3). Read the ordinary attributes with `fl.attrs(0)` or `via.attrs(fl, 0)`.
+Both take keyword `raw=True` to skip legacy JSON decoding, keeping the presence
+mask. For example `"12"` stays text and a list stays its canonical JSON text.
+The wire's `str` column carries no further type tag (4.3).
+
+`step.ground` returns `None` only for an absent surface field. On a worker
+this requires -32602 with `selector = "role:surface"` and `matches = 0` (3.3).
+Ambiguity, engine faults and failures sampling the field propagate.
+
+`step.methods` is the sorted tuple offered at initialization (3.2), empty for a
+plain command or an omitted offer. `step.supports("surface.terrain_at")`, for
+example, requires that offer and a finished build. This is a method-level
+probe. Argument restrictions such as `resolve_names` and the layer view still
+apply. The engine continues to answer direct calls, including unknown methods
+and wrong-phase requests (3.4). No new negotiation or trace entries are involved.
+
+**Python host (ours).** Outside a step, a platform wheel offers
+`from via import host` and e.g. `host.build("world.toml", out="candidate").id`.
+This runs the installed CLI in a child process with the wheel's interpreter for
+Python steps. `host.build` runs build then check, and `host.check("candidate")`
+runs check alone. Only after success does either return the build's path,
+`via-build-1` manifest and first command's `via-diagnostics-1` report.
+Nonzero exits raise `host.CommandError` with the process status, stderr and any
+structured report. Trust, program lookup, validation and file ownership are the
+CLI's. No implicit trust or change to either step transport follows.
 
 ### 8.1 Where `viasdk` comes from (M1)
 
@@ -889,6 +921,17 @@ Before the first Python step of a build it writes them, once, to `<store>/sdk/<d
 In a [wheel installation](../docs/distribution.md#python-wheels-on-pypi), `via.runtime_path()`
 returns the installed runtime directory for copying examples and loader files. The
 compiler still supplies its carried SDK to steps. The trust rules remain the same.
+
+**Host authoring libraries (ours).** To check the ground under a finished
+assembly and test its parts, a host needs the library's Python types. The wheel
+offers `contact = via.library("land.contact")` and
+`geometry = via.library("review.geometry")`. The IDs are stable across moves
+within the package. Only these two reviewed modules are exposed. Unknown IDs
+raise `ValueError`. A missing runtime or module raises `FileNotFoundError`.
+The distribution marker must have format `via-distribution-1` and runtime
+`wheel`, otherwise the read raises `ValueError`. Python caches the module, so
+a second lookup shares its class identities. No search path is changed. Steps
+remain subject to section 7 and obtain build data only over their transport.
 
 ## 9. Worked example
 
@@ -1068,6 +1111,8 @@ by code, severity, subject, location and `data`.
 | 78 | M7 | A lint step in a library (`lib:marks/lint.py`), trusted; a comment added to the library's `kinds.toml`; then `lint.py` edited (`library_kinds_edited`) | No diagnostic after the comment, the step still trusted; then `protocol.untrusted_skipped`. |
 | 79 | M7 | A pack whose taxon `kit/plain` writes `defaults.shared`, a taxon below it writing its own, and an asset filed elsewhere; a worker lint reading `pack.query` of `*`, columns `params` and `shared`; then the kit's `shared.module` edited; then a colour; then a pack with `shared` on an asset (`c79_pack_shared`) | Two assets of the kit read one table, though one writes its own `params`; the asset below reads its taxon's whole, with no key of the one above; the asset elsewhere reads `""`. The lint ran again on the module's edit and was reused on the colour's. `shared` on an asset: `doc.unknown_key`, exit 1; `shared = 3` in `defaults`: `doc.type`, exit 1 (`assets.md` 2.5, R66). |
 | 80 | M7 | The carried SDK writes a generated point and instance with XY millimetres and a height in metres (`sdk_output_height`). | Both select the upper surface and retain their plan coordinates. |
+| 81 | M7 | A generated instance, plain command and worker lint using the same script (`sdk_reads`). | Both read −1250 mm, 2.375 m, 37500 millidegrees and text `"12"`. The worker distinguishes offered methods from phase limits and receives -32601 for an unknown method. |
+| 82 | M7 | One derived region with a hole and one with two pieces, read by plain and worker lints (`sdk_rings`). | Both read both pieces, the clockwise hole and the following point at its own coordinates (4.3). |
 
 ## Changed from the spike
 

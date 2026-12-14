@@ -264,6 +264,11 @@ The source checkout includes additional authoring examples and tests.
 
 ## 7. Development and Windows
 
+To test local compiler and SDK edits through the same installation as a
+consumer, follow [local wheel development](distribution.md#local-wheel-development).
+Keep the public pin and choose an isolated environment at setup. The
+[Python host guide](sdk-workflow.md) covers checked builds and migration.
+
 To use a checkout directly, keep the binaries in `target/release` and point
 `VIA_LIB` at the checkout. From the repository root on macOS or Linux, run
 

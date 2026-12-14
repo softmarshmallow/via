@@ -28,6 +28,11 @@ godot --headless --fixed-fps 60 --path engines/godot --script res://tests/test_s
 Use Godot 4.7.2, a built Via CLI, and Python 3.11+ with NumPy. Run from the checkout root.
 The headless suite builds the linear spans fixture in an isolated trust profile and checks
 physics, streaming, saved scenes, model normals and placement IDs.
+The four-chunk fixture in `test_far.gd` checks that a streamed reload reuses the shader
+programs for distant ground, instances and water. Each replacement gets its own materials
+and loaded-chunk mask. Copy the entire add-on when upgrading an existing project,
+including `far.gdshader` and `far_water.gdshader`. For displayed frame and reload
+measurements use [Alder Crossing](../../examples/engines/godot/README.md#measure-displayed-traversal).
 
 ```sh
 GODOT="$(command -v godot)" VIA="$PWD/target/debug/via" \

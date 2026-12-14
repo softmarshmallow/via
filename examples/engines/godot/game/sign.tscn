@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.25, 0.16, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="Post"]
+size = Vector3(0.12, 1.4, 0.12)
+material = SubResource("Wood")
+
+[sub_resource type="BoxMesh" id="Board"]
+size = Vector3(2, 0.56, 0.085)
+material = SubResource("Wood")
+
+[node name="Sign" type="Node3D" unique_id=501]
+
+[node name="Post" type="MeshInstance3D" parent="." unique_id=502]
+mesh = SubResource("Post")
+position = Vector3(0, 0.7, 0)
+
+[node name="Board" type="MeshInstance3D" parent="." unique_id=503]
+mesh = SubResource("Board")
+position = Vector3(0, 1.68, 0)
+
+[node name="Destination" type="Label3D" parent="." unique_id=504]
+text = "GROVE OVERLOOK"
+font_size = 42
+position = Vector3(0, 1.68, 0.05)
+
+[node name="Return" type="Label3D" parent="." unique_id=505]
+text = "WORKSHOP"
+font_size = 42
+position = Vector3(0, 1.68, -0.05)
+rotation_degrees = Vector3(0, 180, 0)

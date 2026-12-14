@@ -13,9 +13,13 @@ import traceback
 
 from ._columns import _NP_DTYPE, from_wire
 from ._errors import NotAWorker
-from ._step import Step
+from ._step import FeatureList, Step
 
 SEVERITIES = ("error", "warning", "info")
+
+
+class _AmbiguousField(LookupError):
+    """Unlike a missing field, an ambiguous selector always fails an optional read."""
 
 
 def _blob_path(objects, digest):
@@ -128,7 +132,8 @@ class PlainStep(Step):
         for sel in names:
             got = self._field_names(sel)
             if len(got) != 1:
-                raise LookupError(f"`{sel}` selects {len(got)} fields; a read needs exactly one")
+                error = _AmbiguousField if got else LookupError
+                raise error(f"`{sel}` selects {len(got)} fields; a read needs exactly one")
             f = self.data["fields"][got[0]]
             whole = np.load(f["path"], mmap_mode="r")
             if self.grid:
@@ -168,22 +173,33 @@ class PlainStep(Step):
             return out
         return [[(int(p[0]), int(p[1])) for p in within]]
 
-    def features(self, select, within=None, columns=()):
-        """The feature list of 4.3, filtered to ``select`` (``*``, ``kind:<kind>`` or a name) and,
+    def features(self, select="*", within=None, columns=(), resolve_names=()):
+        """The feature list of 4.3, filtered to ``select`` (``*``, ``kind:<kind>``, a name or names) and,
         with ``within``, to features with a vertex in that region (its edge included)."""
+        if resolve_names:
+            raise NotAWorker("resolve_names needs a lint or export worker (worker = true)")
         cols = self.data.get("features") or {}
         dec = {k: _column(v, self.objects) for k, v in cols.items()}
         names = list(dec.get("name", []))
         kinds = list(dec.get("kind", []))
-        if select == "*":
+        if not isinstance(select, str):
+            index = {name: i for i, name in enumerate(names)}
+            rows = []
+            for name in sorted(set(select)):
+                if name not in index:
+                    raise LookupError(f"no feature is named `{name}`")
+                rows.append(index[name])
+        elif select == "*":
             rows = list(range(len(names)))
         elif select.startswith("kind:"):
             want = select[len("kind:"):]
             rows = [r for r, k in enumerate(kinds) if k == want]
+        elif select.startswith("given:"):
+            raise NotAWorker("given: selections need a worker (worker = true)")
         else:
             rows = [r for r, n in enumerate(names) if n == select]
-        if not rows and select != "*":
-            raise LookupError(f"`{select}` selects no feature")
+            if not rows:
+                raise LookupError(f"`{select}` selects no feature")
         region = self._region(within, dec)
         if region is not None:
             pieces = [int(v) for v in dec.get("pieces", [0])]
@@ -198,7 +214,7 @@ class PlainStep(Step):
                             yield int(coords[c][0]), int(coords[c][1])
 
             rows = [f for f in rows if any(_inside(region, v) for v in vertices(f))]
-        return _subset_features(dec, rows)
+        return FeatureList(_subset_features(dec, rows))
 
     def instances(self, select="*", within=None, columns=()):
         """The instance table of 3.3, filtered to ``select`` (``*``, a producer or ``@<taxon>``)

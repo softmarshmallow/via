@@ -142,9 +142,11 @@ pub fn grid_cell(a: i64, r: i64, n: u64) -> (u64, f64) {
 /// The bilinear rule of 1.2, in doubles, in this order, with no fused multiply-add:
 /// `s = (1 - fx) * p00 + fx * p10`, `n = (1 - fx) * p01 + fx * p11`, `(1 - fy) * s + fy * n`.
 pub fn bilinear(p00: f64, p10: f64, p01: f64, p11: f64, fx: f64, fy: f64) -> f64 {
-    let s = (1.0 - fx) * p00 + fx * p10;
-    let n = (1.0 - fx) * p01 + fx * p11;
-    (1.0 - fy) * s + fy * n
+    lerp(lerp(p00, p10, fx), lerp(p01, p11, fx), fy)
+}
+
+pub(crate) fn lerp(a: f64, b: f64, f: f64) -> f64 {
+    (1.0 - f) * a + f * b
 }
 
 /// A field read at a point `(x, y)` in integer millimetres (`fields.md` 1.2). The raster must hold
@@ -154,6 +156,17 @@ pub fn read_at<T: Copy + Into<f64>>(
     values: &Raster<T>,
     x: i64,
     y: i64,
+) -> Result<f64, RasterError> {
+    sample_with(grid, values, x, y, lerp)
+}
+
+/// Use the same cell and blend order for field reads and grade samples.
+pub(crate) fn sample_with<T: Copy + Into<f64>>(
+    grid: &Grid,
+    values: &Raster<T>,
+    x: i64,
+    y: i64,
+    blend: impl Fn(f64, f64, f64) -> f64,
 ) -> Result<f64, RasterError> {
     let [x0, y0, x1, y1] = grid.extent;
     if x < x0 || x > x1 || y < y0 || y > y1 {
@@ -173,12 +186,9 @@ pub fn read_at<T: Copy + Into<f64>>(
     // A grid one post wide along an axis has no second post; its fraction is then 0.
     let i1 = (i + 1).min(grid.nx - 1);
     let j1 = (j + 1).min(grid.ny - 1);
-    Ok(bilinear(
-        at(i, j)?,
-        at(i1, j)?,
-        at(i, j1)?,
-        at(i1, j1)?,
-        fx,
+    Ok(blend(
+        blend(at(i, j)?, at(i1, j)?, fx),
+        blend(at(i, j1)?, at(i1, j1)?, fx),
         fy,
     ))
 }

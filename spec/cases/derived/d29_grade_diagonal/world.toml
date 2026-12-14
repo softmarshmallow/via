@@ -1,0 +1,20 @@
+name = "grade"
+extent = [0, 0, 8, 8]
+resolution = 1
+
+[field.height]
+role = "surface"
+base = "= x"
+
+[feature.course]
+path = [[0, 4], [2, 4]]
+route = { cost = 1, elevation = "= f('height')", max_grade = 0.75 }
+
+[change.curve.feature.course]
+smooth = true
+
+[change.flat.field.height]
+base = 0
+
+[change.point.feature.course]
+at = [0, 4]

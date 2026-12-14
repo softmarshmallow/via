@@ -552,11 +552,16 @@ fn collect_missing(
         if k == "remove" || k == "unset" {
             a.faults.push(missing(&ch.name, top, id, path, e.key, e));
         } else if let Value::Table(t) = &e.item.value {
-            if !VALUE_TABLES.contains(&k.as_str()) {
+            if !value_table(top, path, k) {
                 collect_missing(t, &path_of(path, k), ch, top, id, a);
             }
         }
     }
+}
+
+// A route is a value only on a feature. A step's params may also use that name.
+fn value_table(top: &str, below: &[String], k: &str) -> bool {
+    VALUE_TABLES.contains(&k) || (top == "feature" && below.is_empty() && k == "route")
 }
 
 /// Merges a body onto a table key by key (6.2), with `unset` and the placement rule (6.1).
@@ -607,7 +612,8 @@ fn merge(
             a.writes.push((path_of(path, p), first.key));
         }
         if placed.iter().any(|k| *k != "path") {
-            for q in PATH_ONLY {
+            let route = (top == "feature" && path.len() == 2).then_some("route");
+            for q in PATH_ONLY.into_iter().chain(route) {
                 if body.get(q).is_none() {
                     target.remove(q);
                 }
@@ -620,7 +626,7 @@ fn merge(
             continue;
         }
         let kp = path_of(path, k);
-        let mergeable = !VALUE_TABLES.contains(&k.as_str());
+        let mergeable = !value_table(top, &path[2..], k);
         match (&e.item.value, target.get(k).map(|x| &x.item.value)) {
             (Value::Table(bt), Some(Value::Table(_))) if mergeable => {
                 if let Some(r) = bt.get("remove") {

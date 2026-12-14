@@ -168,7 +168,8 @@ class FeatureList(dict):
 
     def rings(self, f):
         """The rings of feature ``f`` by piece: a list of pieces, each a list of rings, each an
-        ``(n, 2)`` array of millimetres."""
+        ``(n, 2)`` array of millimetres. Each region piece starts with its outer
+        ring followed by its holes, in both plain commands and workers."""
         pieces, rings, starts, coords = self["pieces"], self["rings"], self["ring_starts"], self["coords"]
         out = []
         for p in range(int(pieces[f]), int(pieces[f + 1])):
@@ -182,11 +183,11 @@ class FeatureList(dict):
         rs = [r for piece in self.rings(f) for r in piece]
         return np.concatenate(rs) if rs else np.zeros((0, 2), dtype="<i4")
 
-    def attrs(self, f, names=None):
+    def attrs(self, f, names=None, *, raw=False):
         """The attributes of feature ``f`` by name, past their ``<name>?`` null columns, JSON
-        decoded (viasdk.attrs)."""
+        decoded unless raw=True (viasdk.attrs)."""
         from ._kit import attrs
-        return attrs(self, f, names)
+        return attrs(self, f, names, raw=raw)
 
     def metres(self):
         """Every vertex in metres, as doubles."""
@@ -218,7 +219,7 @@ def feature_list(paths, objects=None):
 class Step:
     """One call of a step: the request, the engine's reads and computes, and ``out``."""
 
-    def __init__(self, request, conn=None, call_id=None):
+    def __init__(self, request, conn=None, call_id=None, *, methods=()):
         self.request = request
         self.id = request["step"]
         self.when = request["when"]
@@ -232,8 +233,15 @@ class Step:
         self._conn = conn
         self._call = call_id
         self._diags = []
+        self.methods = tuple(sorted(set(methods)))
 
     # --- the wire ------------------------------------------------------------------------------
+
+    def supports(self, method):
+        """Is this RPC offered and available at this phase? Arguments still need validation."""
+        if self.when == "generate" and method in ("surface.meetings", "surface.terrain_at", "surface.terrain_cut"):
+            return False
+        return method in self.methods
 
     def call(self, method, **params):
         """One engine call, with ``call`` set to this step.call's id (protocol.md 3.3)."""
@@ -375,7 +383,8 @@ class Step:
 
     def route(self, cost, waypoints, view="full"):
         """derive.route: one course per list of waypoints (millimetres), over the least cost per
-        metre ``cost``; a FeatureList with an f64 column ``cost``."""
+        metre ``cost``, returning a FeatureList with an f64 column ``cost``. The grade table in
+        derived.md 3.1 takes formula strings for cost and elevation."""
         params = {"cost": cost, "waypoints": feature_list(waypoints, self.objects), "view": view}
         return FeatureList(table(self.call("derive.route", **params), self.objects))
 

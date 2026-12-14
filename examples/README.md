@@ -6,6 +6,53 @@ Start with [Ford](ford/README.md) for a small build, [the village](example/READM
 
 [Watch six worlds in 26 seconds](showreel/short/README.md) · [Build the worlds and film your own cut](showreel/short/README.md#build-the-new-worlds)
 
+## Review an assembly
+
+[Surface review](surface-review/README.md) traces a triangle conflict to
+the middle hatch after a topology edit. Run it with the local wheel to
+compare a shared model frame with rounded placements, fit an open joint
+and measure sparse and dense batches. No renderer is required.
+
+## Play a world
+
+[Bellport](bellport/README.md) is a playable kitbashing example for the
+local development wheel. Walk from the customs quay through the water
+gate to a rooftop, then open the cloth shop, insert a balcony or move
+a pole or bridge landing. Its [construction study](bellport/STUDY.md)
+shows how to fit a roller into a quay cap, compare detail layers and
+inspect the cost of a kit. The [coverage ledger](bellport/COVERAGE.md)
+maps the parts to camera views and measured walks.
+
+[Alder Crossing](engines/godot/README.md) is a standalone Godot project.
+Copy its folder, install the wheel, prepare the scene and walk the bridge.
+Return from the overlook along the southern lane or take the direct path.
+Its edit moves the crossing and lengthens the workshop. The local lamp
+script and brightness follow the named placement through reload and return.
+
+### Reuse the existing measures
+
+Use the build and measurement commands in each linked guide. Start from
+the base for each change in its `changes/` folder and pass the base as
+`--against`. Keep the same store within one installation.
+
+| Question | Trial and decision |
+|---|---|
+| Does one wider bay disturb another row? | Run [Village](village/README.md) with `wider.toml`. All 365 pieces of the south row retained their IDs. Two affected pieces gave way and the measure found a 6 m opening. Use a run for the workshop front and building rows for houses. [Masonry](masonry/README.md) handles individual courses. |
+| Will a short footing reach sloping ground? | Compare Village's `shallow.toml` with the base using `measure.py`. The largest open gap grows from 0 to 869 mm. The maximum rise to a door is 1,039 mm in both. Keep the bearing and access checks separate. Neither selects a replacement foundation. |
+| Will links follow a rotated import? | Apply [Strait](strait/README.md)'s `move_b.toml`. The ferry offset and seam remain zero. Five placement nodes on B run again and none on A. Try `forgotten_exit.toml` for the unanswered exit diagnostic. Keep named exits and measured offsets. |
+| Can planting preserve a path and a view? | Try [Glade](glade/README.md)'s `mouth.toml`, `look.toml` and `by_step.toml` separately. Moving the stream retains about 95% of the scatter. Moving the bookmark alone leaves producers unchanged. A keep-out clears a lane. Review the actual line of sight separately. |
+| Is an island still visible to a plain lint? | Apply [Vale](vale/README.md)'s `move_tarn.toml`. Compare `water_islands` with the holes in `features.json` before and after. Both count one with the corrected SDK. Use the level polygon and bed for the edge. Interpolating the two sampled fields at the shore differed by up to 56 mm here. |
+| What changed in a shipped scene? | In Alder Crossing compare the named map labels with the world features, `changes.json` with the base, and the run report with the loader's rebuilt chunks. The export recipe checks the relocated manifest and dependencies. The game owns placement bindings, the controller, sign and camera. |
+
+The one-bay scale test changed two of 128 chunks. The reader kept the
+other 126 and the compiler reused all 517 field nodes. This case gives no
+reason to add another spatial invalidation mechanism. It measures one
+resolution and continuous travel. A mixed-resolution seam, the cost and
+silhouette of distant modules, or a stall after a camera jump each need
+their own comparison before changing the reader. [Measure both routes](engines/godot/README.md#measure-displayed-traversal)
+to distinguish initial draws, walking and reloading. Keep distance,
+prefetch and residency choices with the game.
+
 ## Run a world
 
 For most directories containing `world.toml`, substitute the directory name below. Review the programs and code folders listed by `via trust` before consenting. Steps run as your user. Ford and the saved Basin build can be tried without trust.

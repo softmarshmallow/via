@@ -180,11 +180,14 @@ def rust_notices(root, target, preamble=()):
     (root / "THIRD_PARTY_NOTICES").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def runtime_inputs():
-    # An explicit list excludes local stores, SDK environments, credentials and fetched models.
-    paths = ("LICENSE", "ASSETS.md", "lib", "tools/caverns/author.py", "tools/packgen/packgen.py",
-             "examples/ford", "engines/godot/addons/via_loader", "engines/gltf/export.py")
-    for item in command("git", "ls-files", "-z", "--", *paths).split("\0"):
+# An explicit list excludes local stores, SDK environments, credentials and fetched models.
+RUNTIME_PATHS = ("LICENSE", "ASSETS.md", "lib", "tools/caverns/author.py", "tools/packgen/packgen.py",
+                 "examples/ford", "engines/godot/addons/via_loader", "engines/gltf/export.py")
+
+
+def runtime_inputs(extra=()):
+    tracked = command("git", "ls-files", "-z", "--", *RUNTIME_PATHS).split("\0")
+    for item in (*tracked, *extra):
         if not item or item == "examples/ford/README.md":
             continue
         src = ROOT / item
@@ -193,8 +196,8 @@ def runtime_inputs():
         yield item.replace("engines/godot/", "integrations/godot/"), src
 
 
-def copy_inputs(root, release, windows):
-    for name, src in runtime_inputs():
+def copy_inputs(root, release, windows, extra=()):
+    for name, src in runtime_inputs(extra):
         dest = root / name
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(src, dest)

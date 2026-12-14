@@ -315,11 +315,14 @@ fn collect<'w>(
             .clone()
             .with_keys(&via_diag::KeyPath::key(k.clone()));
         match (takes, &e.item.value) {
-            (Some(Takes::Formula), Value::Str(s)) => out.push(FormulaAt {
+            (Some(Takes::Formula | Takes::Route), Value::Str(s)) => out.push(FormulaAt {
                 subject: sub,
                 text: s,
             }),
             (Some(Takes::Table(s)), Value::Table(st)) => collect(st, Some(s), &sub, &[], out),
+            (Some(Takes::Route), Value::Table(st)) => {
+                collect(st, Some(schema::Shape::Route), &sub, &[], out)
+            }
             (Some(Takes::Ids(s)), Value::Table(st)) => {
                 for (id, ie) in st.iter() {
                     if let Value::Table(it) = &ie.item.value {
