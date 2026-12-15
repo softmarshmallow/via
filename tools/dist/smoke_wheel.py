@@ -41,6 +41,10 @@ assert reply["id"] == 1 and reply["result"]["protocol"] == via.PROTOCOL, reply
 assert reply["result"]["sdk"] == {"name": "via-step", "version": sys.argv[2]}, reply
 assert via.runtime_path() == Path(via.__file__).resolve().parent / "_runtime"
 assert via.runtime_path().resolve().is_relative_to(prefix), via.runtime_path()
+for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary"):
+    library = via.library(name)
+    assert via.library(name) is library
+    assert Path(library.__file__).resolve() == via.runtime_path().joinpath("lib", *name.split(".")).with_suffix(".py")
 exporter = via.runtime_path() / "engines/gltf/export.py"
 assert any(f.locate() == exporter for f in files("libvia")), f"Missing from libvia RECORD: {exporter}"
 print(json.dumps([via.__version__, str(via.runtime_path())]))

@@ -51,10 +51,14 @@ class AuthoringLibraries(unittest.TestCase):
 
     def test_only_public_ids_share_class_identity(self):
         before = list(sys.path)
-        for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary"):
+        # Populate the whole fixture before import. A new directory can share
+        # the timestamp of a previously cached directory listing.
+        names = ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary")
+        for name in names:
             path = self.runtime.joinpath("lib", *name.split(".")).with_suffix(".py")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("class Part: pass\n", encoding="utf-8")
+        for name in names:
             module = via.library(name)
             self.assertIs(module.Part, via.library(name).Part)
         for name in ("../review/geometry", "land", "land.test_contact", "review.checks", "os", ""):
