@@ -1,4 +1,4 @@
-"""Trace draw conflicts on three hatches. Run with an installed development wheel."""
+"""Trace draw conflicts on three hatches. Run with an installed wheel."""
 
 import json
 from dataclasses import dataclass, replace

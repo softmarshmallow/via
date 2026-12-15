@@ -5,13 +5,13 @@
 Use a Python 3.11+ virtual environment. Install [libvia from PyPI](https://pypi.org/project/libvia/) to get the native compiler and Python SDK together.
 
 ```sh
-python -m pip install libvia
+python -m pip install libvia==1.0.0a2
 python -c "import via; print(via.__version__, via.runtime_path())"
 via --version
 python -m via --version
 ```
 
-For this alpha, pin `libvia==1.0.0a1` in your project dependencies. Pip resolves NumPy 1.26+
+For this alpha, pin `libvia==1.0.0a2` in your project dependencies. Pip resolves NumPy 1.26+
 for the environment. Wheels are available for macOS 11+, Windows and Linux with glibc 2.28+,
 each on x64 and ARM64. For other setups, see [portable archives](#portable-archives) or
 [building from source](#building-from-source).
@@ -46,7 +46,7 @@ Review the step commands and code before granting [trust](../spec/protocol.md). 
 ### Export a static GLB
 
 The exporter ships with `libvia` starting in 1.0.0a1. If you have 1.0.0a0, run
-`python -m pip install --upgrade libvia==1.0.0a1`. Run the first build above,
+`python -m pip install --upgrade libvia==1.0.0a2`. Run the first build above,
 then locate the script with the same interpreter.
 
 On macOS or Linux, run

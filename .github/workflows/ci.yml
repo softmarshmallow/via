@@ -180,6 +180,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           export GODOT="$RUNNER_TEMP/godot/$file"
           engines/godot/tests/run.sh --headless
+          # Exercise the CLI fallback on the last release without via.host.
           uv run --no-project --python 3.12 --with libvia==1.0.0a1 python -IB examples/engines/godot/test_play.py
           echo "GODOT=$GODOT" >> "$GITHUB_ENV"
 

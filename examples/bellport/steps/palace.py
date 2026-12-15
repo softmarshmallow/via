@@ -3,6 +3,7 @@
 from math import cos, pi, sin
 
 import workshops
+import descent
 from exchange import bell_finish, hall_finish
 from fronts import roof, window
 from kit import arch, canopy, column, crate, lamp, pot
@@ -166,6 +167,8 @@ def square(s):
         for i, y in enumerate((14.25, 18.39, 22.5, 27.45)):
             if side < 0 and i == 3:
                 continue
+            if side == 1 and i == 3:
+                y = s.params["stall_mm"] / 1000
             g = f.child(f"stall{side}_{i}", side * 5.3, y, 0, -90 * side)
             canopy(
                 g.child("sail", 0, 1.38), 3.96, 3.63, 2.68, "red" if i != 2 else "cream"
@@ -197,20 +200,22 @@ def square(s):
     workshops.barrow(f.child("barrow", -8.36, 25.77, 0, 13))
     for j, y in enumerate((18, 27, 34)):
         z = 6.22 + 0.38 * j
-        f.rope(f"cord{j}", "iron", (-13, y, z), (17, y, z), 1.8)
+        # End the high run at the stair house instead of threading the landing.
+        end = 6.12 if j == 2 else 17
+        f.rope(f"cord{j}", "iron", (-13, y, z), (end, y, z), 1.8)
         for k in range(27):
             t = (k + 0.5) / 27
             f.box(
                 f"flag{j}_{k}",
                 ("madder", "gold", "cream", "red")[k % 4],
-                (-13 + t * 30, y, z - 0.41 - 7.2 * t * (1 - t)),
+                (-13 + t * (end + 13), y, z - 0.41 - 7.2 * t * (1 - t)),
                 (0.55, 0.055, 0.82),
                 roll=180,
                 shape="gable",
             )
 
 
-def court(s):
+def court(s, plan):
     f = s.at("court", 0, 0, 2)
     # Enclosed entry with full-height piers at both ends of a barrel passage.
     for x in (16.4, 22.6):
@@ -285,11 +290,8 @@ def court(s):
     # The stepped house. Three flights around shared landings lead to a shaded roof.
     f.box("base", "ochre", (9, 40.5, 1.95), (6, 15, 3.9), True)
     f.box("stoop", "sand", (9, 35, 4.05), (6, 4, 0.3), True)
-    f.stairs("up", 7.5, 37, 4.2, 2.75, 8, 4.2, 24)
-    f.box("mid", "mosaic", (9, 46.5, 8.22), (6, 3, 0.36), True)
-    f.child("second", 10.5, 45, 8.4, 180).stairs("up", 0, 0, 0, 2.75, 8, 4.2, 24)
+    descent.flights(f, plan, s.params)
     f.box("turn_high", "timber", (9, 35, 12.43), (6, 4, 0.34), True)
-    f.stairs("last", 7.5, 37, 12.6, 2.75, 8, 4.2, 24)
     f.box("return_high", "mosaic", (10.5, 41, 16.63), (3, 8, 0.34), True)
     f.box("last_landing", "mosaic", (9, 46.5, 16.63), (6, 3, 0.34), True)
     f.box("roof", "flagstone", (9, 35, 16.63), (6, 4, 0.34), True)
@@ -362,5 +364,3 @@ def court(s):
                 (0.115, 0.115, 2.53),
             )
     pot(f.child("fig", 0, 0), 11.42, 33.67, 16.8, 0.49)
-    # Public exit from gallery to lane level, sharing no steps with the court.
-    f.child("exit", 8.7, 26, 0).stairs("return", 0, 0, 0, 2.5, 7, 4.2, 24)

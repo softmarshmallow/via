@@ -126,21 +126,14 @@ class _Segment:
     def at(self, t):
         return tuple(round(v) for v in _lerp(self.a, self.b, t))
 
-    def gap(self, supports, tolerance):
+    def intervals(self, supports, tolerance):
         intervals = []
         for support in supports:
             for face in support.triangles:
                 poly = _clip(list(self.project(face)), ((0, 0, 1), (1, 0, 0), (2, -tolerance, tolerance)))
                 if poly:
                     intervals.append((min(poly)[0], max(poly)[0]))
-        end = 0
-        for start, stop in sorted(intervals):
-            if start > end:
-                return end, start - end
-            end = max(end, stop)
-        if end < 1:
-            return end, 1 - end
-        return None
+        return sorted(intervals)
 
     def hits(self, parts, body):
         side = body.half_width_mm * self.length
@@ -162,6 +155,24 @@ class _Segment:
             yield min(poly)[0], bool(near), part.id, source, reason, deficit
 
 
+def _first_gap(segments, supports, tolerance):
+    """Merge closed support intervals along the route. A turn alone is not contact."""
+    distance = end = 0
+    last, t = segments[0], 0
+    for segment in segments:
+        for start, stop in segment.intervals(supports, tolerance):
+            begin = distance + start * segment.length
+            if begin > end:
+                return end, begin - end, last.at(t)
+            finish = distance + stop * segment.length
+            if finish > end:
+                end, last, t = finish, segment, stop
+        distance += segment.length
+    if end < distance:
+        return end, distance - end, last.at(t)
+    return None
+
+
 def clearance(route, envelope, parts, supports):
     """Return the first obstruction or centre-line support gap, or None."""
     route, parts, supports = tuple(route), tuple(parts), tuple(supports)
@@ -178,12 +189,11 @@ def clearance(route, envelope, parts, supports):
     segments = [_Segment(a, b) for a, b in zip(route, route[1:])]
     distance = 0
     findings = []
+    gap = _first_gap(segments, supports, envelope.tolerance_mm)
+    if gap:
+        start, span, at = gap
+        findings.append((start, 2, "", "support", "support", span, at))
     for segment in segments:
-        gap = segment.gap(supports, envelope.tolerance_mm)
-        if gap:
-            start, span = gap
-            findings.append((distance + segment.length * start, 2, "", "support", "support",
-                             span * segment.length, segment.at(start)))
         for t, side, name, source, reason, deficit in segment.hits(parts, envelope):
             findings.append((distance + segment.length * t, int(side), name, source, reason,
                              deficit, segment.at(t)))
@@ -240,7 +250,7 @@ def conflicts(reservation, parts, supports, entry):
     result = []
     if entry[0] * line.dx + entry[1] * line.dy <= 0:
         result.append(Conflict(r.id, None, "entry"))
-    if line.gap([s for s in supports if s.id == r.support], 0):
+    if _first_gap([line], [s for s in supports if s.id == r.support], 0):
         result.append(Conflict(r.id, None, "support"))
     side = r.half_width_mm * line.length
     limits = ((0, 0, 1), (1, -side, side), (2, r.bottom_mm, r.top_mm))

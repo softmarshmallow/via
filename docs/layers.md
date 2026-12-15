@@ -177,29 +177,29 @@ town library.
 
 <!-- shows: begin -->
 
-Counted over 867 ledger rows, 69 kinds, 35 steps, 44 example worlds and 1031 conformance cases.
+Counted over 867 ledger rows, 69 kinds, 35 steps, 46 example worlds and 1031 conformance cases.
 
 | Archetype | Ledger rows that are ours: shown, partly, none | Chapters, with their cases | Kinds | Steps | Examples that use it |
 |---|---|---|---|---|---|
-| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 41 |
-| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 40 |
+| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 43 |
+| Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 42 |
 | Asset | 16, 4, 27 | assets 93 | 0 | 0 | 27 |
 | Derivation | 10, 12, 25 | formulas 52, derived 37 | 2 | 1 | 27 |
 | Simulation | 4, 2, 12 | derived 37, protocol 91 | 3 | 2 | 2 |
-| Profile | 14, 11, 10 | authority 59 | 23 | 4 | 27 |
-| Network | 8, 3, 12 | geometry 85, derived 37 | 5 | 1 | 25 |
+| Profile | 14, 11, 10 | authority 59 | 23 | 4 | 28 |
+| Network | 8, 3, 12 | geometry 85, derived 37 | 5 | 1 | 26 |
 | Area partition | 7, 13, 18 | geometry 85 | 6 | 0 | 3 |
 | Placement | 3, 0, 7 | rules 71 | 0 | 0 | 21 |
 | Linear placement | 7, 4, 13 | rules 71, masonry 1 | 4 | 6 | 16 |
 | Scatter | 10, 13, 18 | rules 71 | 0 | 1 | 14 |
 | Recipe | 3, 7, 10 | rules 71 | 0 | 1 | 4 |
 | Grammar | 2, 6, 10 | protocol 91 | 11 | 5 | 12 |
-| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 12 |
-| Meeting | 22, 36, 38 | authority 59, surfaces 94, composition 87 | 17 | 2 | 20 |
-| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 2 | 41 |
+| Representation switch | 5, 2, 11 | surfaces 94 | 15 | 0 | 13 |
+| Meeting | 22, 36, 38 | authority 59, surfaces 94, composition 87 | 17 | 2 | 21 |
+| Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 2 | 43 |
 | Guidance | 1, 2, 61 | build 60 | 0 | 0 | 0 |
 | Measure | 7, 5, 18 | protocol 91, build 60 | 0 | 16 | 18 |
-| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 38 |
+| Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 39 |
 | Delivery | 5, 6, 23 | build 60 | 0 | 2 | 5 |
 
 **Archetypes with no form in the engine:** Grammar, Guidance.
@@ -208,7 +208,7 @@ Counted over 867 ledger rows, 69 kinds, 35 steps, 44 example worlds and 1031 con
 
 **Steps that do in code what the engine has a form for:** `lib/building/row.py` (Linear placement, Grammar, 833 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/dunes.py` (Field, 294 lines); `lib/land/dune_ridge.py` (Profile, Field, 266 lines); `lib/land/wind_ripples.py` (Field, 146 lines); `lib/land/rock.py` (Profile, Measure, 554 lines); `lib/land/rock_surface.py` (Profile, Measure, 836 lines); `lib/land/rockfall.py` (Profile, Measure, 375 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/masonry/boundary.py` (Overlay, 71 lines); `lib/masonry/lay.py` (Linear placement, Grammar, Measure, 446 lines); `lib/masonry/loss.py` (Overlay, Measure, 439 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/linear_spans.py` (Linear placement, Meeting, Delivery, 371 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
 
-**Concepts as data and as code:** 1960 lines of kinds, 19259 lines of steps (tests left out).
+**Concepts as data and as code:** 1960 lines of kinds, 19269 lines of steps (tests left out).
 
 **One library naming another's kinds:** `building` names `town.terrace`; `review` names `town.entry`; `review` names `town.main_street`; `review` names `town.street`; `review` names `town.waterfront`; `review` names `ways.crossing`; `review` names `ways.trail`; `ways` names `water.beck`.
 

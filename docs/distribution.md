@@ -89,6 +89,10 @@ a Ford edit, trust checks and both workers. The verifier collects all six artifa
 checks filenames, wheel metadata, executable permissions and engine revisions,
 and compares the tracked runtime and SDK files to the checkout byte for byte.
 
+The wheel smoke test also runs the Bellport and surface review Python
+tests in isolated copies. This includes spatial edits, Saffron Passage
+and the slipway. Use the example guides for actual builds and Godot walks.
+
 Both archive and wheel smoke tests run the [installed exporter](install.md#export-a-static-glb)
 on the checked Ford builds. They copy only the Court and linear-spans fixture inputs
 into scratch and trust their reviewed library steps in a temporary profile. The
@@ -162,7 +166,7 @@ for env in public local public; do
 done
 ```
 
-Setup defaults to libvia 1.0.0a1. Only install reviewed wheels. Verification
+Setup defaults to libvia 1.0.0a2. Only install reviewed wheels. Verification
 checks for accidental mixing, it does not authenticate a publisher. It runs
 a small reviewed worker with disposable trust and compares its interpreter
 and the carried files with the host. Run checks the installation again,

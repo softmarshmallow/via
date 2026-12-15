@@ -6,6 +6,7 @@
 2. [Move a stream crossing](../examples/ford/README.md) and compare two builds. [Browse the gallery](../examples/README.md) for more worlds and their requirements.
 3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
 4. [Walk Alder Crossing](../examples/engines/godot/README.md), move its bridge and reimport the world with local scene overrides.
+5. [Draw a plan and inspect a composed edge](../examples/exchange/README.md). Follow [a lease through a town](../examples/bellport/SAFFRON.md) and [compare the views](../examples/README.md#follow-one-question). Use `libvia==1.0.0a2` for the build comparisons.
 
 ## Choose a contract
 

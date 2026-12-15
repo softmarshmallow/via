@@ -3,6 +3,10 @@
 The Godot loader and the sheet tool of `spec/build.md` 15.1. Godot release pinned in
 `GODOT_VERSION` (4.7.2); the Compatibility renderer.
 
+For a separate game binding see [the hillside exchange](../../examples/exchange/README.md).
+It reads back the mesh and collision sizes and exercises a capsule in
+both directions. Its local exporter and tests add no loader requirements.
+
 | Path | What |
 |---|---|
 | `addons/via_loader/` | The loader: `loader.gd` turns a build directory into one node tree; `plugin.gd` (Project > Tools > "Load via build...") saves it as a scene. `linear.gdshaderinc` hands a declared linear colour to ALBEDO on every renderer. |

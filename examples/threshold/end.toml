@@ -1,0 +1,10 @@
+[feature.bridge]
+remove = true
+
+[feature.west_stop]
+kind = "ending"
+on = {ref = "west.porch"}
+
+[feature.east_stop]
+kind = "ending"
+on = {ref = "east.sill"}

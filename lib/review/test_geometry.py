@@ -1,5 +1,6 @@
 """World-space observations at the bridge in Alder Crossing, all in mm."""
 
+from itertools import combinations
 import unittest
 
 if not __package__:
@@ -60,6 +61,32 @@ class Walk(unittest.TestCase):
         gap = clearance(route, BODY, [], [slope, landing])
         self.assertEqual((gap.reason, gap.distance_mm, gap.deficit_mm), ("support", 5000, 1))
         self.assertEqual(clearance(ROUTE, BODY, [], []).deficit_mm, 20000)
+
+    def test_first_gap_survives_subdivision_until_actual_contact(self):
+        stock = flat(0, 350, -60, 60, 0) + flat(850, 1200, -60, 60, 0)
+        tip = ((600, 0, 0), (590, 10, 0), (610, 10, 0))
+        cuts = (250, 350, 400, 600, 850, 910)
+        for faces, expected in ((stock, 500), (stock + (tip,), 250)):
+            errors = []
+            for n in range(len(cuts) + 1):
+                for mid in combinations(cuts, n):
+                    route = [(x, 0, 0) for x in (0, *mid, 1200)]
+                    for path, start in ((route, 350), (route[::-1], 850)):
+                        hit = clearance(path, BODY, [], [Support("bed", faces)])
+                        if (hit.at_mm, hit.distance_mm, hit.deficit_mm) != ((start, 0, 0), 350, expected):
+                            errors.append((path, hit))
+            self.assertEqual(len(errors), 0, (expected, errors[:1]))
+
+    def test_gap_across_bend_rounded_once_and_obstruction_precedence(self):
+        route = ((0, 0, 0), (1, 1, 1), (0, 2, 2))
+        self.assertEqual(clearance(route, BODY, [], []).deficit_mm, 3)
+        route = ((0, 0, 0), (400, 0, 0), (400, 300, 0), (900, 300, 0))
+        stock = flat(0, 350, -10, 10, 0) + flat(550, 900, 290, 310, 0)
+        bed = [Support("bed", stock)]
+        gap = clearance(route, BODY, [], bed)
+        self.assertEqual((gap.at_mm, gap.distance_mm, gap.deficit_mm), ((350, 0, 0), 350, 500))
+        bar = Part("bar", flat(350, 360, -10, 10, 100))
+        self.assertEqual(clearance(route, BODY, [bar], bed).part, "bar")
 
     def test_invalid_inputs_name_the_problem(self):
         for route in (ROUTE[:1], (ROUTE[0], ROUTE[0]), ((0, 0, 0), (1.2, 1, 0))):

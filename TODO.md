@@ -1535,6 +1535,8 @@ open, and its place here is its destination.
       (rule 3), and Kenney's blocks are closed, with no stair piece and no inside to climb, so
       `examples/high_street`'s pack states one that lays nothing. Owed: a kit of closed blocks
       says so (no inside: no stair, no floor), and lay asks none. (From T1, 2026-11-24.)
+      [The exchange](examples/exchange/README.md) demonstrates selective construction
+      in a local exporter. The general `lay` kit question remains open.
 - [x] **A terrace on a slope steps at the ends of its party walls**: each house's plot keeps off
       its party side (T1), and at the wall's two ends the upper house's plot banks over the
       lower one's front and back aprons for 1.5 m (`examples/high_street`: 10 `plot_lost`, 0.3

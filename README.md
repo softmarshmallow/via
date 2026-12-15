@@ -5,7 +5,7 @@
 [**Watch the film · 26s**](examples/showreel/short/README.md) · [Quickstart](#move-a-crossing) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
 
 ```sh
-python -m pip install libvia
+python -m pip install libvia==1.0.0a2
 ```
 
 Use Python 3.11+ in a virtual environment. One install gives you the native compiler, terrain worker, libraries, Godot loader and Python SDK. Run `via` in the terminal or `import via` in Python.
@@ -49,6 +49,10 @@ In `examples/ford/world.toml`, change `t = 0.8` to `t = 0.3`. Rerun the last thr
 
 ## Explore the examples
 
+[Review a stair and its neighbours](examples/exchange/README.md) · Draw two levels, open one shop and test a gallery after every rail has gone. Use the checkout and libvia 1.0.0a2 for the build comparison.
+
+[Open Saffron Passage in Bellport](examples/bellport/SAFFRON.md) · Connect a spice street to an upper workshop and a tea porch. Shorten a lease, then [compare a measured turn with the player's walk](examples/README.md#follow-one-question).
+
 <a href="examples/breakwater/README.md">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/breakwater.webp">
@@ -75,7 +79,7 @@ In `examples/ford/world.toml`, change `t = 0.8` to `t = 0.3`. Rerun the last thr
 
 ## Installation details
 
-[libvia on PyPI](https://pypi.org/project/libvia/) is available for macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. The current release is an alpha. Pin `libvia==1.0.0a1` to reproduce this example.
+[libvia on PyPI](https://pypi.org/project/libvia/) is available for macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. The current release is an alpha. Pin `libvia==1.0.0a2` to reproduce this example.
 
 Run `python -m via --version` to check the compiler in your Python environment. The compiler and the Python package have separate version numbers. See the [installation guide](docs/install.md) for other setups.
 

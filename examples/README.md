@@ -8,20 +8,55 @@ Start with [Ford](ford/README.md) for a small build, [the village](example/READM
 
 ## Review an assembly
 
+Start with [the hillside exchange](exchange/README.md). Draw Station
+and Village from existing builds, then compare a shell, an open shop,
+a moved neighbour and a missing barrier. The clean-copy trial uses
+`libvia==1.0.0a2`. Godot adds eye views and movement checks.
+
+### Follow one question
+
+Open [Saffron Passage](bellport/SAFFRON.md) to follow a changed lease
+through two streets, a workshop and a tea porch. To compare one question
+at a time, run the full Exchange trial and the Bellport district comparison
+in their own copies. Give the following command their **output** paths.
+Either flag can be omitted. Use Python 3.12 from this checkout.
+
+```sh
+views=$(mktemp -d)
+python3 -IB examples/arrival.py "$views" --exchange "$study" --bellport "$district"
+```
+
+Open `index.html`. Compare the shifted flight with the turn labelled
+`queue`. Follow the dashed request, filled body, hatched disagreement and
+the player's line. Select `edge / nick` to locate a gap smaller than a
+screen pixel. The section separates the two heights. The elevation
+locates contact on a face hidden from the street. The linked native
+records give the measurements. Missing pictures or walks remain unknown.
+
+To change a view, copy a function such as `edge` in [arrival.py](arrival.py),
+choose a cut in east, north and up millimetres, and add it to `compose`.
+Use `Marks.area` for a reservation, `path` for a measured segment and
+`pin` for a small defect. Supply the member ID, units, sources and a clean
+camera in the same function. This example script reads completed example
+runs. Keep the drawings beside the outputs or regenerate them after moving
+the files. Neither world reads these pages.
+
 [Surface review](surface-review/README.md) traces a triangle conflict to
-the middle hatch after a topology edit. Run it with the local wheel to
+the middle hatch after a topology edit. Run it with the installed wheel to
 compare a shared model frame with rounded placements, fit an open joint
 and measure sparse and dense batches. No renderer is required.
 
 ## Play a world
 
-[Bellport](bellport/README.md) is a playable kitbashing example for the
-local development wheel. Walk from the customs quay through the water
+[Bellport](bellport/README.md) is a playable kitbashing example for
+`libvia==1.0.0a2`. Walk from the customs quay through the water
 gate to a rooftop, then open the cloth shop, insert a balcony or move
 a pole or bridge landing. Its [construction study](bellport/STUDY.md)
 shows how to fit a roller into a quay cap, compare detail layers and
 inspect the cost of a kit. The [coverage ledger](bellport/COVERAGE.md)
 maps the parts to camera views and measured walks.
+Start [Down to Clock Market](bellport/SPATIAL.md) with a plan and section.
+Change the landing or a neighbouring stall and walk the result.
 
 [Alder Crossing](engines/godot/README.md) is a standalone Godot project.
 Copy its folder, install the wheel, prepare the scene and walk the bridge.
@@ -114,6 +149,7 @@ A file edit uses a checkout-relative path such as `--change examples/glade/chang
 | Guide | What to change or inspect |
 |---|---|
 | [Border](border/README.md) | Follow a terrain join between two regions. |
+| [Two lofts](threshold/README.md) | Retain each building's own checks and test the bridge between their exits in both directions. |
 | [County](county/README.md) | Move a settlement on a parent landscape and follow its named exit. |
 | [Strait](strait/README.md) | Compare a single island with its imported placement and crossing. |
 

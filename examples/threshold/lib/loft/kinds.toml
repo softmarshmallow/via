@@ -1,0 +1,12 @@
+[kind.sill]
+exit = ["width"]
+[kind.sill.defaults]
+width = 1.6
+level = 3
+
+[kind.deck.defaults]
+width = 1.6
+level = 3
+
+[kind.ending.defaults]
+width = 1.6

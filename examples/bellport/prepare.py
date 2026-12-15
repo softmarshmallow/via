@@ -1,4 +1,4 @@
-"""Build and select an editable Bellport site using the installed local wheel."""
+"""Build and select an editable Bellport site using the installed wheel."""
 
 import argparse
 import json
@@ -15,7 +15,7 @@ try:
     from via import host
 except ImportError as exc:
     raise SystemExit(
-        "Bellport requires the local development wheel with via.host. See README.md."
+        "Bellport requires an installed wheel with via.host (libvia 1.0.0a2). See README.md."
     ) from exc
 
 ROOT = Path(__file__).resolve().parent
@@ -40,7 +40,7 @@ def fairlead(tmp):
     return str(path)
 
 
-def prepare(change="base", trust=False):
+def prepare(change="base", trust=False, *, inspect=None, review_dir=None):
     os.chdir(ROOT)
     # Check for the same review library used by the comparison tool.
     via.library("review.surfaces")
@@ -101,6 +101,15 @@ def prepare(change="base", trust=False):
             result.path.rename(folder)
         else:
             host.check(folder)
+        town = json.loads((folder / "export/buildings/town.json").read_bytes())
+        if "passage" in town:
+            if str(ROOT) not in sys.path:
+                sys.path.insert(0, str(ROOT))
+            from passage import check_site
+
+            check_site(folder, review_dir or folder.parent / "passage", town["passage"])
+        if inspect is not None:
+            inspect(folder)
         selection = Path(tmp) / "current.txt"
         selection.write_text(result.id + "/site\n")
         selection.replace(pointer)
@@ -114,9 +123,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trust", action="store_true")
     parser.add_argument("--change", default="base")
+    parser.add_argument("--review-dir", type=Path, help="Saffron inspection output")
     args = parser.parse_args()
     try:
-        prepare(args.change, args.trust)
+        prepare(args.change, args.trust, review_dir=args.review_dir)
     except host.CommandError as err:
         print(
             json.dumps(err.diagnostics) if err.diagnostics else err.stderr,

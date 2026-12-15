@@ -11,7 +11,7 @@ uses the Compatibility renderer. The commands below use a POSIX shell.
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python --only-binary :all: 'libvia==1.0.0a1'
+uv pip install --python .venv/bin/python --only-binary :all: 'libvia==1.0.0a2'
 . .venv/bin/activate
 python -IB -c 'import via; print(via.runtime_path() / "lib")'
 ```
@@ -22,7 +22,7 @@ map runs as an export step. For this reviewed copy, run
 
 ```sh
 python -IB prepare.py --trust
-godot --path game
+"${GODOT:-godot}" --path game
 ```
 
 The trust grant applies to the declared steps in this copy's `.via/profile`. Use
@@ -91,7 +91,10 @@ python -IB pace.py ../alder-scale/play/game ../alder-paced
   420 m direct walk and adds a 431.38 m loop. Reserving the southern lane removes 111
   trees and the return sign adds one placement. The `longer` change adds one bay
   (1,636 to 1,637 placements). Compare the build times, placement counts and whole
-  and streamed `ROUTE` lines. Headless frames do not measure GPU work.
+  and streamed `ROUTE` lines. For this scale test each stop must occur at the
+  same movement tick and within 1 mm in 3D. Use `stops` (metres and tick).
+  The displayed `path` rounds to centimetres and can differ across a rounding
+  boundary. Headless frames do not measure GPU work.
 
 ### Measure displayed traversal
 
@@ -128,14 +131,14 @@ in this comparison.
 For the small obstruction case use the original world and run
 
 ```sh
-godot --headless --path game --fixed-fps 60 -- --walk --obstruction
-godot --headless --path game --fixed-fps 60 -- --walk --visual-only
-godot --headless --path game --fixed-fps 60 -- --walk
+"${GODOT:-godot}" --headless --path game --fixed-fps 60 -- --walk --obstruction
+"${GODOT:-godot}" --headless --path game --fixed-fps 60 -- --walk --visual-only
+"${GODOT:-godot}" --headless --path game --fixed-fps 60 -- --walk
 ```
 
 The first walk stops at the side bracket. Its arm extends over the route at 1.3 m above
 the deck. The second walk succeeds through the same visual intrusion with the collider
-disabled. The third uses the shorter arm. A development wheel with
+disabled. The third uses the shorter arm. The installed wheel with
 `via.library("review.geometry")` also supports `python -IB review_bridge.py` to check the
 final triangles, collider and support in both directions. At the obstruction the
 report names the bracket 9,800 mm along each walk, 500 mm short of headroom.
@@ -145,7 +148,7 @@ traces two rays from the bridge bookmark. The short arm clears both rays.
 ## Review the workshop sills
 
 The playable scene carries [finish.gd](game/finish.gd), so it still runs
-with the pinned release and offline. A development wheel with
+with the pinned release and offline. The installed wheel with
 `review.surfaces` and `masonry.boundary` adds the authoring checks. In
 a prepared copy, choose new output folders and run
 
@@ -210,7 +213,7 @@ The development launcher checks the selected payload and supplies `VIA_DEV_STORE
 to its child. For same-version cache isolation, `prepare.py` passes that path as
 `--store` on the CLI or `store=` to `via.host.build`. Neither build interface selects
 the variable automatically. Without an explicit path the CLI uses `.via/store` beside
-the world. The public wheel uses `python -IB -m via`
+the world. The older 1.0.0a1 wheel uses `python -IB -m via`
 for build and check, then reads the manifest and diagnostics. With `via.host` available,
 one `host.build` call replaces the two caller-managed subprocesses and both JSON reads.
 Trust and validation still belong to the same compiler. Both paths locate the loader with

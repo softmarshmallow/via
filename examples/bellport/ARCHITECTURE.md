@@ -34,8 +34,8 @@ Separate measured intersections, visible effects and aesthetic judgement.
 
 ## Visit and edit
 
-Follow the [launch instructions](README.md#play) with an installed local
-development wheel. Each trial starts from the same authored world.
+Follow the [launch instructions](README.md#play) with
+`libvia==1.0.0a2`. Each trial starts from the same authored world.
 
 ```sh
 .venv/bin/python -IB prepare.py --change wider
@@ -137,4 +137,3 @@ Member identity and comparisons belong with this export. Do not persist
 draw slots or use a placement report as a list of affected mesh pieces.
 The example's palette, tenants, wear, camera, capsule and policy for
 selecting complete states are author choices.
-

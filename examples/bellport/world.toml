@@ -177,6 +177,17 @@ levels = 2
 oriel = false
 damage = false
 stars = false
+turn_mm = 2200
+sign_mm = 2350
+arm_mm = 2340
+stall_mm = 27450
+missing = false
+post = false
+boarded = false
+lift_mm = 0
+rubble = false
+reopen = false
+remove_sign = false
 
 [change.open.feature.passage]
 path = [[-12,22.5],[-28,22.5]]
@@ -214,3 +225,89 @@ damage = true
 exchange_mm = 7000
 [change.shut.step.buildings.params]
 closed = true
+
+[change.widen.step.buildings.params]
+turn_mm = 2600
+
+[change.sweep.step.buildings.params]
+inner = "sweep"
+
+[change.newel.step.buildings.params]
+inner = "newel"
+
+[change.deep_return.step.buildings.params]
+inner = "sweep"
+turn_mm = 2600
+
+[change.impossible.step.buildings.params]
+turn_mm = 3000
+
+[change.hang.step.buildings.params]
+sign_mm = 1420
+
+[change.bare.step.buildings.params]
+remove_sign = true
+
+[change.hole.step.buildings.params]
+missing = true
+
+[change.lift.step.buildings.params]
+lift_mm = 320
+
+[change.post.step.buildings.params]
+post = true
+
+[change.boarded.step.buildings.params]
+boarded = true
+
+[change.spill.step.buildings.params]
+rubble = true
+
+[change.reopen.step.buildings.params]
+reopen = true
+
+[change.crowd.step.buildings.params]
+stall_mm = 25900
+
+[change.retreat.step.buildings.params]
+stall_mm = 28000
+
+[change.low.step.buildings.params]
+arm_mm = 1450
+
+# Saffron Passage. The arch, workshop and porch share a public route.
+[change.saffron.step.buildings.params]
+passage = true
+[change.courtyard.step.buildings.params]
+passage = true
+perfume_mm = 9000
+[change.stranded.step.buildings.params]
+passage = true
+perfume_mm = 9000
+bridge_from_mm = 30500
+[change.queue.step.buildings.params]
+passage = true
+queue_post = true
+[change.nick.step.buildings.params]
+passage = true
+coping = "nick"
+[change.void.step.buildings.params]
+passage = true
+coping = "bare"
+[change.brick.step.buildings.params]
+passage = true
+coping = "wall"
+[change.handoff.step.buildings.params]
+passage = true
+coping = "wall"
+end_grip = true
+[change.canopy.step.buildings.params]
+passage = true
+hood_mm = 5500
+[change.panel.step.buildings.params]
+passage = true
+hood_mm = 5500
+light_use = "blank"
+[change.recess.step.buildings.params]
+passage = true
+yard_use = ""

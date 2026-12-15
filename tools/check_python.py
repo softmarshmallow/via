@@ -14,7 +14,7 @@ SUITES = (
     "lib/building", "lib/land", "lib/land/caverns", "lib/map", "lib/masonry",
     "lib/review", "lib/town", "lib/vegetation", "lib/water", "lib/ways",
     "tools/caverns",
-    "examples/dunes", "examples/masonry/garden", "examples/masonry/trestle",
+    "examples/dunes", "examples/exchange", "examples/masonry/garden", "examples/masonry/trestle",
     "examples/rock", "examples/showreel", "examples/surface-review", "examples/vegetation",
 )
 
@@ -31,7 +31,9 @@ def main():
                    VIA_CONFIG_DIR=scratch, VIA_PYTHON=sys.executable,
                    PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1",
                    PYTHONPATH=os.pathsep.join(map(str, (ROOT, ROOT / "sdk/python", ROOT / "lib"))))
-        suites = SUITES if os.name == "nt" else (*SUITES, "tools/install")
+        suites = (*SUITES, "examples/bellport")
+        if os.name != "nt":
+            suites += ("tools/install",)
         for suite in suites:
             print(f"Testing {suite}", flush=True)
             if not list((ROOT / suite).glob("test*.py")):
@@ -41,6 +43,9 @@ def main():
                 command.extend(".".join(p.with_suffix("").parts) for p in sorted(p.relative_to(ROOT) for p in (ROOT / suite).glob("test*.py")))
             else:
                 command.extend(["discover", "-s", suite])
+                # Other Bellport suites bind libraries from an installed wheel.
+                if suite == "examples/bellport":
+                    command.extend(["-p", "test_r*.py"])
             if subprocess.run(command, cwd=ROOT, env=env).returncode:
                 failed.append(suite)
     if failed:

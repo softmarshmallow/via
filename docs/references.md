@@ -51,6 +51,13 @@ Relevant to overlays, variants, parts and the handoff to an engine.
 
 ## Buildings and interiors
 
+The [exchange exercise](../examples/exchange/README.md) uses Via's own
+example kit. [WallPlan](https://wutomwu.github.io/publications/2022-WallPlan/paper.pdf)
+suggested testing an explicit wall independently of enclosing rooms.
+[Associative railings](https://help.graphisoft.com/AC/30/INT/Topics/040_ElementsVB/040_ElementsVB-207.html)
+suggested trying a return between two hosts. Neither requires a new
+authoring format here.
+
 ### Standards and their vocabulary
 
 - [IFC (Industry Foundation Classes)](https://www.buildingsmart.org/standards/bsi-standards/industry-foundation-classes/),

@@ -170,6 +170,8 @@ def street(s, step):
     for i in range(16):
         x = sin(i * 8) * 1.8
         y = 10 + 1.47 * i
+        if i in (7, 9, 11, 13):
+            x = -1.47 if i in (7, 11) else 1.47
         f.box(
             f"patch{i}",
             "ashlar",

@@ -91,6 +91,22 @@ def smoke_wheel(wheel, work):
     print(output, flush=True)
     count = re.search(r"Ran (\d+) tests", output)
     require(count and int(count[1]) >= 40, "Incomplete SDK suite")
+    # These examples bind the installed libraries. Keep the checkout and
+    # other examples off their import path, including in worker processes.
+    for example, modules in (("bellport", ("test_spatial", "test_passage")),
+                             ("surface-review", ("test_slipway",))):
+        folder = work / example
+        source = ROOT / "examples" / example
+        for parent in (source, source / "steps"):
+            if parent.is_dir():
+                dest = folder / parent.relative_to(source)
+                dest.mkdir()
+                for script_path in parent.glob("*.py"):
+                    shutil.copyfile(script_path, dest / script_path.name)
+        output = run(python, "-IB", "-m", "unittest", "discover", "-v", "-s", folder)
+        print(output, flush=True)
+        for module in modules:
+            require(f"({module}." in output, f"Missing installed suite {module}")
     smoke_cli(bundle, version, work, run, script("via"), script("via-cavern"), python)
 
 

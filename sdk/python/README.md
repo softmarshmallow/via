@@ -9,7 +9,7 @@ export steps in Python using [the step protocol](https://github.com/softmarshmal
 Install [libvia from PyPI](https://pypi.org/project/libvia/) in an activated Python 3.11+ environment.
 
 ```sh
-python -m pip install libvia
+python -m pip install libvia==1.0.0a2
 via --version
 ```
 
@@ -37,6 +37,13 @@ Use `import via` in new code. Existing `import viasdk` scripts share the same st
 including exception and class identities. `python -m via` runs the compiler.
 `python -m viasdk` launches a step. The compiler supplies the matching SDK and uses
 the wheel's Python environment unless you explicitly configure another interpreter.
+
+## Build from Python
+
+Use `from via import host` to build and check worlds from an installed
+interpreter. Use `via.library("review.geometry")` to inspect geometry.
+See the [host workflow](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md)
+for an edit, a restore and the limits of static review.
 
 ## Export a static GLB
 

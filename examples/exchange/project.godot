@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="The hillside exchange"
+[display]
+window/size/viewport_width=840
+window/size/viewport_height=520
+window/dpi/allow_hidpi=false
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

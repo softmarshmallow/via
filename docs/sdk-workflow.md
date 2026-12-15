@@ -8,10 +8,17 @@ reader owns the live world and the player's scene bindings.
 
 ## Build, inspect and restore
 
-Use a [development wheel](distribution.md) with the host API. Run this in an
-empty directory. The public `libvia==1.0.0a1` wheel supports the equivalent
-[CLI workflow](install.md#first-build). Detect `via.host` by module availability
-because a development build can have the same version as that release.
+[The hillside exchange](../examples/exchange/README.md) compares a
+brief with exported boxes, then checks native bindings. Follow the
+named changes from the same base. Keep the required extent in the
+brief so that removing a whole assembly cannot erase the check.
+For a larger edit, [Saffron Passage](../examples/bellport/SAFFRON.md)
+reads back the bound town before changing its selected build. Its
+[review pages](../examples/README.md#follow-one-question) can be discarded.
+
+Run this in an empty directory with `libvia==1.0.0a2` or a matching
+[development wheel](distribution.md). For older installations without
+`via.host`, use the [CLI workflow](install.md#first-build).
 
 ```python
 import os
@@ -107,6 +114,22 @@ and multiple pieces, `c74_surface_questions` to run
 an unchanged step, and `--chapter surfaces --case too_early` to test
 the phase boundary. The shared `via` and `viasdk` objects and `via-step-1`
 negotiation remain unchanged.
+
+## Review one route
+
+Use [`review.geometry`](../spec/static-review.md#1-clearance) with placed
+faces in ENU mm. `clearance` reports the first obstruction or centre-line
+gap along the route. Widening the body widens the obstacle test alone.
+For a support-only pass give it no parts. For every part crossing the
+open interior of a reservation use `conflicts` with the named support
+and excluded categories. Contact confined to an end can block the first
+query and pass the second.
+
+Keep a required patch even if all stock is removed. If the capture itself
+is missing, report that uncertainty. The [slipway trial](../examples/surface-review/SLIPWAY.md)
+shows how to test a candidate filter and when one can measure an entire
+patch with the existing draw operation. Version 1.0.0a2 includes the
+route correction for gaps that cross vertices.
 
 ## Inspect a finished draw batch
 

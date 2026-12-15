@@ -15,12 +15,19 @@ pass. Inspect the sign fixings, projecting parlour, pierced rose, fitted
 linen stalls and salt-store bearings. Try eight reversible edits and check
 the resulting member changes and final triangles.
 
+[Down to Clock Market](SPATIAL.md) starts with a plan and section. Fit
+the stair, reserve the landing, then walk it in both directions. Try a
+low hanging sign, a missing corner or a stall that blocks one entrance.
+Compare the same eye positions after each edit and undo.
+
+[Saffron Passage](SAFFRON.md) connects two Spice Row leases to a tea porch
+above a through lane. Shorten one lease and recheck the turn, rising bridge,
+daylight and public paths.
+
 ## Play
 
-Use Godot 4.7 with the Compatibility renderer, Python 3.12 and a **local
-development wheel** of libvia for your machine. The original 1.0.0a1 on
-PyPI lacks the installed host and review entry points used here. The local
-wheel can have the same version string. Select its file explicitly.
+Use Godot 4.7 with the Compatibility renderer, Python 3.12 and
+`libvia==1.0.0a2`.
 The checkout guide covers [making a local wheel](../../docs/distribution.md#local-wheel-development).
 
 This directory is the entire source. To take a clean copy from a working
@@ -29,19 +36,19 @@ checkout, start here and choose an empty destination.
 ```sh
 port=$(mktemp -d)
 mkdir "$port/game"
-cp .gitignore LICENSE *.md *.py *.toml rail.gltf "$port/"
+cp .gitignore LICENSE *.md *.py *.toml passage_eyes.json rail.gltf "$port/"
 cp -R steps "$port/"
 cp game/*.gd game/*.gdshader game/*.tscn game/project.godot "$port/game/"
 cd "$port"
 ```
 
 Review the three commands in `world.toml`, the Python steps and the wheel
-before granting trust. Steps run as your user. Set `WHEEL` to the full
-path of your development wheel. Run these commands in the example copy.
+before granting trust. Steps run as your user. To test a development build, set
+`WHEEL` to its full path. Run these commands in the example copy.
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python "$WHEEL"
+uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a2}"
 .venv/bin/python -IB prepare.py --trust
 godot --path game
 ```

@@ -1,0 +1,115 @@
+name = "exchange"
+extent = [-8,-8,16,16]
+resolution = 1
+datum = "street"
+
+[field.height]
+role = "surface"
+base = 0
+
+[import.cooper]
+file = "cooper.toml"
+at = [6,1]
+
+[import.quay]
+file = "quay.toml"
+at = [2,-2]
+
+[feature.vendor]
+at = [5.5,1.8]
+
+[step.market]
+when = "export"
+output = "exchange"
+command = ["python","-m","viasdk","steps/market.py"]
+worker = true
+
+[step.market.params]
+scope = "shell"
+level = 3000
+door = 4000
+stair = 1000
+mouth = 1000
+strip = ""
+edge = "rail"
+protection = true
+hand_end = false
+roof = 3900
+pitch = 0
+pane = "clear"
+omit = false
+adjacent = -1
+
+[change.direct.step.market.params]
+scope = "direct"
+[change.open.step.market.params]
+scope = "shop"
+[change.upper.step.market.params]
+scope = "upper"
+[change.lost.step.market.params]
+scope = "shop"
+omit = true
+[change.raise.step.market.params]
+level = 3400
+[change.shift.step.market.params]
+stair = 1500
+door = 4400
+[change.refit.step.market.params]
+stair = 1500
+mouth = 1500
+door = 4400
+[change.court.step.market.params]
+strip = "court"
+[change.service.step.market.params]
+strip = "service"
+[change.flush.step.market.params]
+stair = 0
+mouth = 0
+[change.sign.feature.vendor]
+at = [4,1.8]
+[change.buried.step.market.params]
+roof = 4400
+[change.rake.step.market.params]
+pitch = 200
+[change.away.import.cooper]
+at = [8,1]
+[change.dormer.step.market.params]
+roof = 4400
+pane = "cut"
+[change.blind.step.market.params]
+roof = 4400
+pane = "blind"
+[change.unspecified.step.market.params]
+roof = 4400
+pane = "observe"
+[change.broken.step.market.params]
+edge = "west"
+[change.empty.step.market.params]
+edge = "none"
+[change.quayside.step.market.params]
+edge = "none"
+protection = false
+[change.ghost.step.market.params]
+edge = "mesh"
+[change.hidden.step.market.params]
+edge = "body"
+[change.wall.step.market.params]
+edge = "wall"
+[change.handover.step.market.params]
+edge = "wall"
+hand_end = true
+[change.join.step.market.params]
+edge = "west"
+adjacent = 3000
+[change.lower.step.market.params]
+edge = "west"
+adjacent = 1500
+[change.separate.import.quay]
+at = [3,-2]
+[change.separate.step.market.params]
+edge = "west"
+adjacent = 3000
+
+# Fit the neighbouring deck against the shifted stair, leaving no shared volume.
+[change.slide.import.quay]
+at = [2.5,-2]

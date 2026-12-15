@@ -165,7 +165,7 @@ def front(f, w, trade):
     fascia.sign(
         text, (0, -0.134, 0.025), min(0.325, (w - 0.91) / len(text) * 1.29), "cream"
     )
-    blade = f.child("blade", door, -0.03, 2.763)
+    blade = f.child("blade", door, -0.03, 2.963 if trade == "thread" else 2.763)
     blade.beam("arm", "iron", (0, 0, 0), (0, -1.2, 0), 0.065)
     blade.beam("stay", "iron", (0, 0, 0.429), (0, -0.76, 0.005), 0.047)
     for j in (-1, 1):

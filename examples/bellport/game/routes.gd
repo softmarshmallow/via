@@ -8,11 +8,48 @@ var metres := 0.0
 var contacts := {}
 var selected := []
 var highest := 0.0
+var traces := {}
 
 
 func run(port) -> void:
 	game = port
 	await game.get_tree().physics_frame
+	if "--structure" in game.args:
+		game.kit.show_detail(false)
+	if "--sweep" in game.args:
+		var probes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(game.args[game.args.find("--sweep")+1]))
+		for key in probes:
+			var q: Array = probes[key]
+			game.player.position=Vector3(q[0],q[2],-q[1])*.001
+			var hit: KinematicCollision3D = game.player.move_and_collide(Vector3(q[3],q[5],-q[4])*.001)
+			var member := ""
+			if hit:
+				var body: Object = hit.get_collider()
+				var shape: Object = body.shape_owner_get_owner(body.shape_find_owner(hit.get_collider_shape_index()))
+				member=shape.get_meta("member","terrain")
+			print("PROBE ",key," ",JSON.stringify([member,game.player.position.x,-game.player.position.z,game.player.position.y]))
+		game.get_tree().quit()
+		return
+	if "--itinerary" in game.args:
+		# Only place at the start. Every subsequent point needs real movement.
+		for label in game.args[game.args.find("--itinerary")+1].split(","):
+			var points := []
+			var walks: Dictionary = game.data.descent.walks
+			if not walks.has(label) and game.data.has("passage"):
+				walks=game.data.passage.walks
+			if "--routes" in game.args:
+				walks=JSON.parse_string(FileAccess.get_file_as_string(game.args[game.args.find("--routes")+1]))
+			for p in walks[label]:
+				points.append([p[0]*.001,p[1]*.001,p[2]*.001])
+			await travel(label,points,4.0)
+		if "--trace" in game.args:
+			var stream := FileAccess.open(game.args[game.args.find("--trace")+1], FileAccess.WRITE)
+			stream.store_string(JSON.stringify(traces))
+			stream.close()
+		if not bad:
+			print("PASS itinerary")
+		game.get_tree().quit(1 if bad else 0)
+		return
 	if not controls():
 		printerr("FAIL controls, placements or materials")
 		game.get_tree().quit(1)
@@ -77,8 +114,12 @@ func travel(label: String, points: Array, speed:=6.0) -> void:
 	var player: CharacterBody3D = game.player
 	var start: Array = points[0]
 	var z: float = game.reader.ground_at(start[0],start[1])
+	if "--itinerary" in game.args:
+		z = start[2]
 	player.position = Vector3(start[0],z+.06,-start[1])
 	player.velocity = Vector3.ZERO
+	if "--trace" in game.args:
+		traces[label]=[]
 	steps = 0
 	highest = z
 	metres = 0
@@ -107,6 +148,9 @@ func travel(label: String, points: Array, speed:=6.0) -> void:
 			metres+=old.distance_to(player.position)
 			highest=maxf(highest,player.position.y)
 			steps+=1
+			if traces.has(label):
+				var at := player.position
+				traces[label].append([roundi(at.x*1000),roundi(-at.z*1000),roundi(at.y*1000)])
 			game.chart.visit(player.position)
 			if steps>10 and not player.is_on_floor():
 				fail(label,i,"lost ground")

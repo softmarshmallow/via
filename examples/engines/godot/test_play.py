@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -135,6 +136,14 @@ def edit_work(folder, manifest, changed):
           "field nodes on unchanged chunks", dict(unchanged))
 
 
+def compare_stops(whole, streamed):
+    # The centimetre display can round sub-millimetre differences in either direction.
+    assert len(whole["stops"]) == len(whole["path"]) == len(streamed["path"])
+    for i, (a, b) in enumerate(zip(whole["stops"], streamed["stops"], strict=True)):
+        assert len(a) == len(b) == 4 and a[3] == b[3], (i, a, b)
+        assert math.dist(a[:3], b[:3]) <= 0.001, (i, a, b)
+
+
 def scale(work, godot, store):
     print("Scale", platform.system(), platform.machine(), flush=True)
     large = [*SETUP, "--change", "large"]
@@ -164,7 +173,8 @@ def scale(work, godot, store):
     for result in results:
         check_walk(result, moved, False)
     assert results[1]["unloads"] > 0
-    assert all(r["path"] == results[0]["path"] and r["id"] == moved.name for r in results)
+    for result in results[1:]:
+        compare_stops(results[0], result)
     reloads = [json.loads(line.removeprefix("Reloaded chunks ")) for line in walks[-1].splitlines()
                if line.startswith("Reloaded chunks ")]
     assert len(reloads) == 2
@@ -176,7 +186,7 @@ def scale(work, godot, store):
               for flags in (["--whole"], [])]
     for result in direct:
         check_walk(result, moved, True)
-    assert direct[0]["path"] == direct[1]["path"]
+    compare_stops(*direct)
 
 
 def exercise(work, options):

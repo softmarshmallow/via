@@ -121,6 +121,13 @@ func _ready() -> void:
 	chart.visit(Vector3(0,2,9))
 	player.position = Vector3(0,2.05,9)
 	automated = "--views" in args or "--walk" in args
+	if "--measure" in args:
+		if "--structure" in args:
+			kit.show_detail(false)
+		preload("res://measure.gd").new().dump(self,args[args.find("--measure")+1])
+		if not automated:
+			get_tree().quit()
+			return
 	if "--views" in args:
 		capture.call_deferred()
 	elif "--walk" in args:
@@ -187,7 +194,10 @@ func capture() -> void:
 		preload("res://facades.gd").dump(kit,folder)
 	if "--motion" in args:
 		await preload("res://facades.gd").sweep(self,cam,folder)
-	var keys := SHOTS.keys()
+	var shots := SHOTS
+	if "--poses" in args:
+		shots = JSON.parse_string(FileAccess.get_file_as_string(args[args.find("--poses")+1]))
+	var keys := shots.keys()
 	if "--shots" in args:
 		keys = Array(args[args.find("--shots")+1].split(","))
 	for id in paint_overrides:
@@ -206,7 +216,7 @@ func capture() -> void:
 			chart.queue_redraw()
 		else:
 			$UI.hide()
-		var p: Array = SHOTS.get(key,[0,-9,1.62,0,24,3,66])
+		var p: Array = shots.get(key,[0,-9,1.62,0,24,3,66])
 		if key=="inspect":
 			p=[2,22.95,1.62,4.504,22.95,1.4,53]
 		cam.position = Vector3(p[0],2+p[2],-p[1])

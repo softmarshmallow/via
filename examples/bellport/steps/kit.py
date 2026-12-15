@@ -158,8 +158,9 @@ class Frame:
             0.94,
             True,
         )
+        return tuple(self.world((*p[:2], p[2] + h)) for p in (a, b))
 
-    def stairs(self, key, x, y, z, w, run, rise, n, rails=True):
+    def stairs(self, key, x, y, z, w, run, rise, n, rails=True, *, flush=False):
         """Treads own the visual surface. A continuous inclined collision proxy meets both floors."""
         for i in range(n):
             y1 = y + run * (i + 0.5) / n
@@ -172,14 +173,19 @@ class Frame:
                 (w + 0.04, 0.05, 0.08),
             )
         angle = atan2(rise, run)
+        centre = (x, y + run / 2, z + rise / 2 - 0.08 / cos(angle))
+        if flush:
+            # Move the centre along the normal so the upper corners meet both gates.
+            centre = (x, y + run / 2 + 0.08 * sin(angle), z + rise / 2 - 0.08 * cos(angle))
         self.box(
             key + "_slope",
             "proxy",
-            (x, y + run / 2, z + rise / 2 - 0.08 / cos(angle)),
+            centre,
             (w, hypot(run, rise), 0.16),
             True,
             pitch=degrees(angle),
         )
+        seats = {}
         for side in (-1, 1):
             u = x + side * (w / 2 - 0.09)
             a, b = (u, y, z), (u, y + run, z + rise)
@@ -192,7 +198,13 @@ class Frame:
                 0.32,
             )
             if rails:
-                self.rail(f"{key}_{side}", a, b, spacing=0.67)
+                if flush:
+                    # The inclined stop projects past its centre line on both ends.
+                    inset = 0.25
+                    dz = inset * rise / run
+                    a, b = (u, y + inset, z + dz), (u, y + run - inset, z + rise - dz)
+                seats[side] = self.rail(f"{key}_{side}", a, b, spacing=0.67)
+        return seats
 
 
 def arch(f, radius, spring, depth, band, mat="ashlar", fill=None, count=13, y=0):

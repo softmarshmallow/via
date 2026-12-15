@@ -1,0 +1,11 @@
+name = "quay"
+extent = [0,0,4,2]
+resolution = 1
+datum = "street"
+[field.height]
+role = "surface"
+base = 0
+[feature.southwest]
+at = [0,0]
+[feature.northeast]
+at = [4,2]

@@ -2,19 +2,23 @@
 
 A host example for [static review](../../spec/static-review.md#6-tracing-a-finding-across-builds).
 All geometry and dimensions are original to this example. It uses two public
-libraries in an installed development wheel. No world build, renderer or
-additional package is needed. The first public 1.0.0a1 wheel predates
-these operations. A local wheel can carry the same version number.
+libraries in `libvia==1.0.0a2`. No world build, renderer or
+additional package is needed.
+
+For a different question, [the slipway and screen](SLIPWAY.md) compare
+what an owner needs with what the triangles cover. Try a hidden slot,
+a changed use and a turn that loses exact contact.
 
 ## Run
 
-Set `WHEEL` to the local wheel file. From the checkout root, use a fresh
-environment. See [wheel setup](../../docs/distribution.md#local-wheel-development).
+Start at the checkout root. To test a [development wheel](../../docs/distribution.md#local-wheel-development),
+set `WHEEL` to its full path.
 With cached dependencies one can set `UV_OFFLINE=1`.
 
 ```sh
 work=$(mktemp -d)
-sdk/python/.venv/bin/python -B tools/dist/dev.py setup "$work/env" --wheel "$WHEEL"
+uv venv --python 3.12 "$work/env"
+uv pip install --python "$work/env/bin/python" "${WHEEL:-libvia==1.0.0a2}"
 cp examples/surface-review/*.py "$work/"
 cd "$work"
 env/bin/python -IB study.py

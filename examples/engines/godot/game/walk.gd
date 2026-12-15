@@ -112,6 +112,7 @@ func traverse() -> void:
 	tree.process_frame.connect(frame_time)
 	var hits := [0, 0]
 	var snapshots := []
+	var stops := []
 	for target in targets:
 		var leg: String = legs[visited]
 		if trace:
@@ -124,6 +125,8 @@ func traverse() -> void:
 			if offset.length() < 0.14:
 				visited += 1
 				reached = true
+				var pos: Vector3 = game.player.position
+				stops.append([pos.x, pos.y, pos.z, ticks])
 				snapshots.append([snappedf(game.player.position.x, 0.01), snappedf(game.player.position.y, 0.01),
 					snappedf(game.player.position.z, 0.01)])
 				break
@@ -158,7 +161,8 @@ func traverse() -> void:
 	if not failed:
 		check(before.is_equal_approx(lamp_position()), "revisit lost the lamp transform")
 		var stats := {"ticks": ticks, "deck_hits": hits[0] + hits[1], "deck_by_direction": hits,
-			"return": "direct" if direct else "return_lane", "path": snapshots, "max_frame_us": max_frame,
+			"return": "direct" if direct else "return_lane", "path": snapshots, "stops": stops,
+			"max_frame_us": max_frame,
 			"over_33_ms": slow_frames,
 			"peak_static_bytes": OS.get_static_memory_peak_usage(), "id": game.world.get_meta("id")}
 		if game.stream != null:

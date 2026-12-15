@@ -42,8 +42,13 @@ of the same part and source at that station, report the largest deficit.
 Project each support face within the vertical tolerance onto the centre plane.
 The union of the resulting intervals must cover the entire centre line,
 including across seams. Report the first missing interval's start and length
-as a support deficit. An absent support has no part ID. No promise of support
-under an entire foot or of clearance along an alternate walk is made.
+as a support deficit. Measure in cumulative horizontal distance along
+the route. A vertex inside a gap, even at a turn, does not end the gap.
+The next supported point ends it, including isolated contact. Round the
+length once. For example, with support at 0–350 and 850–1200 mm, inserting
+a vertex at 400 mm still gives a 500 mm deficit at 350 mm. An absent
+support has no part ID. No promise of support under an entire foot or
+of clearance along an alternate walk is made.
 
 Return the earliest finding with the route position, distance and deficit in mm,
 or None. Ties with missing support favour the obstruction. Report nearest integer

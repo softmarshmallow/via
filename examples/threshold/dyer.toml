@@ -1,0 +1,25 @@
+name = "dyer"
+extent = [0, 0, 8, 8]
+resolution = 1
+datum = "quay"
+include = ["loft"]
+
+[field.height]
+role = "surface"
+base = 0
+
+[feature.sill]
+kind = "sill"
+at = [8,4]
+
+[feature.approach]
+path = [[5,4]]
+ends_at = "sill"
+
+[step.local]
+when = "lint"
+worker = true
+command = ["python","-m","viasdk","steps/lint.py"]
+
+[change.raise.feature.sill]
+level = 3.45

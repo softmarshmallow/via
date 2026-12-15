@@ -47,4 +47,3 @@ static func sweep(port, cam: Camera3D, folder: String) -> void:
 				port.get_tree().quit(1)
 				return
 		print("PASS sweep ",key)
-

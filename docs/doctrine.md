@@ -84,6 +84,29 @@ Asked in this order. The first one that answers ends it.
 "Do we need X?" is answered by removing X from the example world and seeing what a user would
 then have to write. If the result is no longer or harder to change, X goes.
 
+For example, [Bellport's return stair](../examples/bellport/SPATIAL.md)
+needs five cuts to follow one landing depth. Removing its local recipe
+repeats that edit across the cuts. The design still belongs to the court.
+The dyer can hang a sign across the turn without changing either flight.
+Keep the purpose, bound clearance, bearing, controller walk and eye view
+separate (R15, R17, R18, R81, R83). The same distinction applies at
+[a join between places](../examples/threshold/README.md). The higher
+ranked layer owns the crossing (R36). Matching answers alone cannot
+establish that the two floors meet.
+
+In [the hillside exchange](../examples/exchange/README.md), removing
+all the rail stock leaves a question about the gallery. The market
+owns the use and any opening. Check the selected assembly against
+that decision (R18, R81). A new view can help the reviewer (R15, R17)
+without owning a second copy of the author's decisions.
+
+In [Saffron Passage](../examples/bellport/SAFFRON.md) two leases follow
+existing plots. One back wall sets the public stair and one bridge bearing.
+The porch across the lane stays fixed. A walk can reach it while a post
+occupies part of the promised turning square. The district supplies the
+promise. A [focused view](../examples/README.md#follow-one-question)
+can show that disagreement beside a successful walk (R15, R18, R81).
+
 ## 5. Rulings
 
 | # | Date | Question | Ruling | Cites |
@@ -170,6 +193,8 @@ then have to write. If the result is no longer or harder to change, X goes.
 | R81 | 2026-12-14 | Where does clearance of a bound scene belong? | An assembled bracket may reach beyond a clear footprint and remain visible without collision. Measure the supplied final triangles, colliders and supports in the review library (R15, R17, R35). Keep reach on posts, camera policy and controller physics separate. A host must supply geometry after binding. | 4, 5, 12 |
 | R82 | 2026-12-14 | Can a post cost bound directional grade? | From the same post a rise of one in one can fail east and pass diagonally. Evaluate an optional elevation and grade bound on each directed edge of the existing route search (R16, R23). Charge any rise cost explicitly. Validate the final course and keep the scalar route unchanged. The library owns the finished cross section and checks after ground writes. | 3, 5, 7, 10 |
 | R83 | 2026-12-14 | Who owns a shared draw boundary? | A named covering layer can own a patch only under an explicit assembly contract (R18). Report coincident final triangles even inside one draw, independently of culling, exposure and physical contact (R15, R17, R81). The generator may partition an owned patch. The host judges actual rendering. Never infer a winner from traversal order, a material name or a single view. | 3, 5, 8, 12 |
+| R84 | 2026-12-16 | What support does the width of a clearance query promise? | Extends R81. Width sizes the obstacle sweep. Measure centre-line support along the entire route. A gap ends at support, even at a single point. Subdivision alone cannot end it. Report the full first interval even across a bend. The owner separately names any required patches. A [slipway and a screen](../examples/surface-review/SLIPWAY.md) can each need a continuous surface or two separated ones with the same stock. Keep that decision independent of the stock and the controller. | 2, 4, 5, 8, 10 |
+| R85 | 2026-12-16 | When can a host prune a spatial review? | Keep eligibility with the host. Require a conservative bound for the actual query, including its contact rules, in the measured frame. Test a filter against all eligible inputs in that frame. Matching the first hit can conceal a lost conflict. Include changes of placement, precision and station policy in the tests. Report incomplete evidence as such. [Trials](../examples/surface-review/SLIPWAY.md#what-the-filter-dropped) preserve R81 and R83. | 4, 7, 8, 12 |
 | R27 | 2026-11-13 | The first cut | Everything the spike showed, rebuilt as final examples in the v1 vocabulary on the new core; nothing of the spike's core or words carries over. What is left out is in section 7. Milestones in `docs/plan.md`. | 4, 13 |
 
 ## 6. Queued for ruling

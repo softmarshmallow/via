@@ -1,0 +1,5 @@
+[feature.bridge]
+kind = "deck"
+starts_at = "west.porch"
+ends_at = "east.sill"
+path = []

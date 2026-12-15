@@ -40,23 +40,37 @@ def export(step):
 
 def build(data, step):
     import architecture
+    import descent
+
+    plan = data['descent'] = descent.blueprint(data['params'])
     from fronts import house
     from kit import Scene
     from palace import court, gate, hall, square
     from plots import lots
+    import saffron
 
     s = Scene()
     s.params = data["params"]
     data["footprints"] = []
+    passage = None
+    if s.params.get("passage"):
+        passage = data["passage"] = saffron.plan(data["positions"], s.params)
+        saffron.district(s, passage, s.params)
+        x, y, _ = (v / 1000 for v in passage["tea"])
+        data["footprints"].append([[x-3.5,y],[x+3.5,y],[x+3.5,y+3.6],[x-3.5,y+3.6]])
     for name, _, _, _, w, d, use, left, right in lots():
         key = "plots#" + name
         f = s.at(key, *data["positions"][key])
+        if passage and key == saffron.SHOP:
+            d = (passage["rear"] - passage["shop"][1]) / 1000
         data["footprints"].append(
             [
                 f.world((a, b, 0))[:2]
                 for a, b in ((-w / 2, 0), (w / 2, 0), (w / 2, d), (-w / 2, d))
             ]
         )
+        if passage and key in (saffron.GATE, saffron.SHOP):
+            continue
         variant = sum((i + 3) * ord(ch) for i, ch in enumerate(name))
         if name == "copper_1":
             architecture.dwelling(
@@ -90,7 +104,8 @@ def build(data, step):
     gate(s)
     hall(s)
     square(s)
-    court(s)
+    court(s, plan)
+    descent.fixtures(s, plan, s.params)
     from harbour import port
 
     port(s, data["positions"])
