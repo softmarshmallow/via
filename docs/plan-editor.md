@@ -190,10 +190,11 @@ a library form.
 
 1. The website is already in (`www/`, merged 2026-12-20); this branch only adds to it.
 2. The engine stages land before the window, so the page never depends on a patched compiler.
-3. The private donor's material stays out of history. What the Play pages need that Node cannot
-   make is committed (`www/public/play/via.wasm`, the compiler for the browser, and
-   `www/compiler/valley/pack/`, the valley's models), so the site's host builds with Node alone.
-   Both are made from this repository only and carry no folder name of the machine that made them.
+3. The private donor's material stays out of history. The Play page's worlds are the
+   repository's own examples, read as they are when the site is built (text and models), so none
+   is copied into the site. One built file is committed, `www/public/play/via.wasm`, the compiler
+   for the browser, so the site's host builds with Node alone; it carries no folder name of the
+   machine that made it.
 4. Nothing is pushed, and viaengine.org is not published, until the owner says so.
 
 ## What could make this fail

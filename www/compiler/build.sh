@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds via's compiler for the browser, from this checkout, unchanged.
-#   sh compiler/build.sh           writes public/play/via.wasm and compiler/valley/pack/
-# Both are committed, so the host that builds the site needs neither Rust nor Python.
-# Run this and commit the result when the demo should show a newer engine.
+#   sh compiler/build.sh           writes public/play/via.wasm
+# The file is committed, so the host that builds the site needs no Rust. Run this and commit the
+# result when the engine's crates have changed and the page should run the newer compiler.
 # Needs the Rust target once:      rustup target add wasm32-wasip1
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -17,5 +17,4 @@ export RUSTFLAGS="--remap-path-prefix=$REPO=/via --remap-path-prefix=$CARGO=/car
 cargo build --release --locked --lib --target wasm32-wasip1
 cp target/wasm32-wasip1/release/via_play.wasm ../public/play/via.wasm
 chmod 644 ../public/play/via.wasm
-node bundle.mjs
 node ../scripts/play-files.mjs

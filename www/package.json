@@ -2,6 +2,9 @@
   "name": "via-www",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
     "dev": "node scripts/sync-docs.mjs && node scripts/play-files.mjs && next dev",

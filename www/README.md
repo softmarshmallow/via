@@ -48,26 +48,34 @@ the home page film. A brush stroke adds text to `world.toml`; the compiler rebui
 that text. `/play/tree/` runs via's tree generator (`lib/vegetation`, Python), also unchanged.
 Both are a first cut with shortcuts that [the editor plan](../docs/plan-editor.md) replaces.
 
-Two things need more than Node to make, and both are committed: the compiler built for the
-browser (`public/play/via.wasm`, needs Rust) and the valley's model pack (`compiler/valley/pack/`,
-needs Python). So the host that builds the site needs neither: `pnpm build` is the whole deploy,
-and the files are served from the site itself, with no separate storage. To show a newer engine,
-remake them and commit the result:
+The valley is not a copy. On every `pnpm dev` and `pnpm build` the site reads the example as it
+is: its text from `examples/highwater`, and its models from the example's own script, run under
+Node in the Python runtime the tree page already ships. Change the example and the page changes
+with it. The same step then builds each world with the committed compiler and stops the site
+build, saying why, if one no longer builds.
+
+So `pnpm build` is the whole deploy: the host needs Node only, and the files are served from the
+site itself. One file is committed because it needs Rust to make, the compiler built for the
+browser. Remake it when the engine's crates have changed and the page should run the newer one:
 
 ```sh
-sh compiler/build.sh          # needs: rustup target add wasm32-wasip1, and PYTHON=3.10 or later
+sh compiler/build.sh          # needs: rustup target add wasm32-wasip1
 node compiler/check.mjs       # runs the same build in Node with each kind of edit
 ```
 
 | | |
 |---|---|
+| `scripts/play-files.mjs` | Writes what the pages read into `public/play/` (not committed). `WORLDS` at its top lists the worlds shown, one entry each: the example's folder, the keys the page sets (the valley is built at 4 m posts so it answers while you paint), and the page's additions. |
+| `compiler/valley/page.toml` | What the page adds to Highwater, put after the example's text: three fields the page draws from, a lane and three buildings. Keep it small. |
+| `compiler/valley/lib/brush` | The small library the brushes write. |
 | `compiler/` | `via-play`, a small crate on the engine as it is, built for `wasm32-wasip1`. It passes text in and the built world out. |
-| `compiler/build.sh` | Builds `public/play/via.wasm`, then runs `bundle.mjs`. Reads the repository, never writes to it. The machine's own folder names are kept out of the file. |
-| `compiler/bundle.mjs` | Makes the valley's model pack with `examples/highwater`'s own script. |
-| `scripts/play-files.mjs` | Runs before `pnpm dev` and `pnpm build`, with Node alone. Writes what the pages read into `public/play/` (not committed): the valley's files, the tree generator's sources and textures from `lib/`, the Python runtime (Pyodide) from the installed package, and the tree worker. Stops if a committed file is missing. |
-| `compiler/valley` | Highwater's text with the page's few additions, `lib/brush`, the small library the brushes write, and `pack/`, the made model pack. |
+| `compiler/build.sh` | Builds `public/play/via.wasm`. Reads the repository, never writes to it. The machine's own folder names are kept out of the file. |
 | `compiler/tree/grow.mjs` | The worker that runs the tree generator. |
 | `components/play` | The pages. `wasi.ts` gives the compiler its files from memory, `strokes.ts` writes the text, `view.ts` draws the valley, `tree-view.ts` draws a tree, `look.ts` is the light and air both share. |
+
+To show another example, add an entry to `WORLDS`. Its folder needs a `build.py` with
+`prepare(out)` that writes `world.toml` and the models, as Highwater's has. An example whose build
+runs Python steps cannot be shown yet: the compiler in the page runs none.
 
 The light, sky, mist and water colours follow the film (`examples/showreel/short/landscape.py`).
 The film is the least the pages should look like, not the goal.
