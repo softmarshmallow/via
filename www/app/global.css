@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* ---- Home page (app/(home)) ---- */
+
+@theme {
+  --font-tight: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-code: var(--font-jetbrains-mono), ui-monospace, Menlo, monospace;
+  --color-ink: #0a0a0a;
+  --color-line: #222;
+  --color-mute: #8a8a8a;
+  --color-signal: #ff5a2a;
+}
+
+@layer base {
+  html:has(.landing) { scroll-behavior: smooth; }
+  .landing .grid > * { min-width: 0; }
+}
+
+@layer components {
+  .landing .tile { @apply relative block overflow-hidden rounded-2xl bg-neutral-900; }
+  .landing .tile img { @apply h-full w-full object-cover transition duration-500; }
+  .landing .tile:hover img { @apply scale-[1.03]; }
+  .landing .tile span { @apply absolute bottom-4 left-4 text-sm font-medium opacity-0 transition; text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
+  .landing .tile:hover span { @apply opacity-100; }
+  .landing .tab[aria-selected='true'] { @apply bg-white text-black; }
+  .landing .tab[aria-selected='false'] { @apply text-white/60 hover:text-white; }
+  .landing .logo { @apply flex items-center gap-3 text-white/60 transition hover:text-white; }
+  .landing .logo img { @apply h-6 w-6 opacity-60 invert transition sm:h-7 sm:w-7; }
+  .landing .logo:hover img { @apply opacity-100; }
+  .landing .logo span { @apply text-lg font-medium tracking-tight; }
+  .landing .logo.planned { @apply text-white/40; }
+  .landing .logo.planned img { @apply opacity-35; }
+}
+
+.landing input[type='range'] { -webkit-appearance: none; appearance: none; background: transparent; }
+.landing .track::-webkit-slider-runnable-track { height: 2px; background: rgb(255 255 255 / .35); }
+.landing .track::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 99px; background: #fff; cursor: grab; }
+.landing .track::-moz-range-track { height: 2px; background: rgb(255 255 255 / .35); }
+.landing .track::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 99px; background: #fff; cursor: grab; }
+.landing .split::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 100vh; opacity: 0; cursor: ew-resize; }
+.landing .split::-moz-range-thumb { width: 40px; height: 100vh; opacity: 0; border: 0; cursor: ew-resize; }
+@media (prefers-reduced-motion: reduce) { .landing video { display: none; } .landing .still { display: block !important; } }
+

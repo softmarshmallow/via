@@ -1,0 +1,4 @@
+# For the live host (Cloudflare Pages and Netlify read this file).
+# Next.js puts content-hashed files under /_next/static/, so they never change: cache them for a year.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
