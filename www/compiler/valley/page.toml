@@ -1,0 +1,42 @@
+# What the Play page adds to Highwater (examples/highwater/valley.toml). The site build puts this
+# after the example's own text, which it reads as it is: scripts/play-files.mjs.
+# Keep this small. Anything here is something the example does not have.
+
+# ---- the page: fields it draws from, and ground that roads and yards keep clear
+
+[field.way]                               # the page: metres to the nearest road, for drawing its track
+base = "= dist('kind:lane', 16)"
+
+[field.cover]                             # the page: where grass grows, and how thick
+base = "= smoothstep(0.9, 2.6, f('height') - level) * (1 - smoothstep(26, 40, slope('height'))) * (1 - smoothstep(70, 118, f('height'))) * smoothstep(2.4, 4.5, f('way')) * (1 - 0.55 * smoothstep(-0.18, 0.21, fbm(60, 4, seed = 'peat')))"
+
+[field.clearing]                          # the page: roads and yards keep trees off
+role = "keep_out"
+base = "= 0"
+
+# ---- the page: a lane along the east bank and three buildings on it. Move the lane and they follow.
+
+[feature.lane]
+kind   = "lane"
+smooth = true
+path   = [[66, -70], [56, 0], [54, 60], [50, 112], [62, 160], [70, 214], [74, 280]]
+
+[instance.farm]
+asset  = "house_wide"
+ground = "yard"
+on     = { ref = "lane", t = 0.2, offset = 13 }
+face   = "toward"
+
+[instance.cottage]
+asset  = "house_low"
+ground = "yard"
+on     = { ref = "lane", t = 0.46, offset = 12 }
+face   = "toward"
+
+[instance.barn]
+asset  = "barn"
+ground = "yard"
+on     = { ref = "lane", t = 0.33, offset = -14 }
+face   = "toward"
+
+# ---- yours: paint on the valley and it is written here

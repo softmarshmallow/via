@@ -2,10 +2,13 @@
   "name": "via-www",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
-    "dev": "node scripts/sync-docs.mjs && next dev",
-    "build": "node scripts/sync-docs.mjs && next build",
+    "dev": "node scripts/sync-docs.mjs && node scripts/play-files.mjs && next dev",
+    "build": "node scripts/sync-docs.mjs && node scripts/play-files.mjs && next build",
     "start": "serve out -l 8765",
     "types:check": "next typegen && tsc --noEmit"
   },
@@ -15,8 +18,10 @@
     "fumadocs-mdx": "16.1.4",
     "fumadocs-ui": "17.0.1",
     "next": "16.5.0",
+    "pyodide": "314.0.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -25,6 +30,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
     "postcss": "^8.5.34",
     "serve": "^14.2.8",
     "tailwindcss": "^4.3.5",

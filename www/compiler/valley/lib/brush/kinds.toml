@@ -1,0 +1,47 @@
+# What the page's brushes write. Data, like any via library: the compiler knows none of these words.
+# Both are `derived`, the lowest tier, so roads and building pads are laid over what is painted.
+
+[kind.hill]
+authority = "derived"
+radius    = 44
+
+[kind.hill.defaults]
+height = 5                                # metres at the middle
+size   = 18                               # metres to where it meets the ground
+
+[kind.hill.effect.raise]
+field = "role:surface"
+value = "= v + height * (1 + 0.3 * fbm(16, 3, seed = 'crag'))"
+mask  = "= 1 - smoothstep(0, size, d)"
+
+[kind.hollow]
+authority = "derived"
+radius    = 44
+
+[kind.hollow.defaults]
+depth = 5
+size  = 18
+
+[kind.hollow.effect.lower]
+field = "role:surface"
+value = "= v - depth"
+mask  = "= 1 - smoothstep(0, size, d)"
+
+[kind.yard]                               # level ground under a building, banked down to what is round it
+authority = "shaped"
+radius    = 22
+
+[kind.yard.defaults]
+grade   = 0.5                             # the steepest bank, rise over run
+max_cut = 10                              # past this the compiler says so
+
+[kind.yard.effect.level]
+field      = "role:surface"
+value      = "= clamp(v, under('mean') - grade * d, under('mean') + grade * d)"
+mask       = "= 1 - smoothstep(8, 17, d)"
+max_change = "= max_cut"
+
+[kind.yard.effect.clear]                  # no tree on the footprint, and no crown over it
+field = "role:keep_out"
+value = "= 1"
+mask  = "= 1 - smoothstep(5.5, 7.5, d)"

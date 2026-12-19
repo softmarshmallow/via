@@ -52,3 +52,7 @@ html > body[data-scroll-locked] {
 .landing .split::-moz-range-thumb { width: 40px; height: 100vh; opacity: 0; border: 0; cursor: ew-resize; }
 @media (prefers-reduced-motion: reduce) { .landing video { display: none; } .landing .still { display: block !important; } }
 
+
+/* Play page: the lines a stroke just wrote */
+.landing .fresh { background: color-mix(in srgb, var(--color-signal) 16%, transparent); animation: fresh 2.4s ease-out forwards; }
+@keyframes fresh { 60% { opacity: 1; } to { opacity: 0.35; } }
