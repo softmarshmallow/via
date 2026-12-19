@@ -36,8 +36,8 @@ no engine change.
   generator, unchanged, run in the page by a Python runtime.
 - Nothing staged (owner, 2026-12-20): no effect that pretends something is happening, such as a
   tree scaling up as if it grew. What is generated has to look good as it is.
-- Drawing moves from WebGL 2 to WebGPU where the browser has it (owner, 2026-12-20), measured
-  before and after.
+- Drawing is on WebGPU where the browser has it, WebGL 2 where it does not (owner, 2026-12-20).
+  Done for both pages; the timings before and after are in `www/README.md`.
 - Quality levels so laptops and phones stay smooth. Checked in Safari, Firefox and on a phone.
 - On the site, loaded only when opened.
 

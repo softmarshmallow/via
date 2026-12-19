@@ -71,4 +71,29 @@ no stand-in results.
 Limits: no Python steps in the valley build, so no streets of houses laid by a library, and no
 erosion. The page leaves out one message, about two paths crossing, when one of them is a brush
 mark. The tree generator's `natural` look is not offered: it takes about ten seconds even outside
-a browser. Drawing is WebGL 2. Not yet checked in Safari, Firefox or on a phone.
+a browser. Not yet checked in Safari, Firefox or on a phone.
+
+Drawing is three.js on WebGPU, with the shaders written as nodes (`three/tsl`). A browser without
+WebGPU gets the same picture from WebGL 2, which three.js falls back to by itself; add `?webgl` to
+a Play page's address to see that path. Nothing is installed and nothing runs on a server: the
+compiler is WebAssembly, and so is the Python that runs the tree generator. A first visit to the
+valley fetches about 7 MB and to the tree page about 15 MB, before the host's compression.
+
+Time to draw one frame of the valley, 2080 by 1620 pixels on an M4 Pro, each frame waited for until
+it was finished, the old viewer and the new one timed one after the other (2026-12-20):
+
+| Quality | View | WebGL 2 viewer before | WebGPU viewer |
+| --- | --- | --- | --- |
+| high | the film's view | 51 to 71 ms | 21 ms |
+| high | among the trees | 54 to 60 ms | 26 ms |
+| high | from above | 32 to 43 ms | 11 to 12 ms |
+| medium | the film's view | 14 to 22 ms | 12 ms |
+| medium | among the trees | 16 to 25 ms | 15 to 16 ms |
+| medium | from above | 11 ms | 4 ms |
+| low | any | 3 to 5 ms | about 1 ms |
+
+Most of that came from how a frame is put together, not from WebGPU by itself: the scene is drawn
+once where it was drawn twice, and the steps after it no longer work on smoothed-edge pictures.
+After that table was taken, models out of sight were cut to their outlines and small plants lose
+their detail sooner, which took the triangles drawn at the film's view from 5.8 to 4.1 million;
+that step has not been timed.

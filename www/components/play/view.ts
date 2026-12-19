@@ -1,13 +1,8 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import { abs, cameraPosition, clamp, cos, cross, distance, dot, float, floor, fract, hash, instanceIndex, ivec2, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionGeometry, positionLocal, positionView, positionWorld, pow, select, sign, sin, smoothstep, step, texture, textureLoad, transformNormalToView, uniform, vec2, vec3, vec4, vertexColor } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { GRADE, HORIZON, MIST, NOISE, SKY_LIGHT, SUN, SUN_COLOUR, ZENITH, sky, trackpad, tuft } from './look';
+import { MIST, SKY_LIGHT, SUN, SUN_COLOUR, SUN_POWER, fall, fbm2, film, n2, open, rgb, sky, trackpad, tuft, xyz, type V } from './look';
 import { bytesOf, type Built, type Files } from './via';
 import type { P } from './strokes';
 
@@ -18,7 +13,6 @@ import type { P } from './strokes';
 // The light, the air and the water follow the film on the home page (examples/showreel/short/
 // landscape.py): the same sun, sky gradient, mist and depth-coloured water, in linear colour.
 
-
 const WAY_REACH = 16; // metres: past this a road is not near
 
 export type Quality = 'high' | 'medium' | 'low';
@@ -28,28 +22,37 @@ const LEVELS: Record<Quality, { pixels: number; samples: number; shadow: number;
   low: { pixels: 1, samples: 0, shadow: 1024, ao: false, bloom: false, near: 60, mid: 220, tufts: 0, span: 0 },
 };
 
-
 type Part = { geometry: THREE.BufferGeometry; material: THREE.Material };
-type Model = { lods: Part[][]; rigid: boolean };
-type Thing = { asset: string; x: number; y: number; z: number; turn: number; size: number; shown: number; goal: number; height: number; wait: number };
+type Model = { lods: Part[][]; rigid: boolean; tall: number };
+type Thing = { asset: string; x: number; y: number; z: number; turn: number; size: number; height: number };
 type Grid = { nx: number; ny: number; x: number; y: number; r: number };
+
+/** Water lit by the sun as a scatter of glints off the waves that face it, not as one white sheet. */
+class Glinting extends THREE.PhysicalLightingModel {
+  constructor(private glint: V) {
+    super();
+  }
+  indirect(builder: V) {
+    const lit = builder.context.reflectedLight;
+    lit.directSpecular.assign(min(lit.directSpecular.mul(this.glint.mul(0.5).add(0.05)), vec3(5)));
+    super.indirect(builder);
+  }
+}
 
 export class View {
   readonly canvas: HTMLCanvasElement;
   readonly orbit: OrbitControls;
-  private renderer: THREE.WebGLRenderer;
-  private composer: EffectComposer;
-  private ao: GTAOPass;
-  private bloom: UnrealBloomPass;
+  private renderer: THREE.WebGPURenderer;
+  private pipeline: THREE.RenderPipeline | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(38.5, 1, 1.5, 9000);
-  private sun = new THREE.DirectionalLight(SUN_COLOUR, 8.7);
+  private sun = new THREE.DirectionalLight(SUN_COLOUR, SUN_POWER);
   private sky: THREE.Mesh;
   private quality: Quality;
   private level = LEVELS.high;
 
   private grid: Grid | null = null;
-  private land: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
+  private land: THREE.Mesh | null = null;
   private sea: THREE.Mesh | null = null;
   private now = new Float32Array(0);
   private goal = new Float32Array(0);
@@ -57,34 +60,32 @@ export class View {
   private heightMap: THREE.DataTexture | null = null;
   private weights: THREE.DataTexture[] = [];
   private marks: THREE.DataTexture | null = null;
-  private grass: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial> | null = null;
+  private grass: THREE.Mesh | null = null;
   private paints = new Map<string, [number, number, number]>();
-  private shared = {
-    uTime: { value: 0 },
-    uLevel: { value: 0 },
-    uGrid: { value: new THREE.Vector4(0, 0, 1, 1) },
-    uHeight: { value: null as THREE.Texture | null },
-    uW0: { value: null as THREE.Texture | null },
-    uW1: { value: null as THREE.Texture | null },
-    uColours: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
-    uMarks: { value: null as THREE.Texture | null },
-    uPosts: { value: new THREE.Vector4(0, 0, 1, 2) }, // the grid's corner, posts per metre, posts across
-    uFocus: { value: new THREE.Vector3() },
-    uSpan: { value: 1 },
-    uEye: { value: new THREE.Vector3() },
+  // What the shaders are told each frame.
+  private u = {
+    time: uniform(0),
+    level: uniform(0), // the water's height
+    grid: uniform(new THREE.Vector4(0, 0, 1, 1)), // from metres to a place in the grid's textures
+    posts: uniform(new THREE.Vector4(0, 0, 1, 2)), // the grid's corner, posts per metre
+    cells: uniform(new THREE.Vector2(2, 2)), // posts across and along
+    focus: uniform(new THREE.Vector3()), // where the square of grass sits
+    span: uniform(1), // and how wide it is
+    colours: Array.from({ length: 8 }, () => uniform(new THREE.Vector3())), // the ground materials' colours
   };
   private waterGoal = 0;
 
-  private ring: THREE.LineLoop<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  private ring: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private models = new Map<string, Model>();
   private things = new Map<string, Thing>();
   private batches = new Map<string, THREE.InstancedMesh[][]>();
   private settling = true;
   private sorted = { at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3() };
   private shade = { at: new THREE.Vector3(1e9, 0, 0), size: 0 };
-  private frame = 0;
   private last = 0;
   private slow = 0;
+  private started = false;
+  private gone = false;
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private watcher: ResizeObserver;
   private host: HTMLElement;
@@ -94,7 +95,8 @@ export class View {
     this.host = host;
     const phone = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
     this.quality = quality ?? (phone ? 'low' : 'high');
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    // `?webgl` in the address draws with WebGL 2, as a browser without WebGPU does: for checking that path.
+    this.renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: new URLSearchParams(location.search).has('webgl') });
     this.canvas = this.renderer.domElement;
     this.canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
     host.append(this.canvas);
@@ -102,39 +104,33 @@ export class View {
     this.renderer.toneMappingExposure = 1.2;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
 
     this.scene.fog = new THREE.Fog(MIST, 15, 1830);
     this.scene.add(new THREE.HemisphereLight(SKY_LIGHT, new THREE.Color().setRGB(0.1, 0.11, 0.07), 0.47 * Math.PI * 0.8));
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.autoUpdate = false; // drawn again only when what throws a shadow has moved
     this.scene.add(this.sun, this.sun.target);
     this.sky = sky();
     this.scene.add(this.sky);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new THREE.Scene().add(sky())).texture;
-    this.scene.environmentIntensity = 0.12;
-    pmrem.dispose();
+    // The sky also lights the scene a little from every side, once the browser has given a device to draw with.
+    void this.renderer.init().then(() => {
+      if (this.gone) return;
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new THREE.Scene().add(sky())).texture;
+      this.scene.environmentIntensity = 0.12;
+      pmrem.dispose();
+    });
 
-    this.ring = new THREE.LineLoop(
-      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(96 * 3), 3)),
-      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, fog: false, toneMapped: false }),
+    // The brush's ring. A closed line is drawn as an open one whose last point is its first.
+    this.ring = new THREE.Line(
+      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(97 * 3), 3)),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, fog: false }),
     );
     this.ring.frustumCulled = false;
     this.ring.renderOrder = 5;
     this.ring.visible = false;
     this.scene.add(this.ring);
-
-    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.ao = new GTAOPass(this.scene, this.camera, 1, 1);
-    this.ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 1.5, scale: 1.25, samples: 12, screenSpaceRadius: false });
-    this.ao.blendIntensity = 0.9;
-    this.composer.addPass(this.ao);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.09, 0.55, 1.6);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.composer.addPass(new ShaderPass(GRADE));
 
     this.orbit = new OrbitControls(this.camera, this.canvas);
     Object.assign(this.orbit, { enableDamping: true, dampingFactor: 0.09, minDistance: 25, maxDistance: 1300, maxPolarAngle: 1.53, enablePan: true, zoomToCursor: true, screenSpacePanning: false });
@@ -148,17 +144,16 @@ export class View {
     this.watcher.observe(host);
     this.setQuality(this.quality);
     this.orbit.update();
-    this.frame = requestAnimationFrame(this.tick);
+    void this.renderer.setAnimationLoop(this.tick);
   }
 
   setQuality(quality: Quality) {
     this.quality = quality;
     this.level = LEVELS[quality];
-    this.ao.enabled = this.level.ao;
-    this.bloom.enabled = this.level.bloom;
+    this.pipeline?.dispose();
+    this.pipeline = film(this.renderer, this.scene, this.camera, { samples: this.level.samples, shade: this.level.ao, glow: this.level.bloom });
     this.sun.shadow.mapSize.set(this.level.shadow, this.level.shadow);
-    this.sun.shadow.map?.dispose();
-    this.sun.shadow.map = null;
+    this.sun.shadow.needsUpdate = true;
     this.shade.size = 0;
     this.sorted.at.set(1e9, 0, 0);
     this.makeGrass();
@@ -166,6 +161,10 @@ export class View {
   }
   get qualityNow() {
     return this.quality;
+  }
+  /** Which way of drawing the browser gave: WebGPU, or WebGL 2 where it has none. Known once the first frame is drawn. */
+  get drawnWith() {
+    return (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
   }
 
   /** With `free`, one finger or the main button turns the camera; otherwise they paint. */
@@ -201,51 +200,42 @@ export class View {
         scene.updateMatrixWorld(true);
         scene.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return;
-          full.push({ geometry: o.geometry.clone().applyMatrix4(o.matrixWorld), material: (o.material as THREE.MeshStandardMaterial).clone() });
+          full.push({ geometry: o.geometry.clone().applyMatrix4(o.matrixWorld), material: (o.material as THREE.Material).clone() });
         });
         const triangles = full.reduce((n, p) => n + (p.geometry.index?.count ?? p.geometry.getAttribute('position').count) / 3, 0);
         // A pack does not say which of its models are plants. Here a plant is a model with a crown's
         // worth of detail and nothing solid about it: it moves in the wind and shades itself.
-        if (!stiff && triangles >= 600) for (const part of full) this.sway(part.material as THREE.MeshStandardMaterial);
+        if (!stiff && triangles >= 600) for (const part of full) part.material = this.plant(part.material);
         // Far trees are drawn with fewer triangles. Small models are cheap enough as they are.
         const lods = triangles < 600 ? [full, full, full] : [full, [shell(full, 9, 16)], [shell(full, 6, 8)]];
-        this.models.set(id, { lods, rigid: stiff });
+        let tall = 0;
+        for (const { geometry } of full) { geometry.computeBoundingBox(); tall = Math.max(tall, geometry.boundingBox!.max.y); }
+        this.models.set(id, { lods, rigid: stiff, tall });
       }),
     );
   }
 
-  /** Leaves and boughs move a little in the wind; the further from the ground, the more. */
-  private sway(material: THREE.MeshStandardMaterial) {
-    material.onBeforeCompile = (s) => {
-      s.uniforms.uTime = this.shared.uTime;
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOwn;').replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-// Leaves shade each other: darker towards the trunk and towards the ground.
-float open = smoothstep(.15, 2.4, length(vOwn.xz)) * .6 + smoothstep(0., 9., vOwn.y) * .4;
-diffuseColor.rgb *= mix(.34, 1.08, open);`,
-      ).replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
-#if NUM_DIR_LIGHTS > 0
-// Looking towards the sun, the outer leaves let some of it through.
-float through = pow(max(-dot(normalize(vViewPosition), directionalLights[0].direction), 0.), 3.);
-reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * RECIPROCAL_PI * through * open * .55;
-#endif`,
-      );
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vOwn;').replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-vOwn = position;
-#ifdef USE_INSTANCING
-  float lift = max(transformed.y, 0.);
-  float phase = instanceMatrix[3].x * .13 + instanceMatrix[3].z * .17;
-  float gust = sin(uTime * 1.1 + phase) * .6 + sin(uTime * 2.7 + phase * 1.7 + transformed.y * .4) * .4;
-  transformed.x += gust * lift * lift * .0011 + sin(uTime * 3.1 + transformed.z * 2. + phase) * lift * .0035;
-  transformed.z += cos(uTime * .9 + phase * 1.3) * lift * lift * .0007;
-#endif`,
-      );
-    };
+  /** A plant's material: it moves a little in the wind, shades itself, and lets the sun through its outer leaves. */
+  private plant(from: THREE.Material) {
+    const m = open(from);
+    const p = positionGeometry, t = this.u.time;
+    // The further from the ground, the more it moves. A gust passes over the valley, so near trees move together.
+    const lift = max(p.y, 0);
+    const phase: V = positionLocal.x.mul(0.13).add(positionLocal.z.mul(0.17));
+    const gust = sin(t.mul(1.1).add(phase)).mul(0.6).add(sin(t.mul(2.7).add(phase.mul(1.7)).add(p.y.mul(0.4))).mul(0.4));
+    const east = gust.mul(lift).mul(lift).mul(0.0011).add(sin(t.mul(3.1).add(p.z.mul(2)).add(phase)).mul(lift).mul(0.0035));
+    const south = cos(t.mul(0.9).add(phase.mul(1.3))).mul(lift).mul(lift).mul(0.0007);
+    m.positionNode = positionLocal.add(vec3(east, 0, south));
+    // Leaves shade each other: darker towards the trunk and towards the ground.
+    const clear = smoothstep(0.15, 2.4, length(p.xz)).mul(0.6).add(smoothstep(0, 9, p.y).mul(0.4));
+    const base: V = vec4(materialColor as V);
+    const shaded: V = base.rgb.mul(clear.mul(0.74).add(0.34));
+    m.colorNode = vec4(shaded, base.a);
+    // Looking towards the sun, the outer leaves let some of it through.
+    const through = pow(max(dot(normalize(positionWorld.sub(cameraPosition)), xyz(SUN)), 0), 3);
+    const leaf: V = m.vertexColors ? shaded.mul(vertexColor().rgb) : shaded;
+    m.emissiveNode = leaf.mul(rgb(SUN_COLOUR)).mul(through.mul(clear).mul((SUN_POWER / Math.PI) * 0.55));
+    return m;
   }
 
   // ---- the build
@@ -261,7 +251,7 @@ vOwn = position;
       let low = Infinity;
       for (let i = 0; i < water[1]; i++) low = Math.min(low, built.floats[water[0] + i]);
       this.waterGoal = low;
-      if (!this.things.size) this.shared.uLevel.value = low;
+      if (!this.things.size) this.u.level.value = low;
     }
     this.paint(built);
 
@@ -270,8 +260,9 @@ vOwn = position;
       kept.add(name);
       const old = this.things.get(name);
       const same = old?.asset === asset && Math.hypot(old.x - x, old.y - y) < 30;
-      const thing: Thing = same ? old : { asset, x, y, z, turn: 0, size, shown: 1, goal: 1, height: z, wait: 0 };
-      Object.assign(thing, { x, y, height: z, turn: Math.PI - (bearing * Math.PI) / 180, size, goal: 1 });
+      // What stood here in the last build keeps its height for now, and follows the land to its new one.
+      const thing: Thing = same ? old : { asset, x, y, z, turn: 0, size, height: z };
+      Object.assign(thing, { x, y, height: z, turn: Math.PI - (bearing * Math.PI) / 180, size });
       this.things.set(name, thing);
     }
     // What the new build no longer places is gone at once: nothing here pretends to grow or wither.
@@ -282,13 +273,8 @@ vOwn = position;
 
   private settle() {
     this.now.set(this.goal);
-    this.shared.uLevel.value = this.waterGoal;
-    for (const [name, t] of this.things) {
-      if (!t.goal) this.things.delete(name);
-      t.shown = t.goal;
-      t.z = t.height;
-      t.wait = 0;
-    }
+    this.u.level.value = this.waterGoal;
+    for (const t of this.things.values()) t.z = t.height;
   }
 
   /** The ground's materials: each one's share at every post, drawn in the colour its pack gives it. */
@@ -301,9 +287,9 @@ vOwn = position;
       const out = data[n >> 2];
       for (let i = 0; i < g.nx * g.ny; i++) out[i * 4 + (n & 3)] = Math.round(Math.min(1, Math.max(0, built.floats[from + i])) * 255);
       const rgb = this.paints.get(name) ?? [0.4, 0.4, 0.4];
-      this.shared.uColours.value[n].set(rgb[0], rgb[1], rgb[2]);
+      this.u.colours[n].value.set(rgb[0], rgb[1], rgb[2]);
     });
-    for (let n = names.length; n < 8; n++) this.shared.uColours.value[n].set(0, 0, 0);
+    for (let n = names.length; n < 8; n++) this.u.colours[n].value.set(0, 0, 0);
     data.forEach((bytes, n) => {
       (this.weights[n].image.data as Uint8Array).set(bytes);
       this.weights[n].needsUpdate = true;
@@ -319,9 +305,10 @@ vOwn = position;
     this.marks!.needsUpdate = true;
   }
 
-  /** Makes the land, the water and their textures for a grid of this size. */
+
+  /** Makes the land, the water, the grass and their textures for a grid of this size. */
   private lay(g: Grid, start: Float32Array) {
-    for (const old of [this.land, this.sea]) if (old) { this.scene.remove(old); old.geometry.dispose(); }
+    for (const old of [this.land, this.sea]) if (old) { this.scene.remove(old); old.geometry.dispose(); (old.material as THREE.Material).dispose(); }
     this.grid = g;
     const count = g.nx * g.ny;
     this.now = Float32Array.from(start);
@@ -339,13 +326,10 @@ vOwn = position;
     this.marks?.dispose();
     this.marks = new THREE.DataTexture(new Uint8Array(count * 2), g.nx, g.ny, THREE.RGFormat);
     this.marks.magFilter = this.marks.minFilter = THREE.LinearFilter;
-    Object.assign(this.shared.uMarks, { value: this.marks });
-    this.shared.uPosts.value.set(g.x, g.y, 1 / g.r, g.nx);
-    Object.assign(this.shared.uHeight, { value: this.heightMap });
-    Object.assign(this.shared.uW0, { value: this.weights[0] });
-    Object.assign(this.shared.uW1, { value: this.weights[1] });
+    this.u.posts.value.set(g.x, g.y, 1 / g.r, 0);
+    this.u.cells.value.set(g.nx, g.ny);
     // A post's centre is a texel's centre.
-    this.shared.uGrid.value.set(g.x - g.r / 2, g.y - g.r / 2, 1 / (g.nx * g.r), 1 / (g.ny * g.r));
+    this.u.grid.value.set(g.x - g.r / 2, g.y - g.r / 2, 1 / (g.nx * g.r), 1 / (g.ny * g.r));
 
     const geometry = new THREE.BufferGeometry();
     const position = new Float32Array(count * 3);
@@ -369,61 +353,54 @@ vOwn = position;
     this.land.castShadow = this.land.receiveShadow = true;
     this.sea = this.makeSea(g);
     this.scene.add(this.land, this.sea);
+    this.makeGrass();
+  }
+
+  /** The ground's colour at a place in the grid's textures: its pack's colours, each by its material's share there. */
+  private mixed(uv: V): V {
+    const a: V = texture(this.weights[0], uv), b: V = texture(this.weights[1], uv);
+    let paint: V = vec3(0), total: V = float(0);
+    [a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a].forEach((share: V, n) => {
+      // Sharpened, so two materials meet along a line and not across a wide smear.
+      const k: V = share.mul(share).mul(share.mul(-2).add(3));
+      paint = paint.add(this.u.colours[n].mul(k.mul(k)));
+      total = total.add(k.mul(k));
+    });
+    return paint.div(max(total, 1e-4));
   }
 
   private makeGround() {
-    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, metalness: 0 });
-    material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.shared);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>
-varying vec3 vAt;
-uniform sampler2D uW0, uW1, uMarks;
-uniform vec3 uColours[8];
-uniform vec4 uGrid;
-uniform float uLevel;
-${NOISE}
-float relief(vec2 p, float steep) { return fbm2(p * .9) * .55 + n2(p * 3.7) * .25 + steep * n2(vec2(p.x * .35 + p.y * .2, vAt.y * 1.6)) * 1.2; }`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-vec2 plan = vec2(vAt.x, -vAt.z);
-float steep = smoothstep(.34, .72, 1. - abs(dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))));
-// Where two materials meet, the line wanders as it does on real ground.
-vec2 wander = (vec2(n2(plan * .09), n2(plan * .09 + 31.)) - .5) * 9. + (vec2(n2(plan * .43), n2(plan * .43 + 7.)) - .5) * 2.4;
-vec2 uv = (plan + wander - uGrid.xy) * uGrid.zw;
-vec4 a = texture2D(uW0, uv), b = texture2D(uW1, uv);
-float w[8];
-w[0] = a.r; w[1] = a.g; w[2] = a.b; w[3] = a.a; w[4] = b.r; w[5] = b.g; w[6] = b.b; w[7] = b.a;
-vec3 paint = vec3(0.); float total = 0.;
-for (int i = 0; i < 8; i++) { float k = w[i] * w[i] * (3. - 2. * w[i]); k *= k; paint += uColours[i] * k; total += k; }
-paint /= max(total, 1e-4);
-float grain = fbm2(plan * .55) * .6 + n2(plan * 2.9) * .25 + n2(plan * .045) * .45;
-paint *= .7 + grain * .5;
-// Steep ground shows its beds: darker, with streaks that follow the height.
-float beds = n2(vec2(plan.x * .05 + plan.y * .03, vAt.y * .42 + n2(plan * .03) * 5.));
-paint = mix(paint, paint * (.55 + beds * .55), steep);
-// A road's track: gravel worn in two ruts, grass creeping in from its edges and along its crown.
-float way = texture2D(uMarks, (plan - uGrid.xy) * uGrid.zw).r * ${WAY_REACH}. + (n2(plan * .7) - .5) * .7;
-vec3 gravel = vec3(.47, .41, .33) * (.72 + n2(plan * 5.) * .3 + n2(plan * 17.) * .16);
-gravel *= 1. - smoothstep(.5, .1, abs(way - .95)) * .22;
-gravel = mix(gravel, paint, smoothstep(.5, .0, way) * smoothstep(.35, .7, n2(plan * 1.9)) * .8);
-paint = mix(paint, mix(paint, gravel, .35), smoothstep(4.2, 2.2, way));
-paint = mix(paint, gravel, smoothstep(2.25, 1.75, way));
-// Wet at the water's edge, darker under it.
-paint *= mix(1., .58, smoothstep(uLevel + 1.1, uLevel - .15, vAt.y));
-diffuseColor.rgb = paint;`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{
-  vec2 plan = vec2(vAt.x, -vAt.z);
-  float reach = 1. - smoothstep(45., 380., length(vViewPosition));
-  float steep = smoothstep(.34, .72, 1. - abs(dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz))));
-  float bump = relief(plan, steep) * (.16 + steep * .5) * reach;
-  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1);
-  normal = normalize(abs(det) * normal - sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2));
-}`);
-    };
+    const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.94, metalness: 0 });
+    const u = this.u, at = positionWorld;
+    const plan: V = vec2(at.x, at.z.negate());
+    const steep: V = smoothstep(0.34, 0.72, float(1).sub(abs(normalize(normalWorldGeometry).y)));
+    // Where two materials meet, the line wanders as it does on real ground.
+    const wander = vec2(n2(plan.mul(0.09)), n2(plan.mul(0.09).add(31))).sub(0.5).mul(9).add(vec2(n2(plan.mul(0.43)), n2(plan.mul(0.43).add(7))).sub(0.5).mul(2.4));
+    let paint: V = this.mixed(plan.add(wander).sub(u.grid.xy).mul(u.grid.zw));
+    const grain = fbm2(plan.mul(0.55)).mul(0.6).add(n2(plan.mul(2.9)).mul(0.25)).add(n2(plan.mul(0.045)).mul(0.45));
+    paint = paint.mul(grain.mul(0.5).add(0.7));
+    // Steep ground shows its beds: darker, with streaks that follow the height.
+    const beds = n2(vec2(plan.x.mul(0.05).add(plan.y.mul(0.03)), at.y.mul(0.42).add(n2(plan.mul(0.03)).mul(5))));
+    paint = mix(paint, paint.mul(beds.mul(0.55).add(0.55)), steep);
+    // A road's track: gravel worn in two ruts, grass creeping in from its edges and along its crown.
+    const way: V = texture(this.marks!, plan.sub(u.grid.xy).mul(u.grid.zw)).r.mul(WAY_REACH).add(n2(plan.mul(0.7)).sub(0.5).mul(0.7));
+    let gravel: V = vec3(0.47, 0.41, 0.33).mul(n2(plan.mul(5)).mul(0.3).add(n2(plan.mul(17)).mul(0.16)).add(0.72));
+    gravel = gravel.mul(float(1).sub(fall(0.1, 0.5, abs(way.sub(0.95))).mul(0.22)));
+    gravel = mix(gravel, paint, fall(0, 0.5, way).mul(smoothstep(0.35, 0.7, n2(plan.mul(1.9)))).mul(0.8));
+    paint = mix(paint, mix(paint, gravel, 0.35), fall(2.2, 4.2, way));
+    paint = mix(paint, gravel, fall(1.75, 2.25, way));
+    // Wet at the water's edge, darker under it.
+    paint = paint.mul(float(1).sub(fall(u.level.sub(0.15), u.level.add(1.1), at.y).mul(0.42)));
+    material.colorNode = paint;
+
+    // Small relief the height field is too coarse to hold, fading with distance.
+    const reach = float(1).sub(smoothstep(45, 380, length(positionView)));
+    const relief = fbm2(plan.mul(0.9)).mul(0.55).add(n2(plan.mul(3.7)).mul(0.25)).add(steep.mul(n2(vec2(plan.x.mul(0.35).add(plan.y.mul(0.2)), at.y.mul(1.6)))).mul(1.2));
+    const bump: V = relief.mul(steep.mul(0.5).add(0.16)).mul(reach);
+    const flat: V = normalize(normalViewGeometry);
+    const sx = positionView.dFdx(), sy = positionView.dFdy();
+    const r1 = cross(sy, flat), r2 = cross(flat, sx), det = dot(sx, r1);
+    material.normalNode = normalize(flat.mul(abs(det)).sub(r1.mul(bump.dFdx()).add(r2.mul(bump.dFdy())).mul(sign(det))));
     return material;
   }
 
@@ -432,80 +409,54 @@ diffuseColor.rgb = paint;`)
    * tuft that leaves one side of the square comes back in on the other, standing on the ground there.
    */
   private makeGrass() {
-    if (this.grass) { this.scene.remove(this.grass); this.grass.geometry.dispose(); this.grass.material.dispose(); this.grass = null; }
+    if (this.grass) { this.scene.remove(this.grass); this.grass.geometry.dispose(); (this.grass.material as THREE.Material).dispose(); this.grass = null; }
     const { tufts, span } = this.level;
-    if (!tufts) return;
-    const blade = tuft();
+    if (!tufts || !this.grid) return;
+    const side = Math.floor(Math.sqrt(tufts));
     const geometry = new THREE.InstancedBufferGeometry();
-    // The shape rides in its own attribute, so a pass that draws the scene with another material draws nothing here.
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(blade.length), 3));
-    geometry.setAttribute('aBlade', new THREE.Float32BufferAttribute(blade, 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(blade.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const side = Math.floor(Math.sqrt(tufts)), root = new Float32Array(side * side * 4);
-    let seed = 7;
-    const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    for (let j = 0, k = 0; j < side; j++) for (let i = 0; i < side; i++, k += 4) {
-      root[k] = ((i + random()) / side) * span;
-      root[k + 1] = ((j + random()) / side) * span;
-      root[k + 2] = random();
-      root[k + 3] = random();
-    }
-    geometry.setAttribute('aRoot', new THREE.InstancedBufferAttribute(root, 4));
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(tuft(), 3));
     geometry.instanceCount = side * side;
-    this.shared.uSpan.value = span;
+    const u = this.u, t = u.time;
+    u.span.value = span;
+    const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
 
-    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
-    material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.shared);
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', `#include <common>
-attribute vec3 aBlade;
-attribute vec4 aRoot;
-uniform sampler2D uHeight, uMarks, uW0, uW1;
-uniform vec3 uColours[8];
-uniform vec4 uGrid, uPosts;
-uniform vec3 uFocus, uEye;
-uniform float uSpan, uLevel, uTime;
-varying vec3 vTint;
-${NOISE}
-float post(ivec2 p) { return texelFetch(uHeight, p, 0).r; }`)
-        .replace('#include <begin_vertex>', `
-vec2 from = mod(aRoot.xy - uFocus.xz + uSpan * .5, uSpan) - uSpan * .5;
-vec2 at = uFocus.xz + from;
-vec2 plan = vec2(at.x, -at.y);
-vec2 uv = (plan - uGrid.xy) * uGrid.zw;
-// The ground exactly as its triangles draw it, so a root is neither buried nor in the air.
-vec2 cell = clamp((plan - uPosts.xy) * uPosts.z, vec2(0.), vec2(textureSize(uHeight, 0)) - 1.001);
-ivec2 c = ivec2(cell); vec2 f = fract(cell);
-float ha = post(c), hb = post(c + ivec2(1, 0)), hc = post(c + ivec2(0, 1)), hd = post(c + ivec2(1, 1));
-float ground = f.x > f.y ? ha + (hb - ha) * f.x + (hd - hb) * f.y : ha + (hc - ha) * f.y + (hd - hc) * f.x;
-float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
-float cover = texture2D(uMarks, uv).g;
-float away = distance(uEye, vec3(at.x, ground, at.y));
-// Thicker cover keeps more of the tufts; far ones shrink away before the square's edge.
-float size = (.42 + .5 * aRoot.w) * step(aRoot.z, cover * 1.15 - .08) * step(uLevel + .2, ground) * inside;
-size *= (1. - smoothstep(.72, .98, length(from) / (uSpan * .5))) * (1. - smoothstep(95., 150., away));
-float turn = aRoot.w * 6.2832;
-vec3 shape = vec3(aBlade.x * cos(turn) - aBlade.z * sin(turn), aBlade.y, aBlade.x * sin(turn) + aBlade.z * cos(turn));
-// From further off a blade is drawn wider, so it does not fall between pixels.
-shape.xz *= 1. + away * .028;
-float gust = sin(uTime * 1.3 + at.x * .21 + at.y * .17) * .6 + sin(uTime * 3.4 + at.x * 1.1 - at.y * .7) * .3 + sin(uTime * .5 - at.x * .04 + at.y * .05);
-vec3 transformed = vec3(at.x, ground - .05, at.y) + (shape + vec3(gust, 0., gust * .45) * aBlade.y * aBlade.y * .13) * size;
-// The colour of the ground it stands on, darker at the root where blades shade each other.
-vec4 wa = texture2D(uW0, uv), wb = texture2D(uW1, uv);
-float w[8];
-w[0] = wa.r; w[1] = wa.g; w[2] = wa.b; w[3] = wa.a; w[4] = wb.r; w[5] = wb.g; w[6] = wb.b; w[7] = wb.a;
-vec3 paint = vec3(0.); float total = 0.;
-for (int i = 0; i < 8; i++) { float k = w[i] * w[i] * (3. - 2. * w[i]); k *= k; paint += uColours[i] * k; total += k; }
-paint = paint / max(total, 1e-4) * (.72 + fbm2(plan * .55) * .3 + n2(plan * .045) * .22);
-vec3 tip = mix(vec3(1.02, 1.3, .78), vec3(1.42, 1.34, .72), smoothstep(.68, 1., aRoot.z));
-vTint = paint * mix(vec3(.5), tip, aBlade.y);`);
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint;')
-        // Lit as the ground under it is, whichever way a blade faces.
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);');
-    };
+    // Each tuft's place in the square comes from its number alone: no list of places is kept.
+    const pick = (n: number): V => hash(instanceIndex.add(n * side * side));
+    const number = float(instanceIndex), row = floor(number.div(side)), column = number.sub(row.mul(side));
+    const root = vec2(column.add(pick(0)), row.add(pick(1))).mul(span / side);
+    const kind = pick(2), own = pick(3);
+    const half = u.span.mul(0.5);
+    const wrapped: V = root.sub(u.focus.xz).add(half);
+    const from: V = wrapped.sub(floor(wrapped.div(u.span)).mul(u.span)).sub(half);
+    const at: V = u.focus.xz.add(from);
+    const plan: V = vec2(at.x, at.y.negate());
+    const uv: V = plan.sub(u.grid.xy).mul(u.grid.zw);
+    // The ground exactly as its triangles draw it, so a root is neither buried nor in the air.
+    const cell: V = clamp(plan.sub(u.posts.xy).mul(u.posts.z), vec2(0), u.cells.sub(1.001));
+    const corner = ivec2(cell), f: V = fract(cell);
+    const post = (dx: number, dy: number): V => textureLoad(this.heightMap!, corner.add(ivec2(dx, dy))).r;
+    const ha = post(0, 0), hb = post(1, 0), hc = post(0, 1), hd = post(1, 1);
+    const ground: V = select(f.x.greaterThan(f.y), ha.add(hb.sub(ha).mul(f.x)).add(hd.sub(hb).mul(f.y)), ha.add(hc.sub(ha).mul(f.y)).add(hd.sub(hc).mul(f.x)));
+    const inside = step(0, uv.x).mul(step(uv.x, 1)).mul(step(0, uv.y)).mul(step(uv.y, 1));
+    const cover: V = texture(this.marks!, uv).g;
+    const away = distance(cameraPosition, vec3(at.x, ground, at.y));
+    // Thicker cover keeps more of the tufts; far ones shrink away before the square's edge.
+    const size: V = own.mul(0.5).add(0.42).mul(step(kind, cover.mul(1.15).sub(0.08))).mul(step(u.level.add(0.2), ground)).mul(inside)
+      .mul(fall(0.72, 0.98, length(from).div(half))).mul(fall(95, 150, away));
+    const turn = own.mul(Math.PI * 2);
+    const blade = positionGeometry;
+    // From further off a blade is drawn wider, so it does not fall between pixels.
+    const wide = away.mul(0.028).add(1);
+    const shape = vec3(blade.x.mul(cos(turn)).sub(blade.z.mul(sin(turn))).mul(wide), blade.y, blade.x.mul(sin(turn)).add(blade.z.mul(cos(turn))).mul(wide));
+    const gust = sin(t.mul(1.3).add(at.x.mul(0.21)).add(at.y.mul(0.17))).mul(0.6).add(sin(t.mul(3.4).add(at.x.mul(1.1)).sub(at.y.mul(0.7))).mul(0.3)).add(sin(t.mul(0.5).sub(at.x.mul(0.04)).add(at.y.mul(0.05))));
+    const bend = vec3(gust, 0, gust.mul(0.45)).mul(blade.y.mul(blade.y).mul(0.13));
+    material.positionNode = vec3(at.x, ground.sub(0.05), at.y).add(shape.add(bend).mul(size));
+    // The colour of the ground it stands on, darker at the root where blades shade each other.
+    const paint = this.mixed(uv).mul(fbm2(plan.mul(0.55)).mul(0.3).add(n2(plan.mul(0.045)).mul(0.22)).add(0.72));
+    const tip = mix(vec3(1.02, 1.3, 0.78), vec3(1.42, 1.34, 0.72), smoothstep(0.68, 1, kind));
+    material.colorNode = paint.mul(mix(vec3(0.5), tip, blade.y)).toVertexStage(); // worked out once a corner, not once a pixel
+    // Lit as the ground under it is, whichever way a blade faces.
+    material.normalNode = transformNormalToView(vec3(0, 1, 0));
     this.grass = new THREE.Mesh(geometry, material);
     this.grass.frustumCulled = false;
     this.grass.receiveShadow = true;
@@ -514,68 +465,45 @@ vTint = paint * mix(vec3(.5), tip, aBlade.y);`);
 
   /** The water: its colour comes from the compiled depth, as in the film. */
   private makeSea(g: Grid) {
-    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0, transparent: true });
-    material.envMapIntensity = 5;
-    material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.shared);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nuniform float uLevel;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = uLevel;\nvAt = vec3(position.x, uLevel, position.z);');
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>
-varying vec3 vAt;
-uniform sampler2D uHeight;
-uniform vec4 uGrid;
-uniform float uLevel, uTime;
-${NOISE}
-float chop(vec2 p) { return fbm2(p * vec2(.25, 1.11) * 1.26 + vec2(uTime * .11, uTime * .23)) * .6 + fbm2(p * vec2(.9, .5) * .7 - vec2(uTime * .17, 0.)) * .4; }
-vec3 ramp(float f) {
-  vec3 c = mix(vec3(.92, .99, 1.), vec3(.82, .96, .9), smoothstep(0., .31, f));
-  c = mix(c, vec3(.065, .62, .52), smoothstep(.31, .42, f));
-  c = mix(c, vec3(.017, .29, .34), smoothstep(.42, .8, f));
-  return mix(c, vec3(.002, .075, .16), smoothstep(.8, 1., f));
-}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-vec2 plan = vec2(vAt.x, -vAt.z);
-vec2 uv = (plan - uGrid.xy) * uGrid.zw;
-float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
-float deep = mix(5., uLevel - texture2D(uHeight, clamp(uv, .002, .998)).r, inside);
-float away = length(vViewPosition);
-// Far off, the ripples are smaller than a pixel: use what they average to.
-float ripple = mix(chop(plan), .5, smoothstep(30., 260., away));
-// A wash that runs up the shore and back.
-float wash = sin(deep * 9. - uTime * 1.2 + n2(plan * .12) * 6.) * .5 + .5;
-float f = .2 + deep * .13 + (ripple - .5) * .2;
-vec3 water = ramp(f);
-float foam = smoothstep(.32, .02, deep) * (.55 + wash * .45);
-diffuseColor.rgb = mix(water, vec3(.92, .99, 1.), foam);
-diffuseColor.a = smoothstep(-.04, .04, deep) * clamp(.62 + deep * .5 + foam, 0., 1.);`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{
-  vec2 plan = vec2(vAt.x, -vAt.z);
-  float e = .35;
-  float c = chop(plan);
-  vec2 tilt = vec2(chop(plan + vec2(e, 0.)) - c, chop(plan + vec2(0., e)) - c) / e;
-  float calm = 1. - smoothstep(25., 240., length(vViewPosition)) * .85;
-  normal = normalize((viewMatrix * vec4(-tilt.x * .32 * calm, 1., tilt.y * .32 * calm, 0.)).xyz);
-}`)
-        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-// Far water is many small waves in one pixel: its shine is wider and weaker.
-roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-{
-  // The sun on the water is a scatter of glints off the waves that face it, not one white sheet.
-  vec2 plan = vec2(vAt.x, -vAt.z);
-  float glint = smoothstep(.52, .8, n2(plan * 1.7 + vec2(uTime * .9, -uTime * .6)) * .6 + n2(plan * .31 - uTime * .12) * .4);
-  reflectedLight.directSpecular = min(reflectedLight.directSpecular * (.05 + glint * .5), vec3(5.));
-}`);
+    const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.16, metalness: 0, transparent: true });
+    const u = this.u, t = u.time;
+    // One flat sheet, far wider than the grid, lifted to the water level.
+    material.positionNode = vec3(positionLocal.x, u.level, positionLocal.z);
+    const plan: V = vec2(positionWorld.x, positionWorld.z.negate());
+    const chop = (p: V): V => fbm2(p.mul(vec2(0.25, 1.11)).mul(1.26).add(vec2(t.mul(0.11), t.mul(0.23)))).mul(0.6).add(fbm2(p.mul(vec2(0.9, 0.5)).mul(0.7).sub(vec2(t.mul(0.17), 0))).mul(0.4));
+    const ramp = (f: V): V => {
+      let c: V = mix(vec3(0.92, 0.99, 1), vec3(0.82, 0.96, 0.9), smoothstep(0, 0.31, f));
+      c = mix(c, vec3(0.065, 0.62, 0.52), smoothstep(0.31, 0.42, f));
+      c = mix(c, vec3(0.017, 0.29, 0.34), smoothstep(0.42, 0.8, f));
+      return mix(c, vec3(0.002, 0.075, 0.16), smoothstep(0.8, 1, f));
     };
+    const uv: V = plan.sub(u.grid.xy).mul(u.grid.zw);
+    const inside = step(0, uv.x).mul(step(uv.x, 1)).mul(step(0, uv.y)).mul(step(uv.y, 1));
+    const deep: V = mix(float(5), u.level.sub(texture(this.heightMap!, clamp(uv, 0.002, 0.998)).r), inside);
+    const away = length(positionView);
+    // Far off, the ripples are smaller than a pixel: use what they average to.
+    const ripple = mix(chop(plan), float(0.5), smoothstep(30, 260, away));
+    // A wash that runs up the shore and back.
+    const wash = sin(deep.mul(9).sub(t.mul(1.2)).add(n2(plan.mul(0.12)).mul(6))).mul(0.5).add(0.5);
+    const foam = fall(0.02, 0.32, deep).mul(wash.mul(0.45).add(0.55));
+    const water = ramp(deep.mul(0.13).add(0.2).add(ripple.sub(0.5).mul(0.2)));
+    material.colorNode = vec4(mix(water, vec3(0.92, 0.99, 1), foam), smoothstep(-0.04, 0.04, deep).mul(clamp(deep.mul(0.5).add(0.62).add(foam), 0, 1)));
+
+    const e = 0.35, here = chop(plan);
+    const tilt: V = vec2(chop(plan.add(vec2(e, 0))).sub(here), chop(plan.add(vec2(0, e))).sub(here)).div(e);
+    const calm = float(1).sub(smoothstep(25, 240, away).mul(0.85)).mul(0.32);
+    material.normalNode = transformNormalToView(normalize(vec3(tilt.x.negate().mul(calm), 1, tilt.y.mul(calm))));
+    // Far water is many small waves in one pixel: its shine is wider and weaker.
+    material.roughnessNode = mix(float(0.16), float(0.42), smoothstep(30, 420, away));
+    const glint = smoothstep(0.52, 0.8, n2(plan.mul(1.7).add(vec2(t.mul(0.9), t.mul(-0.6)))).mul(0.6).add(n2(plan.mul(0.31).sub(t.mul(0.12))).mul(0.4)));
+    material.setupLightingModel = () => new Glinting(glint);
+
     const width = (g.nx - 1) * g.r, depth = (g.ny - 1) * g.r;
-    // One flat sheet, far wider than the grid; the shader lifts it to the water level.
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2).translate(g.x + width / 2, 0, -(g.y + depth / 2)), material);
     sea.receiveShadow = true;
     sea.frustumCulled = false;
     return sea;
   }
-
 
   // ---- reading the land
 
@@ -587,7 +515,7 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + g.nx] * (1 - a) + h[k + g.nx + 1] * a) * b;
   }
   private surfaceAt(x: number, y: number) {
-    return Math.max(this.shared.uLevel.value, this.heightAt(x, y));
+    return Math.max(this.u.level.value, this.heightAt(x, y));
   }
 
   /** Where the pointer meets the land or the water, in via's metres. */
@@ -624,7 +552,7 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     if (!this.brush) return;
     const p = this.ring.geometry.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
-      const a = (i / p.count) * Math.PI * 2;
+      const a = (i / (p.count - 1)) * Math.PI * 2;
       const x = this.brush.at[0] + Math.cos(a) * this.brush.size, y = this.brush.at[1] + Math.sin(a) * this.brush.size;
       p.setXYZ(i, x, this.surfaceAt(x, y) + 0.5, -y);
     }
@@ -648,6 +576,7 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     p.needsUpdate = q.needsUpdate = this.heightMap!.needsUpdate = true;
   }
 
+
   /** Sorts every placed model into near, middle and far by its distance from the eye, and writes where each stands. */
   private place() {
     const eye = this.camera.position;
@@ -655,13 +584,28 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     this.sorted.at.copy(eye);
     this.sorted.dir.copy(ahead);
     const { near, mid } = this.level;
+    // What the eye can see, and a little past its edges, so that turning shows nothing coarse before the next sort.
+    const lens = this.camera, up0 = Math.tan((lens.fov * Math.PI) / 360), spare = 0.16;
+    const tall = Math.tan(Math.atan(up0) + spare), wide = Math.tan(Math.atan(up0 * lens.aspect) + spare);
+    const wider = new THREE.Matrix4().makePerspective(-wide * lens.near, wide * lens.near, tall * lens.near, -tall * lens.near, lens.near, lens.far);
+    lens.updateMatrixWorld();
+    const seen = new THREE.Frustum().setFromProjectionMatrix(wider.multiply(lens.matrixWorldInverse));
+    const ball = new THREE.Sphere();
     const groups = new Map<string, Thing[][]>();
     for (const t of this.things.values()) {
       const dx = t.x - eye.x, dz = -t.y - eye.z, far = Math.hypot(dx, dz, t.z - eye.y);
       // Behind the eye and too far to throw a shadow into view: not drawn.
       if (dx * ahead.x + dz * ahead.z < -90 && far > 140) continue;
+      const height = (this.models.get(t.asset)?.tall ?? 8) * t.size;
+      // How far a model keeps its detail goes by how tall it stands: a bush is a few pixels where a fir is not.
+      const keeps = Math.min(1.25, Math.max(0.3, height / 9));
+      let lod = far < near * keeps ? 0 : far < mid * keeps ? 1 : 2;
+      // Out of sight, a model is only there for the shadow it may throw into view: its outline does.
+      ball.center.set(t.x, t.z + height / 2, -t.y);
+      ball.radius = height * 0.75 + 2;
+      if (!seen.intersectsSphere(ball)) lod = far < near ? Math.max(lod, 1) : 2;
       const lists = groups.get(t.asset) ?? groups.set(t.asset, [[], [], []]).get(t.asset)!;
-      lists[far < near * t.size ? 0 : far < mid * t.size ? 1 : 2].push(t);
+      lists[lod].push(t);
     }
     for (const [asset, lods] of this.batches) if (!groups.has(asset)) for (const meshes of lods) for (const m of meshes) m.count = 0;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), s = new THREE.Vector3();
@@ -683,14 +627,13 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
           });
         }
         list.forEach((t, i) => {
-          const grow = t.shown * t.shown * (3 - 2 * t.shown);
-          m.compose(at.set(t.x, t.z, -t.y), q.setFromAxisAngle(up, t.turn), s.setScalar(Math.max(1e-4, t.size * grow)));
+          m.compose(at.set(t.x, t.z, -t.y), q.setFromAxisAngle(up, t.turn), s.setScalar(t.size));
           for (const mesh of meshes) mesh.setMatrixAt(i, m);
         });
         for (const mesh of meshes) { mesh.count = list.length; mesh.instanceMatrix.needsUpdate = true; }
       });
     }
-    this.renderer.shadowMap.needsUpdate = true;
+    this.sun.shadow.needsUpdate = true;
   }
 
   /** Keeps the sun's shadow over the part of the valley in view. */
@@ -710,15 +653,17 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     this.sun.shadow.camera.updateProjectionMatrix();
     this.sun.shadow.normalBias = (size * 2) / this.level.shadow * 2.2;
     this.sun.target.updateMatrixWorld();
-    this.renderer.shadowMap.needsUpdate = true;
+    this.sun.shadow.needsUpdate = true;
   }
 
   private tick = (time: number) => {
-    this.frame = requestAnimationFrame(this.tick);
-    const dt = Math.max(0, Math.min(0.05, (time - this.last) / 1000 || 0));
-    // Too slow for this machine: step the quality down, once it is clear it is not a hiccup.
-    if (this.last && !this.settling && this.quality !== 'low') {
-      this.slow = time - this.last > 30 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    this.started = true;
+    const gap = time - this.last;
+    const dt = Math.max(0, Math.min(0.05, gap / 1000 || 0));
+    // Too slow for this machine: step the quality down, once it is clear it is not a hiccup. A long
+    // gap is a page that was out of view, not a slow frame.
+    if (this.last && !this.settling && this.quality !== 'low' && gap < 250 && document.visibilityState === 'visible') {
+      this.slow = gap > 30 ? this.slow + 1 : Math.max(0, this.slow - 2);
       if (this.slow > 90) { this.slow = 0; this.setQuality(this.quality === 'high' ? 'medium' : 'low'); }
     }
     this.last = time;
@@ -729,6 +674,7 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     if (this.camera.position.y < floor) this.camera.position.y = floor;
 
     if (this.settling) {
+      // The land and the water move from the last build to the new one over a moment.
       const k = 1 - Math.exp(-dt * 12);
       let left = 0;
       for (let i = 0; i < this.now.length; i++) {
@@ -736,19 +682,10 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
         this.now[i] += d * k;
         if (d > left || -d > left) left = Math.abs(d);
       }
-      const rise = this.waterGoal - this.shared.uLevel.value;
-      this.shared.uLevel.value += rise * k;
-      let busy = left > 0.01 || Math.abs(rise) > 0.005;
-      for (const [name, t] of this.things) {
-        t.z += (t.height - t.z) * k;
-        if (t.wait > 0) { t.wait -= dt; busy = true; continue; }
-        if (t.shown !== t.goal) {
-          busy = true;
-          t.shown = t.goal ? Math.min(1, t.shown + dt * 2.6) : Math.max(0, t.shown - dt * 5);
-          if (!t.shown && !t.goal) this.things.delete(name);
-        }
-      }
-      if (!busy) { this.settle(); this.settling = false; }
+      const rise = this.waterGoal - this.u.level.value;
+      this.u.level.value += rise * k;
+      for (const t of this.things.values()) t.z += (t.height - t.z) * k;
+      if (left <= 0.01 && Math.abs(rise) <= 0.005) { this.settle(); this.settling = false; }
       this.drape();
       this.place();
     } else {
@@ -759,41 +696,32 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     if (this.grass) {
       // The square of grass sits ahead of the eye, and is put away when the eye is high above the ground.
       const eye = this.camera.position, ahead = this.camera.getWorldDirection(new THREE.Vector3());
-      const reach = this.shared.uSpan.value * 0.4;
-      this.shared.uFocus.value.set(eye.x + ahead.x * reach, 0, eye.z + ahead.z * reach);
-      this.shared.uEye.value.copy(eye);
+      const reach = this.u.span.value * 0.4;
+      this.u.focus.value.set(eye.x + ahead.x * reach, 0, eye.z + ahead.z * reach);
       this.grass.visible = eye.y - this.surfaceAt(eye.x, -eye.z) < 170;
     }
-    if (!this.still) this.shared.uTime.value = time / 1000;
+    if (!this.still) this.u.time.value = time / 1000;
     this.drawRing();
     this.sky.position.copy(this.camera.position);
     this.sky.scale.setScalar(4000);
-    this.composer.render(dt);
+    this.pipeline?.render();
   };
 
   /** Runs the scene forward without waiting for the screen: for checks, and for a page that is not in view. */
   advance(seconds: number) {
-    cancelAnimationFrame(this.frame);
+    if (!this.started) return;
     for (let t = 0; t < seconds; t += 1 / 30) {
       this.tick(this.last + 1000 / 30);
       this.slow = 0;
-      cancelAnimationFrame(this.frame);
     }
     this.last = performance.now();
-    this.frame = requestAnimationFrame(this.tick);
   }
 
   private fit() {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h) return;
-    const pixels = Math.min(devicePixelRatio, this.level.pixels);
-    this.renderer.setPixelRatio(pixels);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.level.pixels));
     this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(pixels);
-    this.composer.setSize(w, h);
-    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
-      if (target.samples !== this.level.samples) { target.samples = this.level.samples; target.dispose(); }
-    }
     this.camera.aspect = w / h;
     // The film's lens across a wide frame; a tall frame keeps its width of view.
     this.camera.fov = Math.min(62, (2 * Math.atan(Math.tan((63.6 * Math.PI) / 360) / Math.max(w / h, 0.9)) * 180) / Math.PI);
@@ -801,11 +729,12 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
+    this.gone = true;
+    void this.renderer.setAnimationLoop(null);
     this.untrack();
     this.watcher.disconnect();
     this.orbit.dispose();
-    this.composer.dispose();
+    this.pipeline?.dispose();
     this.renderer.dispose();
     this.canvas.remove();
   }
@@ -867,4 +796,3 @@ function shell(parts: Part[], sides: number, bands: number): Part {
   geometry.computeVertexNormals();
   return { geometry, material: parts[0].material };
 }
-

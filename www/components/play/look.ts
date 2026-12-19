@@ -1,47 +1,107 @@
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import { Fn, dot, float, floor, fract, max, mix, normalize, pass, positionLocal, pow, renderOutput, screenUV, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // What the Play pages share: the light and the air of the film on the home page (examples/showreel/
 // short/landscape.py, in linear colour), the film's last grade, and how a trackpad moves the view.
+// Drawing is three.js on WebGPU, written as shader nodes; where a browser has no WebGPU, three.js
+// runs the same nodes on WebGL 2.
 
 export const SUN = new THREE.Vector3(-0.92, 0.54, -0.3).normalize(); // towards the sun
 export const SUN_COLOUR = new THREE.Color().setRGB(1, 0.71, 0.39);
+export const SUN_POWER = 8.7;
 export const SKY_LIGHT = new THREE.Color().setRGB(0.42, 0.72, 1.0);
 export const MIST = new THREE.Color().setRGB(0.38, 0.57, 0.83);
 export const HORIZON = new THREE.Color().setRGB(2.7 * 0.47, 2.45 * 0.47, 2.04 * 0.47);
 export const ZENITH = new THREE.Color().setRGB(0.25 * 0.47, 0.65 * 0.47, 1.18 * 0.47);
 
-export const NOISE = /* glsl */ `
-float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-float fbm2(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 11.) * .3 + n2(p * 4.1 + 23.) * .2; }
-`;
+// A shader value. three's node types are deep enough that naming them here would say less than this does.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type V = any;
+export const rgb = (c: THREE.Color) => vec3(c.r, c.g, c.b);
+export const xyz = (v: THREE.Vector3) => vec3(v.x, v.y, v.z);
 
-/** The sky: the film's gradient from the horizon up, with the sun in it. */
+/** One that falls to nothing as `x` goes from `low` to `high`. */
+export const fall = (low: V, high: V, x: V): V => float(1).sub(smoothstep(low, high, x));
+
+/**
+ * A model's own material as one whose shader can be added to, with everything the model's file
+ * gave it kept. It is the copy three.js makes for itself when it draws such a material.
+ */
+export function open(from: THREE.Material) {
+  const to = new THREE.MeshStandardNodeMaterial() as unknown as Record<string, unknown>;
+  for (const key in from) if (key !== 'uuid') to[key] = (from as unknown as Record<string, unknown>)[key];
+  return to as unknown as THREE.MeshStandardNodeMaterial;
+}
+
+/** A number from 0 to 1 for a place, the same every time. */
+export const h2 = Fn(([at]: [V]) => {
+  const p = vec2(fract(at.mul(vec2(123.34, 456.21)))).toVar();
+  p.addAssign(dot(p, p.add(45.32)));
+  return fract(p.x.mul(p.y));
+});
+/** Smooth noise over the plane. */
+export const n2 = Fn(([p]: [V]) => {
+  const i = floor(p);
+  const f = vec2(fract(p)).toVar();
+  f.assign(f.mul(f).mul(f.mul(-2).add(3)));
+  return mix(mix(h2(i), h2(i.add(vec2(1, 0))), f.x), mix(h2(i.add(vec2(0, 1))), h2(i.add(vec2(1, 1))), f.x), f.y);
+});
+/** Three sizes of that noise laid over each other. */
+export const fbm2 = Fn(([p]: [V]) => n2(p).mul(0.5).add(n2(p.mul(2.03).add(11)).mul(0.3)).add(n2(p.mul(4.1).add(23)).mul(0.2)));
+
+/** The film's sky in a direction: its gradient from the horizon up, with the sun in it. */
+export const skyColour = Fn(([dir]: [V]) => {
+  const air = mix(rgb(HORIZON), rgb(ZENITH), dir.y.div(0.43).clamp(0, 1));
+  const near = max(dot(dir, xyz(SUN)), 0);
+  return air.add(rgb(SUN_COLOUR).mul(pow(near, 7).mul(0.28).add(pow(near, 90).mul(1.3)).add(smoothstep(0.9994, 0.9997, near).mul(18))));
+});
+
+/** The sky as a dome that goes where the eye goes. */
 export function sky() {
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    depthTest: false,
-    fog: false,
-    uniforms: { uSun: { value: SUN }, uSunColour: { value: SUN_COLOUR }, uHorizon: { value: HORIZON }, uZenith: { value: ZENITH } },
-    vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w; }',
-    fragmentShader: `varying vec3 vDir;
-uniform vec3 uSun, uSunColour, uHorizon, uZenith;
-void main() {
-  vec3 d = normalize(vDir);
-  vec3 c = mix(uHorizon, uZenith, clamp(d.y / .43, 0., 1.));
-  float near = max(dot(d, uSun), 0.);
-  c += uSunColour * (pow(near, 7.) * .28 + pow(near, 90.) * 1.3 + smoothstep(.9994, .9997, near) * 18.);
-  gl_FragColor = vec4(c, 1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`,
-  });
+  const material = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+  material.colorNode = skyColour(normalize(positionLocal));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), material);
   dome.frustumCulled = false;
   dome.renderOrder = -10;
   return dome;
+}
+
+// The last step: a little more contrast and colour, and darker corners, as a graded film has.
+const grade = Fn(([shown]: [V]) => {
+  const c = shown.rgb.toVar();
+  c.assign(mix(c, c.mul(c).mul(c.mul(-2).add(3)), 0.62));
+  c.assign(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.2));
+  const q = screenUV.sub(0.5);
+  return vec4(c.mul(float(1).sub(dot(q, q).mul(0.42))), 1);
+});
+
+/**
+ * How a frame is finished, as the film's is: the scene drawn once with smoothed edges, then shade
+ * where surfaces meet, a little glow off the brightest parts, the film's tone curve and its grade.
+ * Only the scene is drawn with smoothed edges; the steps after it work on plain pictures, and the
+ * shade and the glow at half size. That is where most of a frame's time went before.
+ */
+export function film(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, want: { samples: number; shade: boolean; glow: boolean }) {
+  const pipeline = new THREE.RenderPipeline(renderer);
+  const drawn = pass(scene, camera, { samples: want.samples });
+  let colour: V = drawn.getTextureNode('output');
+  if (want.shade) {
+    const shade = ao(drawn.getTextureNode('depth'), null as never, camera) // no normals given: it reads them off the depth;
+    shade.resolutionScale = 0.5;
+    shade.radius.value = 2.2;
+    shade.distanceExponent.value = 1.4;
+    shade.thickness.value = 1.5;
+    shade.scale.value = 1.25;
+    shade.samples.value = 12;
+    colour = colour.mul(mix(1, shade.getTextureNode().r, 0.9));
+  }
+  if (want.glow) colour = colour.add(bloom(colour, 0.09, 0.55, 1.6));
+  pipeline.outputColorTransform = false;
+  pipeline.outputNode = grade(renderOutput(colour));
+  return pipeline;
 }
 
 /**
@@ -90,20 +150,3 @@ export function tuft() {
   }
   return blade;
 }
-
-// The last step: a little more contrast and colour, and darker corners, as a graded film has.
-export const GRADE = {
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse;
-varying vec2 vUv;
-void main() {
-  vec3 c = texture2D(tDiffuse, vUv).rgb;
-  c = mix(c, c * c * (3. - 2. * c), .62);
-  float grey = dot(c, vec3(.2126, .7152, .0722));
-  c = mix(vec3(grey), c, 1.2);
-  vec2 q = vUv - .5;
-  c *= 1. - dot(q, q) * .42;
-  gl_FragColor = vec4(c, 1.);
-}`,
-};
