@@ -13,6 +13,13 @@ export const metadata: Metadata = {
   title: { default: 'via', template: '%s | via' },
   description: 'A world compiler for games. Free and open source.',
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
+  // The picture a shared link shows: text only, drawn from design/og/og.html. Docs pages set their own.
+  openGraph: {
+    type: 'website',
+    siteName: 'via',
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'via: a world compiler for games. Free and open source.' }],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
