@@ -42,3 +42,4 @@ next-env.d.ts
 # by scripts/play-files.mjs
 /public/play/*
 !/public/play/via.wasm
+/design/og/valley.svg

@@ -1,56 +1,34 @@
 <!doctype html>
 <!-- The picture a link to viaengine.org shows when it is shared (public/og.png), 1200 x 630.
-     Text only, set like the title block of a paper. Every line is something the charter says.
+     One typeface (Inter Tight, the home page's). The artwork is a real build: Highwater's height
+     field as contour lines, with its placed trees as dots, drawn by contours.mjs.
      Make the picture again with:  sh design/og/render.sh -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=block" rel="stylesheet">
 <style>
-  :root { --paper: #f2efe7; --ink: #121212; --soft: rgb(18 18 18 / .58); --line: rgb(18 18 18 / .3); }
-  :root.dark { --paper: #0b0b0c; --ink: #f1eee6; --soft: rgb(241 238 230 / .56); --line: rgb(241 238 230 / .26); }
+  :root { --paper: #f2efe7; --ink: #121212; --soft: rgb(18 18 18 / .6); }
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body {
-    background: var(--paper); color: var(--ink);
-    font-family: 'Newsreader', serif; font-optical-sizing: auto;
-    -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
-    padding: 54px 64px 50px; display: flex; flex-direction: column;
-  }
-  .mono { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .09em; text-transform: uppercase; color: var(--soft); }
-  header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
-  header b { font-weight: 500; color: var(--ink); }
-  main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 6px; }
-  h1 { font-weight: 330; font-size: 121px; line-height: .95; letter-spacing: -.034em; }
-  h1 i { font-weight: 300; letter-spacing: -.04em; padding-left: .14em; }
-  .def { margin-top: 38px; display: flex; align-items: baseline; gap: 22px; font-size: 27px; }
-  .def .label { font-style: italic; color: var(--soft); white-space: nowrap; }
-  .def code { font-family: 'JetBrains Mono', monospace; font-size: 21.5px; letter-spacing: -.005em; }
-  .def code span { color: var(--soft); }
-  footer { display: grid; grid-template-columns: 1.02fr 1.2fr 1fr; border-top: 1px solid var(--line); padding-top: 15px; }
-  footer div + div { border-left: 1px solid var(--line); padding-left: 24px; }
-  footer p { font-size: 23.5px; line-height: 1.2; margin-top: 7px; letter-spacing: -.006em; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Inter Tight', sans-serif; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+  .map { position: absolute; left: 452px; top: 0; width: 748px; height: 630px; object-fit: cover; object-position: 30% 50%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px); }
+  .text { position: absolute; left: 64px; top: 56px; bottom: 54px; width: 430px; display: flex; flex-direction: column; justify-content: space-between; }
+  .small { font-size: 21px; font-weight: 500; letter-spacing: -.005em; }
+  .small span { color: var(--soft); font-weight: 400; }
+  h1 { font-weight: 600; font-size: 82px; line-height: .98; letter-spacing: -.038em; }
+  .note { position: absolute; right: 30px; bottom: 26px; font-size: 15px; color: var(--soft); background: var(--paper); padding: 5px 9px; }
 </style>
 </head>
 <body>
-  <header class="mono">
-    <span><b>via</b>&ensp;·&ensp;viaengine.org</span>
-    <span>Free and open source&ensp;·&ensp;MIT</span>
-  </header>
-  <main>
-    <h1>A world compiler<br><i>for games.</i></h1>
-    <p class="def">
-      <span class="label">Definition.</span>
-      <code>via <span>:</span> world.toml <span>→</span> terrain <span>×</span> geometry <span>×</span> placements</code>
-    </p>
-  </main>
-  <footer>
-    <div><span class="mono">In</span><p>A world, described as text</p></div>
-    <div><span class="mono">Out</span><p>What your game loads</p></div>
-    <div><span class="mono">Loads in</span><p>Godot, glTF, Blender</p></div>
-  </footer>
-  <script>if (location.hash === '#dark') document.documentElement.classList.add('dark');</script>
+  <img class="map" src="valley.svg" alt="">
+  <div class="text">
+    <p class="small">via</p>
+    <h1>A world<br>compiler<br>for games.</h1>
+    <p class="small">Free and open source <span>&ensp;viaengine.org</span></p>
+  </div>
+  <p class="note">Highwater, as via builds it. A line every 10 m.</p>
 </body>
 </html>

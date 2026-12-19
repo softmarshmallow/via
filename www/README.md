@@ -33,7 +33,7 @@ VIA_REPO=/path/to/via VIA_REF=v1.0.0a2 pnpm build
 | `public/assets/` | Home page pictures made for the site: the slider, the compare view, engine logos |
 | `public/brand/` | The via logo files |
 | `design/logo/final.py` | Writes the logo's vector files from the same solid as the 3D render |
-| `design/og/` | The picture a shared link shows (`public/og.png`): its source page and `render.sh`, which draws it. Text only; committed, so the host draws nothing |
+| `design/og/` | The picture a shared link shows (`public/og.png`). `contours.mjs` builds Highwater and draws its height field as contour lines and its trees as dots; `og.html` sets the text, in one typeface; `render.sh` draws the picture. Committed, so the host draws nothing |
 | `public/_headers` | Long caching for content-hashed files on Cloudflare Pages or Netlify |
 
 ## What the site may say
