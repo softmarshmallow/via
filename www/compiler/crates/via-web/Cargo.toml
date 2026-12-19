@@ -1,0 +1,14 @@
+[package]
+name = "via-web"
+version = "0.0.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+vfs = { path = "../vfs" }
+serde_json = { workspace = true }
+via-diag = { workspace = true }
+via-doc = { workspace = true }
+via-model = { workspace = true }

@@ -1,0 +1,94 @@
+name    = "isle"
+extent  = [0, 0, 224, 224]      # metres
+resolution = 1                  # a post every metre
+seed    = 31
+include = ["land", "water", "ways", "brush"]
+pack    = "starter"
+
+# ---- the land: an island, sea level at 0
+
+[field.height]
+role = "surface"
+base = "= if(inland > 0, 0.5 * smoothstep(0, 3, inland) + 0.09 * min(inland, 30) + 6 * smoothstep(22, 70, inland) + 1.5 * fbm(40, 3, seed = 'hills') * smoothstep(10, 40, inland), -0.22 * min(-inland, 25))"
+
+[field.height.let]
+inland = "= sdist('isle', 60) + 4 * fbm(80, 2, seed = 'shore')"
+
+[field.clearing]
+role = "keep_out"
+base = "= 0"
+
+[feature.isle]
+region = [[184, 112], [183, 132], [175, 151], [155, 163], [133, 168], [112, 174], [88, 174], [68, 164], [56, 147], [43, 131], [36, 112], [43, 93], [57, 78], [69, 61], [88, 49], [112, 50], [134, 55], [156, 60], [170, 76], [180, 93]]
+
+# ---- what the ground is made of
+
+[field.ground]
+type = "weights"
+role = "material"
+
+[field.ground.then.grass]
+paint = "grass"
+
+[field.ground.then.meadow]
+paint = "meadow"
+mask  = "= smoothstep(-0.1, 0.25, fbm(50, 3, seed = 'meadow'))"
+
+[field.ground.then.sand]
+paint = "sand"
+mask  = "= 1 - smoothstep(1.2, 2.4, f('height'))"
+
+[field.ground.then.rock]
+paint = "rock"
+mask  = "= smoothstep(28, 36, slope('height'))"
+
+[field.ground.then.track]
+paint = "earth"
+mask  = "= 1 - smoothstep(1.7, 2.5, dist('kind:lane', 6))"
+
+# ---- one road, three buildings
+
+[feature.road]
+kind   = "lane"
+smooth = true
+path   = [[72, 116], [116, 113], [150, 124], [176, 116]]
+
+[instance.farm]
+asset  = "house_wide"
+ground = "yard"
+on     = { ref = "road", t = 0.04, offset = 15 }
+face   = "toward"
+
+[instance.cottage]
+asset  = "house_low"
+ground = "yard"
+on     = { ref = "road", t = 0.75, offset = 11 }
+face   = "toward"
+
+[instance.barn]
+asset  = "barn"
+ground = "yard"
+on     = { ref = "road", t = 0.5, offset = -13 }
+face   = "toward"
+
+# ---- what grows, and where
+
+[scatter.woods]
+assets  = [{ id = "tree_oak", weight = 4 }, { id = "tree_oak_large", weight = 1 }]
+spacing = 5
+density = "= smoothstep(-0.2, 0.2, fbm(60, 3, seed = 'wood')) * smoothstep(1.5, 3.5, f('height')) * (1 - smoothstep(8, 12, f('height'))) * (1 - smoothstep(24, 32, slope('height')))"
+scale   = [0.8, 1.3]
+
+[scatter.pines]                 # pines take over on high ground
+assets  = ["tree_pine"]
+spacing = 5
+density = "= 0.8 * smoothstep(5, 9, f('height')) * (1 - smoothstep(28, 36, slope('height')))"
+scale   = [0.7, 1.2]
+
+[scatter.stones]                # stones gather on steep ground and the shore
+assets  = ["rock_a", "rock_b"]
+spacing = 7
+density = "= 0.5 * smoothstep(22, 34, slope('height')) + 0.12 * (1 - smoothstep(0.4, 1.6, f('height'))) * smoothstep(-1.5, 0, f('height'))"
+scale   = [0.5, 1.4]
+
+# ---- yours: paint on the island and it is written here

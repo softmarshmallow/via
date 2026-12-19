@@ -39,3 +39,26 @@ VIA_REPO=/path/to/via VIA_REF=v1.0.0a2 pnpm build
 
 Only what [the charter](../docs/charter.md) says via is today. Engines via does not support yet
 are shown dimmed and marked "soon". Every picture is a real build.
+
+## The Play page (local branch only)
+
+`/play/` runs via's real compiler in the browser. A brush stroke adds text to `world.toml`; the
+compiler rebuilds the island from that text. It is a first cut with shortcuts that
+[the editor plan](../docs/plan-editor.md) replaces.
+
+```sh
+sh compiler/build.sh          # needs Rust with the wasm32-unknown-unknown target
+node compiler/check.mjs       # runs the same build in Node with each kind of edit
+```
+
+| | |
+|---|---|
+| `compiler/build.sh` | Builds `public/play/via.wasm` and `files.json` from a commit of this repository (`VIA_COMMIT`, default `HEAD`). Reads the repository, never writes to it. |
+| `compiler/crates/vfs` | The one change to the compiler's code: files are read from memory instead of a disk. Applied by search and replace for now. |
+| `compiler/crates/via-web` | Passes text in and the built world out. |
+| `compiler/isle` | The island, and `lib/brush`, the small library the brushes write. |
+| `compiler/parity` | The comparison of the browser and native builds over every test world, 2026-12-18. A record. |
+| `components/play` | The page: `strokes.ts` writes the text, `view.ts` draws the result, `worker.ts` runs the compiler. |
+
+Limits: no Python steps, so no streets of houses laid by a library, and no erosion. The page
+leaves out one message, about two paths crossing, when one of them is a brush mark.

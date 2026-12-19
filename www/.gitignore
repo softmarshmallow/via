@@ -35,3 +35,7 @@ next-env.d.ts
 /public/assets/ford.svg
 !/public/assets/film-poster.webp
 
+
+# the browser build of the compiler (compiler/build.sh): a work folder and its output
+/compiler/.work/
+/public/play/

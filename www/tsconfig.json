@@ -37,6 +37,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "compiler/.work",
     "node_modules",
     "out"
   ]

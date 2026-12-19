@@ -1,0 +1,33 @@
+// Runs the browser build in Node with the edits the page writes.  node compiler/check.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { Via } from '../components/play/via.ts';
+const at = path.join(import.meta.dirname, '../public/play');
+const { files } = JSON.parse(fs.readFileSync(`${at}/files.json`, 'utf8'));
+const via = new Via(new WebAssembly.Module(fs.readFileSync(`${at}/via.wasm`)), files);
+const world = files['/isle/world.toml'];
+const show = (name, text) => {
+  via.build(text);
+  const b = via.build(text);
+  const h = b.fields.height, floats = h ? b.floats.subarray(h[0], h[0] + h[1]) : [0];
+  const count = {};
+  for (const i of b.instances) count[i[1]] = (count[i[1]] ?? 0) + 1;
+  console.log(`${name}: ok=${b.ok} ${b.ms.toFixed(0)} ms, top ${floats.reduce((a, b) => Math.max(a, b)).toFixed(1)} m, ${JSON.stringify(count)}`);
+  for (const n of b.notes) console.log(`   ${n.severity} ${n.code} ${n.subject}: ${n.message} | ${n.hint}`);
+  return b;
+};
+const first = show('island', world);
+console.log('  fields', Object.keys(first.fields).join(' '), first.grid);
+show('hill', `${world}\n[feature.hill_1]\nkind = "hill"\npath = [[90, 130], [100, 138], [115, 140]]\nheight = 10\nsize = 24\n`);
+show('hill across the road', `${world}\n[feature.hill_1]\nkind = "hill"\nat = [116, 113]\nheight = 8\nsize = 24\n`);
+show('hill under the farm', `${world}\n[feature.hill_1]\nkind = "hill"\nat = [80, 140]\nheight = 12\nsize = 20\n`);
+show('new island', `${world}\n[feature.hill_1]\nkind = "hill"\nat = [30, 30]\nheight = 14\nsize = 26\n`);
+show('hollow', `${world}\n[feature.hollow_1]\nkind = "hollow"\nat = [120, 140]\ndepth = 8\nsize = 24\n`);
+show('scribble', `${world}\n[feature.hill_1]\nkind = "hill"\npath = [[90, 130], [110, 130], [100, 140], [100, 120]]\n`);
+show('road', `${world}\n[feature.road_1]\nkind = "lane"\nsmooth = true\npath = [[100, 130], [100, 150], [130, 155]]\n`);
+show('road across', `${world}\n[feature.road_1]\nkind = "lane"\nsmooth = true\npath = [[110, 80], [112, 112], [112, 150]]\n`);
+show('road to the edge', `${world}\n[feature.road_1]\nkind = "lane"\nsmooth = true\npath = [[100, 130], [100, 190], [100, 215]]\n`);
+show('house', `${world}\n[instance.house_1]\nasset = "house_low"\nground = "pad"\nat = [100, 140]\nface = 200\n`);
+show('house on house', `${world}\n[instance.house_1]\nasset = "house_low"\nground = "pad"\nat = [100, 140]\n[instance.house_2]\nasset = "house_low"\nground = "pad"\nat = [102, 141]\n`);
+show('broken text', `${world}\n[feature.hill_1]\nkind = "hil"\nat = [100, 140]\n`);
+show('not TOML', `${world}\n[feature.hill_1\n`);
