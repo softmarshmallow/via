@@ -180,7 +180,7 @@ but here via's tests and reviews set the pace, not the writing.
 | **2. Edits** | `via edit` adds, changes, removes and places. Comments survive. An agent repeats the Play page's edits from the documents alone. Decision 5 is in. The slow function is fixed, with no byte changed | 1–2 h |
 | **3. Reader and brushes** | `engines/web` draws five existing examples with nothing written for any one of them. `lib/brush` is an ordinary library | 1–2 h |
 | **4. Window** | The Play page runs on the pieces above and its own shortcuts are deleted. The thirty-edits test of decision 2 passes. Checked in Safari, Firefox and on a real phone | 2–3 h |
-| **5. Ready to land** | The editor and the Play page are on this branch with nothing patched. CI builds the website. Charter, README, FAQ and layer map agree with what exists. The owner decides how it lands | 1 h |
+| **5. Ready to land** | The editor and the Play page are on this branch with nothing patched. CI builds the website (done: the `www` job). Charter, README, FAQ and layer map agree with what exists. The owner decides how it lands | 1 h |
 | **6. `via open`** | The same window on a world with Python steps | 2–3 h |
 
 Stages 1 and 2 are worth having even if we stop there: agents get safe edits, and the compiler gets
@@ -189,13 +189,18 @@ a library form.
 ## Landing
 
 1. The website is already in (`www/`, merged 2026-12-20); this branch only adds to it.
-2. The engine stages land before the window, so the page never depends on a patched compiler.
-3. The private donor's material stays out of history. The Play page's worlds are the
+2. The Play pages go out first, as they are: a first cut on the unchanged engine (owner,
+   2026-12-20). They are set up so the work below can go on under them: the worlds are read from
+   the examples, the `www` job in CI runs the page on each change's own engine, and the site build
+   says when the committed compiler is behind.
+3. The engine stages land before the window (stage 4), so the page never depends on a patched
+   compiler.
+4. The private donor's material stays out of history. The Play page's worlds are the
    repository's own examples, read as they are when the site is built (text and models), so none
    is copied into the site. One built file is committed, `www/public/play/via.wasm`, the compiler
    for the browser, so the site's host builds with Node alone; it carries no folder name of the
    machine that made it.
-4. Nothing is pushed, and viaengine.org is not published, until the owner says so.
+5. Nothing is pushed until the owner says so.
 
 ## What could make this fail
 

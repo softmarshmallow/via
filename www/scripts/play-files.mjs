@@ -6,7 +6,8 @@
 // runtime the tree page already ships). Nothing of it is copied into the site, so it cannot fall
 // behind: change the example and the page changes with it.
 //
-// Committed:   public/play/via.wasm      via's compiler built for the browser (compiler/build.sh)
+// Committed:   public/play/via.wasm      via's compiler built for the browser (compiler/build.sh),
+//              compiler/built-from       and which engine source it was built from
 // Written here, ignored by git:
 //   public/play/files.json    each world: its text, libraries and models
 //   public/play/tree.json     via's tree generator (lib/vegetation) and the textures it reads
@@ -158,5 +159,12 @@ for (const f of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_s
 	fs.copyFileSync(path.join(ROOT, 'node_modules/pyodide', f), path.join(runtime, f));
 }
 fs.copyFileSync(path.join(ROOT, 'compiler/tree/grow.mjs'), path.join(PLAY, 'grow.mjs'));
+
+// Say so when the committed compiler is older than the engine in this checkout. Not an error: the
+// worlds above built, and the page shows the engine as of the last refresh.
+const { source } = await import('../compiler/source.mjs');
+const from = fs.existsSync(`${ROOT}/compiler/built-from`) ? fs.readFileSync(`${ROOT}/compiler/built-from`, 'utf8').trim() : '';
+const now = source();
+if (now && from !== now) console.warn("play: the engine's crates have changed since public/play/via.wasm was built. The page runs the older compiler until someone runs `sh compiler/build.sh` and commits the result.");
 
 console.log(`play: ${report.join('; ')}. files.json ${kB(path.join(PLAY, 'files.json'))}, tree.json ${kB(path.join(PLAY, 'tree.json'))}`);

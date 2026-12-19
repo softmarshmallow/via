@@ -46,6 +46,7 @@ export default function HomePage() {
             via
           </Link>
           <nav className="hidden gap-7 text-sm text-white/70 md:flex">
+            <Link className="hover:text-white" href="/play/">Play</Link>
             <Link className="hover:text-white" href="/docs/">Docs</Link>
             <Link className="hover:text-white" href="/docs/examples/">Examples</Link>
             <Link className="hover:text-white" href="/docs/spec/build/">Spec</Link>
@@ -88,6 +89,9 @@ export default function HomePage() {
             >
               <span>pip install libvia</span>
             </CopyButton>
+            <Link href="/play/" className="rounded-full border border-white/25 bg-black/40 px-5 py-2.5 text-sm backdrop-blur hover:border-white/50">
+              Try it in your browser →
+            </Link>
             <Link href="/docs/" className="rounded-full px-4 py-2.5 text-sm text-white/80 hover:text-white">
               Read the docs →
             </Link>

@@ -17,4 +17,6 @@ export RUSTFLAGS="--remap-path-prefix=$REPO=/via --remap-path-prefix=$CARGO=/car
 cargo build --release --locked --lib --target wasm32-wasip1
 cp target/wasm32-wasip1/release/via_play.wasm ../public/play/via.wasm
 chmod 644 ../public/play/via.wasm
+# Which engine source this is, so the site build can say when the file is behind.
+node source.mjs > built-from
 node ../scripts/play-files.mjs

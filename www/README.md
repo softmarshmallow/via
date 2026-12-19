@@ -41,7 +41,7 @@ VIA_REPO=/path/to/via VIA_REF=v1.0.0a2 pnpm build
 Only what [the charter](../docs/charter.md) says via is today. Engines via does not support yet
 are shown dimmed and marked "soon". Every picture is a real build.
 
-## The Play pages (local branch only)
+## The Play pages
 
 `/play/` runs via's real compiler in the browser, unchanged. The world is Highwater, the valley in
 the home page film. A brush stroke adds text to `world.toml`; the compiler rebuilds the valley from
@@ -54,9 +54,19 @@ Node in the Python runtime the tree page already ships. Change the example and t
 with it. The same step then builds each world with the committed compiler and stops the site
 build, saying why, if one no longer builds.
 
-So `pnpm build` is the whole deploy: the host needs Node only, and the files are served from the
-site itself. One file is committed because it needs Rust to make, the compiler built for the
-browser. Remake it when the engine's crates have changed and the page should run the newer one:
+So `pnpm build` is the whole deploy: the host needs Node only (22.18 or later), and the files are
+served from the site itself. One file is committed because it needs Rust to make, the compiler
+built for the browser, with a note of the engine source it came from (`compiler/built-from`).
+
+How it stays current as the engine and the examples change:
+
+- An example changes: the page follows on the next site build. Nothing to do.
+- The engine's crates change: the page keeps running the committed compiler, and the site build
+  says it is behind. Nothing breaks and no pull request is blocked. Refresh it when the page
+  should show the newer engine, with the two commands below, and commit the result.
+- A change would break the page: the `www` job in CI (`.github/workflows/www.yml`) builds the site
+  as the host does, then builds the page's compiler from the change's own engine and runs the
+  page's worlds and edits with it. It fails there, in the pull request.
 
 ```sh
 sh compiler/build.sh          # needs: rustup target add wasm32-wasip1

@@ -1,0 +1,79 @@
+name: www
+
+# The website and its Play pages, which run the engine in a browser. The site's host builds with
+# Node alone, from a compiler that is committed (www/public/play/via.wasm). So this job answers two
+# questions on every change that could matter: does the site still build as the host will build
+# it, and does the page still work on this change's own engine?
+on:
+  push:
+    branches: [main]
+    paths:
+      - www/**
+      - crates/**
+      - lib/**
+      - examples/**
+      - docs/**
+      - spec/**
+      - rust-toolchain.toml
+      - .github/workflows/www.yml
+  pull_request:
+    paths:
+      - www/**
+      - crates/**
+      - lib/**
+      - examples/**
+      - docs/**
+      - spec/**
+      - rust-toolchain.toml
+      - .github/workflows/www.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: www-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  site:
+    name: site and Play pages
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: www
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: www/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: www/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # As the host builds it: Node alone, the committed compiler, the examples as they are now.
+      - name: Build the site as the host does
+        run: pnpm build
+      - name: Types
+        run: pnpm exec tsc --noEmit
+
+      # On this change's own engine: build the page's compiler from source and run the page's
+      # worlds and each kind of edit with it. An engine change that breaks the page fails here,
+      # whether or not the committed compiler has been refreshed.
+      # rust-toolchain.toml pins the channel; rustup reads it on first use.
+      - name: Build the page's compiler from this change
+        run: |
+          rustup target add wasm32-wasip1
+          sh compiler/build.sh
+      - name: Each kind of edit, on this change's engine
+        run: node compiler/check.mjs

@@ -12,6 +12,7 @@ export function baseOptions(): BaseLayoutProps {
         </>
       ),
     },
+    links: [{ text: 'Play', url: '/play/' }],
     githubUrl,
   };
 }
