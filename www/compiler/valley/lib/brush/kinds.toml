@@ -29,7 +29,7 @@ mask  = "= 1 - smoothstep(0, size, d)"
 
 [kind.yard]                               # level ground under a building, banked down to what is round it
 authority = "shaped"
-radius    = 18
+radius    = 22
 
 [kind.yard.defaults]
 grade   = 0.5                             # the steepest bank, rise over run

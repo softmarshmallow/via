@@ -54,8 +54,8 @@ export class Via {
   build(world: string): Built {
     const t = performance.now();
     try {
-      this.files.put('/isle/world.toml', encoder.encode(world));
-      const p = this.door.via_build(...this.give(encoder.encode('/isle/world.toml')), ...this.give(encoder.encode('/lib')));
+      this.files.put('/valley/world.toml', encoder.encode(world));
+      const p = this.door.via_build(...this.give(encoder.encode('/valley/world.toml')), ...this.give(encoder.encode('/lib')));
       const memory = this.door.memory.buffer;
       const view = new DataView(memory);
       const total = view.getUint32(p, true);

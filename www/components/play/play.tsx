@@ -2,15 +2,16 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { write, type P, type Tool } from './strokes';
+import { level, withLevel, write, type P, type Tool } from './strokes';
 import type { Built, Files, Note } from './via';
 import type { View } from './view';
 
 const tools: { id: Tool; name: string; hint: string; colour: number; icon: string }[] = [
   { id: 'hill', name: 'Raise', hint: 'Drag to raise the land', colour: 0xffffff, icon: 'M2 17 8.5 6l4 6.5L15 9l5 8z' },
-  { id: 'hollow', name: 'Dig', hint: 'Drag to dig; below sea level it floods', colour: 0x7fd4e8, icon: 'M2 6c4 0 4 10 9 10s5-10 9-10' },
+  { id: 'hollow', name: 'Dig', hint: 'Drag to dig; below the water level it floods', colour: 0x7fd4e8, icon: 'M2 6c4 0 4 10 9 10s5-10 9-10' },
   { id: 'road', name: 'Road', hint: 'Drag a road; start on another to branch off it', colour: 0xffc27a, icon: 'M7 19C7 12 15 12 15 5M4 19C4 10 12 11 12 5' },
   { id: 'house', name: 'House', hint: 'Click to build; near a road, it faces the road', colour: 0xff9d7a, icon: 'M3 11 11 4l8 7M5.5 9.5V18h11V9.5' },
+  { id: 'water', name: 'Water', hint: 'Raise the water: the shore, the gravel and the forest follow', colour: 0x7fd4e8, icon: 'M2 8c3-3 6 3 9 0s6 3 9 0M2 14c3-3 6 3 9 0s6 3 9 0' },
   { id: 'look', name: 'Look', hint: 'Drag to turn the view', colour: 0xffffff, icon: 'M2 11s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM11 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' },
 ];
 const LINE = 18; // px, the text panel's line height
@@ -31,9 +32,9 @@ export function Play() {
 
   const [world, setWorld] = useState('');
   const [tool, setTool] = useState<Tool>('hill');
-  const [size, setSize] = useState(22);
-  const [amount, setAmount] = useState(10);
-  const [built, setBuilt] = useState<Pick<Built, 'ok' | 'ms'> & { trees: number; houses: number; notes: Note[] }>();
+  const [size, setSize] = useState(34);
+  const [amount, setAmount] = useState(16);
+  const [built, setBuilt] = useState<Pick<Built, 'ok' | 'ms'> & { placed: number; notes: Note[] }>();
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [fresh, setFresh] = useState<[from: number, lines: number, key: number]>([0, 0, 0]);
   const [scroll, setScroll] = useState(0);
@@ -77,6 +78,7 @@ export function Play() {
       ]);
       if (gone || !host.current) return;
       const v = (view.current = new View(host.current));
+      if (process.env.NODE_ENV !== 'production') (window as unknown as { view: View }).view = v; // for checks from the console
       await v.load(files);
       if (gone) return v.dispose();
 
@@ -94,8 +96,7 @@ export function Play() {
         const b = data.built;
         busy = false;
         v.show(b);
-        const count = (test: RegExp) => b.instances.filter((i) => test.test(i[1])).length;
-        setBuilt({ ok: b.ok, ms: b.ms, trees: count(/^tree/), houses: count(/^(house|barn)/), notes: b.notes.filter((n) => !overlap(n)) });
+        setBuilt({ ok: b.ok, ms: b.ms, placed: b.instances.length, notes: b.notes.filter((n) => !overlap(n)) });
         setState('ready');
         if (waiting !== undefined) {
           const next = waiting;
@@ -104,7 +105,7 @@ export function Play() {
         }
       };
       worker.onerror = () => setState('failed');
-      first.current = files['/isle/world.toml'] as string;
+      first.current = files['/valley/world.toml'] as string;
       change(first.current);
     })().catch((e) => { console.error(e); if (!gone) setState('failed'); });
     return () => {
@@ -114,6 +115,22 @@ export function Play() {
       view.current = null;
     };
   }, [change]);
+
+  // The page is a tool, not a document: a swipe must not go back a page and a pinch must not zoom it.
+  useEffect(() => {
+    const roots = [document.documentElement, document.body];
+    const before = roots.map((r) => r.style.overscrollBehavior);
+    for (const r of roots) r.style.overscrollBehavior = 'none';
+    const pinch = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); };
+    const gesture = (e: Event) => e.preventDefault(); // Safari's own pinch
+    addEventListener('wheel', pinch, { passive: false });
+    for (const name of ['gesturestart', 'gesturechange', 'gestureend']) addEventListener(name, gesture, { passive: false });
+    return () => {
+      roots.forEach((r, i) => (r.style.overscrollBehavior = before[i]));
+      removeEventListener('wheel', pinch);
+      for (const name of ['gesturestart', 'gesturechange', 'gestureend']) removeEventListener(name, gesture);
+    };
+  }, []);
 
   // Painting: the stroke is text from its first point, and the world is rebuilt from that text.
   useEffect(() => {
@@ -126,8 +143,8 @@ export function Play() {
 
     const ring = (p: P | null) => {
       const { tool, size } = brush.current;
-      const radius = shapes(tool) ? size : tool === 'house' ? 5 : 2.5;
-      v.cursor(tool === 'look' ? null : p, radius, tools.find((t) => t.id === tool)!.colour);
+      const radius = shapes(tool) ? size : tool === 'house' ? 7 : 3.5;
+      v.cursor(tool === 'look' || tool === 'water' ? null : p, radius, tools.find((t) => t.id === tool)!.colour);
     };
     const apply = () => {
       const { tool, size, amount } = brush.current;
@@ -141,7 +158,7 @@ export function Play() {
         ring(null);
         return;
       }
-      if (e.button !== 0 || brush.current.tool === 'look') return;
+      if (e.button !== 0 || brush.current.tool === 'look' || brush.current.tool === 'water') return;
       const p = v.pick(e.clientX, e.clientY);
       if (!p) return;
       canvas.setPointerCapture(e.pointerId);
@@ -201,8 +218,8 @@ export function Play() {
   }, [state]);
 
   useEffect(() => {
-    view.current?.look(tool === 'look');
-    if (tool === 'look') view.current?.cursor(null);
+    view.current?.look(tool === 'look' || tool === 'water');
+    if (tool === 'look' || tool === 'water') view.current?.cursor(null);
   }, [tool, state]);
 
   const type = (next: string) => {
@@ -241,8 +258,32 @@ export function Play() {
             <p className={`text-center text-sm text-white/70 transition-opacity ${touched ? 'opacity-0' : ''}`}>{tools.find((t) => t.id === tool)!.hint}</p>
             {shapes(tool) && (
               <div className="pointer-events-auto flex items-center gap-5 rounded-full border border-white/10 bg-black/55 px-5 py-2 text-xs text-white/60 backdrop-blur">
-                <label className="flex items-center gap-3">Size<input className="track w-20 sm:w-28" type="range" min={8} max={40} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>
-                <label className="flex items-center gap-3">{tool === 'hill' ? 'Height' : 'Depth'}<input className="track w-20 sm:w-28" type="range" min={2} max={16} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
+                <label className="flex items-center gap-3">Size<input className="track w-20 sm:w-28" type="range" min={12} max={90} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>
+                <label className="flex items-center gap-3">{tool === 'hill' ? 'Height' : 'Depth'}<input className="track w-20 sm:w-28" type="range" min={4} max={45} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
+              </div>
+            )}
+            {tool === 'water' && (
+              <div className="pointer-events-auto flex items-center gap-5 rounded-full border border-white/10 bg-black/55 px-5 py-2 text-xs text-white/60 backdrop-blur">
+                <label className="flex items-center gap-3">
+                  Level
+                  <input
+                    className="track w-44 sm:w-64"
+                    type="range"
+                    min={0}
+                    max={14}
+                    step={0.5}
+                    value={level(world)}
+                    onPointerDown={() => { past.current.push(text.current); setTouched(true); }}
+                    onChange={(e) => {
+                      const next = withLevel(text.current, Number(e.target.value));
+                      const at = next.split('\n').findIndex((l) => /^level\s*=/.test(l));
+                      change(next);
+                      setFresh(([, , key]) => [at, 1, key + 1]);
+                      if (area.current) area.current.scrollTop = Math.max(0, at * LINE - 80);
+                    }}
+                  />
+                  <span className="w-10 tabular-nums text-white/80">{level(world).toFixed(1)} m</span>
+                </label>
               </div>
             )}
             <div className="pointer-events-auto flex items-center rounded-2xl sm:gap-1 border border-white/10 bg-black/55 p-1.5 backdrop-blur">
@@ -253,7 +294,7 @@ export function Play() {
                   title={t.hint}
                   aria-pressed={tool === t.id}
                   onClick={() => { setTool(t.id); setTouched(false); }}
-                  className={`flex h-13 w-11 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] transition sm:w-15 ${tool === t.id ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
+                  className={`flex h-13 w-10 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] transition sm:w-14 ${tool === t.id ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
                 >
                   <svg viewBox="0 0 22 22" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.icon} /></svg>
                   {t.name}
@@ -271,7 +312,7 @@ export function Play() {
         <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 text-xs lg:h-16">
           <span className="font-code text-white/80">world.toml</span>
           <span className="ml-auto tabular-nums text-mute" role="status">
-            {built?.ok ? `${built.trees} trees · ${built.houses} buildings · built in ${Math.round(built.ms)} ms` : built ? 'Not built' : ''}
+            {built?.ok ? `${built.placed.toLocaleString('en')} placed · built in ${Math.round(built.ms)} ms` : built ? 'Not built' : ''}
           </span>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden font-code text-xs">
@@ -286,7 +327,7 @@ export function Play() {
             autoCapitalize="off"
             autoCorrect="off"
             wrap="off"
-            className="absolute inset-0 h-full w-full resize-none bg-transparent px-4 pb-6 pt-3 text-white/75 outline-none"
+            className="absolute inset-0 h-full w-full resize-none overscroll-none bg-transparent px-4 pb-6 pt-3 text-white/75 outline-none"
             style={{ lineHeight: `${LINE}px` }}
           />
         </div>

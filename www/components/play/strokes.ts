@@ -1,11 +1,24 @@
 // What each tool writes. The page never edits the land itself: it adds text, and the compiler builds it.
 
-export type Tool = 'hill' | 'hollow' | 'road' | 'house' | 'look';
+export type Tool = 'hill' | 'hollow' | 'road' | 'house' | 'water' | 'look';
 export type P = [number, number];
-const SIDE = 224;
 const n = (v: number) => String(Math.round(v * 10) / 10);
 const point = (p: P) => `[${n(p[0])}, ${n(p[1])}]`;
-const hold = (p: P, edge: number): P => p.map((v) => Math.round(Math.min(SIDE - edge, Math.max(edge, v)))) as P;
+type Box = [number, number, number, number];
+/** The world's own extent, read from its text. */
+function extent(world: string): Box {
+  const m = /^extent\s*=\s*\[([^\]]+)\]/m.exec(world)?.[1].split(',').map(Number);
+  return m?.length === 4 && m.every(Number.isFinite) ? (m as Box) : [0, 0, 224, 224];
+}
+const hold = (p: P, edge: number, box: Box): P => p.map((v, k) => Math.round(Math.min(box[k + 2] - edge, Math.max(box[k] + edge, v)))) as P;
+
+/** The water level the text states, and the text with another. */
+export function level(world: string): number {
+  return Number(/^level\s*=\s*(-?[\d.]+)/m.exec(world)?.[1] ?? 0);
+}
+export function withLevel(world: string, to: number): string {
+  return world.replace(/^(level\s*=\s*)-?[\d.]+/m, `$1${n(to)}`);
+}
 
 /** Fewest points that stay within `slack` metres of the drawn line (Ramer, Douglas and Peucker). */
 function simplify(line: P[], slack: number): P[] {
@@ -21,8 +34,8 @@ function simplify(line: P[], slack: number): P[] {
   return far <= slack ? [a, b] : [...simplify(line.slice(0, at + 1), slack).slice(0, -1), ...simplify(line.slice(at), slack)];
 }
 
-function tidy(line: P[], edge: number, slack: number): P[] {
-  const held = line.map((p) => hold(p, edge)).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+function tidy(line: P[], edge: number, slack: number, box: Box): P[] {
+  const held = line.map((p) => hold(p, edge, box)).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
   return simplify(held, slack).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
 }
 
@@ -81,18 +94,19 @@ function nearest(world: string, p: P) {
   return best;
 }
 
-const houses = ['house_low', 'house_narrow', 'house_wide', 'house_shallow'];
+const houses = ['house_low', 'house_wide', 'barn'];
 
 /** The text one stroke adds to `world`, or '' when the stroke says nothing yet. */
 export function write(world: string, tool: Tool, line: P[], size: number, amount: number): string {
-  if (!line.length || tool === 'look') return '';
+  if (!line.length || tool === 'look' || tool === 'water') return '';
+  const box = extent(world);
   if (tool === 'hill' || tool === 'hollow') {
-    const path = tidy(line, size, 1.5);
+    const path = tidy(line, 4, 3, box);
     const place = path.length > 1 ? `path = [${path.map(point).join(', ')}]` : `at = ${point(path[0])}`;
     return `\n[feature.${nextId(world, tool)}]\nkind = "${tool}"\n${place}\n${tool === 'hill' ? 'height' : 'depth'} = ${n(amount)}\nsize = ${n(size)}\n`;
   }
   if (tool === 'road') {
-    const path = tidy(line, 26, 2.5);
+    const path = tidy(line, 26, 3, box);
     const start = nearest(world, line[0]);
     const id = nextId(world, 'road');
     if (start && start.d < 7 && start.t > 0.03 && start.t < 0.97) {
@@ -104,7 +118,7 @@ export function write(world: string, tool: Tool, line: P[], size: number, amount
     if (path.length < 2 || Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < 9) return '';
     return `\n[feature.${id}]\nkind = "lane"\nsmooth = true\npath = [${path.map(point).join(', ')}]\n`;
   }
-  const p = hold(line[line.length - 1], 20);
+  const p = hold(line[line.length - 1], 20, box);
   const id = nextId(world, 'house');
   const asset = houses[(Number(id.split('_')[1]) - 1) % houses.length];
   const road = nearest(world, p);

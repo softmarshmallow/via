@@ -27,7 +27,8 @@ no engine change.
   exactly as it is. The engine is compiled for the browser's file sandbox (WASI); the page supplies
   the files from memory. No patch script.
 - One island and the five tools it has.
-- A look pass. The bar is the home page film: the same look, side by side, judged by the owner.
+- A look pass. The home page film and the gallery are the **minimum** bar (owner, 2026-12-20): the
+  demo has to look at least that good side by side, and is expected to look better. The owner judges.
   Textured ground from the build's own material weights, richer models compressed for the web,
   sky, soft shadows, haze, water, and dense ground cover driven by the build's data.
 - Textures and materials the engine already ships are used before anything new is brought in.
