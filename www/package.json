@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
-    "dev": "node scripts/sync-docs.mjs && next dev",
-    "build": "node scripts/sync-docs.mjs && next build",
+    "dev": "node scripts/sync-docs.mjs && node scripts/play-files.mjs && next dev",
+    "build": "node scripts/sync-docs.mjs && node scripts/play-files.mjs && next build",
     "start": "serve out -l 8765",
     "types:check": "next typegen && tsc --noEmit"
   },

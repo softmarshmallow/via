@@ -1,0 +1,50 @@
+[defaults]
+front = "-z"
+up = "+y"
+pivot = "origin"
+solidity = "none"
+
+[material.turquoise]
+colour = [0.025, 0.27, 0.29]
+[material.meadow]
+colour = [0.22, 0.33, 0.075]
+[material.heath]
+colour = [0.33, 0.243, 0.094]
+[material.shingle]
+colour = [0.41, 0.31, 0.215]
+[material.slate]
+colour = [0.20, 0.17, 0.163]
+[material.snow]
+colour = [0.95, 0.96, 1.0]
+
+[asset.spruce]
+file = "spruce.glb"
+collision = "none"
+
+[asset.fir]
+file = "fir.glb"
+collision = "none"
+
+[asset.aspen]
+file = "aspen.glb"
+collision = "none"
+
+[asset.larch]
+file = "larch.glb"
+collision = "none"
+
+[asset.scrub]
+file = "scrub.glb"
+collision = "none"
+
+[asset.shard]
+file = "shard.glb"
+collision = "none"
+
+[asset.slab]
+file = "slab.glb"
+collision = "none"
+
+[asset.block]
+file = "block.glb"
+collision = "none"

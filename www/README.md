@@ -47,6 +47,12 @@ the home page film. A brush stroke adds text to `world.toml`; the compiler rebui
 that text. `/play/tree/` runs via's tree generator (`lib/vegetation`, Python), also unchanged.
 Both are a first cut with shortcuts that [the editor plan](../docs/plan-editor.md) replaces.
 
+Two things need more than Node to make, and both are committed: the compiler built for the
+browser (`public/play/via.wasm`, needs Rust) and the valley's model pack (`compiler/valley/pack/`,
+needs Python). So the host that builds the site needs neither: `pnpm build` is the whole deploy,
+and the files are served from the site itself, with no separate storage. To show a newer engine,
+remake them and commit the result:
+
 ```sh
 sh compiler/build.sh          # needs: rustup target add wasm32-wasip1, and PYTHON=3.10 or later
 node compiler/check.mjs       # runs the same build in Node with each kind of edit
@@ -55,9 +61,10 @@ node compiler/check.mjs       # runs the same build in Node with each kind of ed
 | | |
 |---|---|
 | `compiler/` | `via-play`, a small crate on the engine as it is, built for `wasm32-wasip1`. It passes text in and the built world out. |
-| `compiler/build.sh` | Builds `public/play/via.wasm`, then runs `bundle.mjs`. Reads the repository, never writes to it. |
-| `compiler/bundle.mjs` | Writes what the pages read: the valley with its model pack (made by `examples/highwater`'s own script), the tree generator's sources and textures, and the Python runtime (Pyodide) that runs it. |
-| `compiler/valley` | Highwater's text with the page's few additions, and `lib/brush`, the small library the brushes write. |
+| `compiler/build.sh` | Builds `public/play/via.wasm`, then runs `bundle.mjs`. Reads the repository, never writes to it. The machine's own folder names are kept out of the file. |
+| `compiler/bundle.mjs` | Makes the valley's model pack with `examples/highwater`'s own script. |
+| `scripts/play-files.mjs` | Runs before `pnpm dev` and `pnpm build`, with Node alone. Writes what the pages read into `public/play/` (not committed): the valley's files, the tree generator's sources and textures from `lib/`, the Python runtime (Pyodide) from the installed package, and the tree worker. Stops if a committed file is missing. |
+| `compiler/valley` | Highwater's text with the page's few additions, `lib/brush`, the small library the brushes write, and `pack/`, the made model pack. |
 | `compiler/tree/grow.mjs` | The worker that runs the tree generator. |
 | `components/play` | The pages. `wasi.ts` gives the compiler its files from memory, `strokes.ts` writes the text, `view.ts` draws the valley, `tree-view.ts` draws a tree, `look.ts` is the light and air both share. |
 

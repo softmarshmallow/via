@@ -36,6 +36,9 @@ next-env.d.ts
 !/public/assets/film-poster.webp
 
 
-# the browser build of the compiler (compiler/build.sh): cargo's folder and its output
+# the browser build of the compiler (compiler/build.sh): cargo's folder
 /compiler/target/
-/public/play/
+# public/play/ holds the committed browser build of the compiler; the rest of it is written
+# by scripts/play-files.mjs
+/public/play/*
+!/public/play/via.wasm

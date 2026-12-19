@@ -1,0 +1,6 @@
+[kind.sea]
+requires = ["waterline"]
+
+[kind.sea.surface.top]
+base = "= waterline"
+material = "turquoise"
