@@ -26,13 +26,18 @@ no engine change.
 - A demo crate beside the site (`www/compiler`), outside the engine's workspace, on the engine
   exactly as it is. The engine is compiled for the browser's file sandbox (WASI); the page supplies
   the files from memory. No patch script.
-- One island and the five tools it has.
+- One world, the film's valley (Highwater), and six tools: raise, dig, road, house, water, look.
 - A look pass. The home page film and the gallery are the **minimum** bar (owner, 2026-12-20): the
   demo has to look at least that good side by side, and is expected to look better. The owner judges.
   Textured ground from the build's own material weights, richer models compressed for the web,
   sky, soft shadows, haze, water, and dense ground cover driven by the build's data.
 - Textures and materials the engine already ships are used before anything new is brought in.
-- Vegetation has to look good. A second, dedicated tree demo shows it on its own.
+- Vegetation has to look good. A second, dedicated tree demo shows it on its own: the engine's tree
+  generator, unchanged, run in the page by a Python runtime.
+- Nothing staged (owner, 2026-12-20): no effect that pretends something is happening, such as a
+  tree scaling up as if it grew. What is generated has to look good as it is.
+- Drawing moves from WebGL 2 to WebGPU where the browser has it (owner, 2026-12-20), measured
+  before and after.
 - Quality levels so laptops and phones stay smooth. Checked in Safari, Firefox and on a phone.
 - On the site, loaded only when opened.
 

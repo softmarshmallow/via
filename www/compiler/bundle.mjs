@@ -1,4 +1,5 @@
-// The files the browser build reads: the valley, its libraries and its model pack.
+// The files the browser build reads: the valley, its libraries and its model pack; and, for the
+// tree page, via's tree generator.
 // The world is Highwater (examples/highwater). Its pack is made by that example's own script,
 // then three buildings from the starter pack are added so the House tool has something to place.
 //   node bundle.mjs [lib] [commit]        PYTHON=python3.12 (3.10 or later)
@@ -39,3 +40,24 @@ files['/valley/pack.toml'] = pack;
 const out = path.join(here, '../public/play/files.json');
 fs.writeFileSync(out, JSON.stringify({ commit, files }));
 console.log(`${Object.keys(files).length} files, ${(fs.statSync(out).size / 1e3).toFixed(0)} kB`);
+
+// The tree page: via's own tree generator (lib/vegetation, plain Python) with the three stock
+// textures its leaf-card look reads, and the Python runtime that runs it in the browser.
+const tree = {};
+for (const part of ['growth', 'appearance']) {
+  for (const f of fs.readdirSync(`${lib}/vegetation/${part}`).filter((f) => f.endsWith('.py'))) {
+    tree[`/via/lib/vegetation/${part}/${f}`] = fs.readFileSync(`${lib}/vegetation/${part}/${f}`, 'utf8');
+  }
+}
+for (const f of ['ridged-bark.png', 'ridged-bark-normal.png', 'leaf-sprays.png']) {
+  tree[`/via/lib/packs/vegetation/materials/${f}`] = { b64: fs.readFileSync(`${lib}/packs/vegetation/materials/${f}`).toString('base64') };
+}
+const treeOut = path.join(here, '../public/play/tree.json');
+fs.writeFileSync(treeOut, JSON.stringify({ commit, files: tree }));
+const runtime = path.join(here, '../public/play/py');
+fs.mkdirSync(runtime, { recursive: true });
+for (const f of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) {
+  fs.copyFileSync(path.join(here, '../node_modules/pyodide', f), path.join(runtime, f));
+}
+fs.copyFileSync(path.join(here, 'tree/grow.mjs'), path.join(here, '../public/play/grow.mjs'));
+console.log(`tree: ${Object.keys(tree).length} files, ${(fs.statSync(treeOut).size / 1e3).toFixed(0)} kB, and the Python runtime`);

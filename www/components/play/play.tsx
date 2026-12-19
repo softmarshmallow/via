@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useToolPage } from './gestures';
 import { level, withLevel, write, type P, type Tool } from './strokes';
 import type { Built, Files, Note } from './via';
 import type { View } from './view';
@@ -116,21 +117,7 @@ export function Play() {
     };
   }, [change]);
 
-  // The page is a tool, not a document: a swipe must not go back a page and a pinch must not zoom it.
-  useEffect(() => {
-    const roots = [document.documentElement, document.body];
-    const before = roots.map((r) => r.style.overscrollBehavior);
-    for (const r of roots) r.style.overscrollBehavior = 'none';
-    const pinch = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); };
-    const gesture = (e: Event) => e.preventDefault(); // Safari's own pinch
-    addEventListener('wheel', pinch, { passive: false });
-    for (const name of ['gesturestart', 'gesturechange', 'gestureend']) addEventListener(name, gesture, { passive: false });
-    return () => {
-      roots.forEach((r, i) => (r.style.overscrollBehavior = before[i]));
-      removeEventListener('wheel', pinch);
-      for (const name of ['gesturestart', 'gesturechange', 'gestureend']) removeEventListener(name, gesture);
-    };
-  }, []);
+  useToolPage();
 
   // Painting: the stroke is text from its first point, and the world is rebuilt from that text.
   useEffect(() => {
@@ -242,7 +229,10 @@ export function Play() {
             <img src="/brand/via-mark.svg" alt="" className="h-8 w-8" />
             via
           </Link>
-          <button type="button" onClick={() => setOpen(!open)} className="pointer-events-auto ml-auto rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-sm text-white/80 backdrop-blur hover:text-white">
+          <Link href="/play/tree/" className="pointer-events-auto ml-auto rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-sm text-white/80 backdrop-blur hover:text-white">
+            Trees →
+          </Link>
+          <button type="button" onClick={() => setOpen(!open)} className="pointer-events-auto rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-sm text-white/80 backdrop-blur hover:text-white">
             {open ? 'Hide text' : 'Show text'}
           </button>
         </header>

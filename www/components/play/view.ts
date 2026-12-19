@@ -7,6 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GRADE, HORIZON, MIST, NOISE, SKY_LIGHT, SUN, SUN_COLOUR, ZENITH, sky, trackpad, tuft } from './look';
 import { bytesOf, type Built, type Files } from './via';
 import type { P } from './strokes';
 
@@ -17,12 +18,6 @@ import type { P } from './strokes';
 // The light, the air and the water follow the film on the home page (examples/showreel/short/
 // landscape.py): the same sun, sky gradient, mist and depth-coloured water, in linear colour.
 
-const SUN = new THREE.Vector3(-0.92, 0.54, -0.3).normalize(); // towards the sun
-const SUN_COLOUR = new THREE.Color().setRGB(1, 0.71, 0.39);
-const SKY_LIGHT = new THREE.Color().setRGB(0.42, 0.72, 1.0);
-const MIST = new THREE.Color().setRGB(0.38, 0.57, 0.83);
-const HORIZON = new THREE.Color().setRGB(2.7 * 0.47, 2.45 * 0.47, 2.04 * 0.47);
-const ZENITH = new THREE.Color().setRGB(0.25 * 0.47, 0.65 * 0.47, 1.18 * 0.47);
 
 const WAY_REACH = 16; // metres: past this a road is not near
 
@@ -33,11 +28,6 @@ const LEVELS: Record<Quality, { pixels: number; samples: number; shadow: number;
   low: { pixels: 1, samples: 0, shadow: 1024, ao: false, bloom: false, near: 60, mid: 220, tufts: 0, span: 0 },
 };
 
-const NOISE = /* glsl */ `
-float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-float fbm2(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 11.) * .3 + n2(p * 4.1 + 23.) * .2; }
-`;
 
 type Part = { geometry: THREE.BufferGeometry; material: THREE.Material };
 type Model = { lods: Part[][]; rigid: boolean };
@@ -98,6 +88,7 @@ export class View {
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private watcher: ResizeObserver;
   private host: HTMLElement;
+  private untrack = () => {};
 
   constructor(host: HTMLElement, quality?: Quality) {
     this.host = host;
@@ -118,10 +109,10 @@ export class View {
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0005;
     this.scene.add(this.sun, this.sun.target);
-    this.sky = this.makeSky();
+    this.sky = sky();
     this.scene.add(this.sky);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new THREE.Scene().add(this.makeSky())).texture;
+    this.scene.environment = pmrem.fromScene(new THREE.Scene().add(sky())).texture;
     this.scene.environmentIntensity = 0.12;
     pmrem.dispose();
 
@@ -151,7 +142,7 @@ export class View {
     this.camera.position.set(16, 46, 47);
     this.orbit.target.set(-8, 44, -133);
     this.look(false);
-    this.canvas.addEventListener('wheel', this.wheel, { capture: true, passive: false });
+    this.untrack = trackpad(this.canvas, this.camera, this.orbit);
 
     this.watcher = new ResizeObserver(() => this.fit());
     this.watcher.observe(host);
@@ -182,33 +173,6 @@ export class View {
     this.orbit.mouseButtons = { LEFT: free ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
     this.orbit.touches = { ONE: free ? THREE.TOUCH.ROTATE : null, TWO: THREE.TOUCH.DOLLY_ROTATE };
   }
-
-  /**
-   * A trackpad: two fingers turn the view, with shift they slide it, and a pinch zooms. A mouse wheel
-   * zooms. Nothing reaches the browser, so a sideways swipe never leaves the page.
-   */
-  private wheel = (e: WheelEvent) => {
-    e.preventDefault();
-    const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
-    const mouse = e.deltaMode !== 0 || (e.deltaX === 0 && legacy !== 0 && legacy % 120 === 0);
-    if (e.ctrlKey || e.metaKey || mouse) return; // a pinch or a wheel: the camera's own zoom takes it
-    e.stopImmediatePropagation();
-    const offset = this.camera.position.clone().sub(this.orbit.target);
-    if (e.shiftKey) {
-      const reach = offset.length() * 0.0016;
-      const ahead = new THREE.Vector3(-offset.x, 0, -offset.z).normalize();
-      const right = new THREE.Vector3(-ahead.z, 0, ahead.x);
-      const slide = right.multiplyScalar(e.deltaX * reach).addScaledVector(ahead, -e.deltaY * reach);
-      this.orbit.target.add(slide);
-      this.camera.position.add(slide);
-    } else {
-      const around = new THREE.Spherical().setFromVector3(offset);
-      around.theta -= e.deltaX * 0.0035;
-      around.phi = Math.min(this.orbit.maxPolarAngle, Math.max(0.12, around.phi - e.deltaY * 0.0035));
-      this.camera.position.copy(this.orbit.target).add(offset.setFromSpherical(around));
-    }
-    this.orbit.update();
-  };
 
   // ---- models
 
@@ -301,19 +265,17 @@ vOwn = position;
     }
     this.paint(built);
 
-    const first = this.things.size === 0;
-    const eye = this.camera.position;
     const kept = new Set<string>();
     for (const [name, asset, x, y, z, bearing, size] of built.instances) {
       kept.add(name);
       const old = this.things.get(name);
       const same = old?.asset === asset && Math.hypot(old.x - x, old.y - y) < 30;
-      // The first time, the forest arrives as a wave moving away from the eye.
-      const thing: Thing = same ? old : { asset, x, y, z, turn: 0, size, shown: 0, goal: 1, height: z, wait: first ? 0.2 + Math.hypot(x - eye.x, -y - eye.z) / 520 : 0 };
+      const thing: Thing = same ? old : { asset, x, y, z, turn: 0, size, shown: 1, goal: 1, height: z, wait: 0 };
       Object.assign(thing, { x, y, height: z, turn: Math.PI - (bearing * Math.PI) / 180, size, goal: 1 });
       this.things.set(name, thing);
     }
-    for (const [name, thing] of this.things) if (!kept.has(name)) thing.goal = 0;
+    // What the new build no longer places is gone at once: nothing here pretends to grow or wither.
+    for (const name of this.things.keys()) if (!kept.has(name)) this.things.delete(name);
     if (this.still) this.settle();
     this.settling = true;
   }
@@ -473,17 +435,7 @@ diffuseColor.rgb = paint;`)
     if (this.grass) { this.scene.remove(this.grass); this.grass.geometry.dispose(); this.grass.material.dispose(); this.grass = null; }
     const { tufts, span } = this.level;
     if (!tufts) return;
-    // A tuft: three blades leaning out from one root. A blade is one unit tall; the shader sizes it.
-    const blade: number[] = [];
-    for (let b = 0; b < 3; b++) {
-      const a = (b / 3) * Math.PI * 2 + 0.4, out = [Math.cos(a), Math.sin(a)], side = [-out[1], out[0]];
-      const point = (t: number, half: number) => {
-        const lean = 0.05 + t * t * 0.42;
-        return [out[0] * lean + side[0] * half, t, out[1] * lean + side[1] * half];
-      };
-      const l0 = point(0, -0.075), r0 = point(0, 0.075), l1 = point(0.55, -0.05), r1 = point(0.55, 0.05), tip = point(1, 0);
-      blade.push(...l0, ...r0, ...r1, ...l0, ...r1, ...l1, ...l1, ...r1, ...tip);
-    }
+    const blade = tuft();
     const geometry = new THREE.InstancedBufferGeometry();
     // The shape rides in its own attribute, so a pass that draws the scene with another material draws nothing here.
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(blade.length), 3));
@@ -546,8 +498,8 @@ w[0] = wa.r; w[1] = wa.g; w[2] = wa.b; w[3] = wa.a; w[4] = wb.r; w[5] = wb.g; w[
 vec3 paint = vec3(0.); float total = 0.;
 for (int i = 0; i < 8; i++) { float k = w[i] * w[i] * (3. - 2. * w[i]); k *= k; paint += uColours[i] * k; total += k; }
 paint = paint / max(total, 1e-4) * (.72 + fbm2(plan * .55) * .3 + n2(plan * .045) * .22);
-vec3 tip = mix(vec3(1.25, 1.42, .9), vec3(1.7, 1.5, .8), smoothstep(.6, 1., aRoot.z));
-vTint = paint * mix(vec3(.62), tip, aBlade.y);`);
+vec3 tip = mix(vec3(1.02, 1.3, .78), vec3(1.42, 1.34, .72), smoothstep(.68, 1., aRoot.z));
+vTint = paint * mix(vec3(.5), tip, aBlade.y);`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint;')
@@ -624,31 +576,6 @@ roughnessFactor = mix(.16, .42, smoothstep(30., 420., length(vViewPosition)));`)
     return sea;
   }
 
-  private makeSky() {
-    const material = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      depthTest: false,
-      fog: false,
-      uniforms: { uSun: { value: SUN }, uSunColour: { value: SUN_COLOUR }, uHorizon: { value: HORIZON }, uZenith: { value: ZENITH } },
-      vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 vDir;
-uniform vec3 uSun, uSunColour, uHorizon, uZenith;
-void main() {
-  vec3 d = normalize(vDir);
-  vec3 c = mix(uHorizon, uZenith, clamp(d.y / .43, 0., 1.));
-  float near = max(dot(d, uSun), 0.);
-  c += uSunColour * (pow(near, 7.) * .28 + pow(near, 90.) * 1.3 + smoothstep(.9994, .9997, near) * 18.);
-  gl_FragColor = vec4(c, 1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`,
-    });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), material);
-    sky.frustumCulled = false;
-    sky.renderOrder = -10;
-    return sky;
-  }
 
   // ---- reading the land
 
@@ -788,7 +715,7 @@ void main() {
 
   private tick = (time: number) => {
     this.frame = requestAnimationFrame(this.tick);
-    const dt = Math.min(0.05, (time - this.last) / 1000 || 0);
+    const dt = Math.max(0, Math.min(0.05, (time - this.last) / 1000 || 0));
     // Too slow for this machine: step the quality down, once it is clear it is not a hiccup.
     if (this.last && !this.settling && this.quality !== 'low') {
       this.slow = time - this.last > 30 ? this.slow + 1 : Math.max(0, this.slow - 2);
@@ -852,6 +779,7 @@ void main() {
       this.slow = 0;
       cancelAnimationFrame(this.frame);
     }
+    this.last = performance.now();
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -874,7 +802,7 @@ void main() {
 
   dispose() {
     cancelAnimationFrame(this.frame);
-    this.canvas.removeEventListener('wheel', this.wheel, { capture: true });
+    this.untrack();
     this.watcher.disconnect();
     this.orbit.dispose();
     this.composer.dispose();
@@ -940,19 +868,3 @@ function shell(parts: Part[], sides: number, bands: number): Part {
   return { geometry, material: parts[0].material };
 }
 
-// The last step: a little more contrast and colour than the tone curve gives, and darker corners.
-const GRADE = {
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse;
-varying vec2 vUv;
-void main() {
-  vec3 c = texture2D(tDiffuse, vUv).rgb;
-  c = mix(c, c * c * (3. - 2. * c), .62);
-  float grey = dot(c, vec3(.2126, .7152, .0722));
-  c = mix(vec3(grey), c, 1.2);
-  vec2 q = vUv - .5;
-  c *= 1. - dot(q, q) * .42;
-  gl_FragColor = vec4(c, 1.);
-}`,
-};

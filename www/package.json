@@ -15,6 +15,7 @@
     "fumadocs-mdx": "16.1.4",
     "fumadocs-ui": "17.0.1",
     "next": "16.5.0",
+    "pyodide": "314.0.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.187.0",
