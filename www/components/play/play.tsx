@@ -40,9 +40,9 @@ export function Play() {
   const [fresh, setFresh] = useState<[from: number, lines: number, key: number]>([0, 0, 0]);
   const [scroll, setScroll] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [open, setOpen] = useState(true);
   const [fingers, setFingers] = useState(false); // a touch screen: say how two fingers move the view
   useEffect(() => setFingers(matchMedia('(pointer: coarse)').matches), []);
-  const [open, setOpen] = useState(true);
   const brush = useRef({ tool, size, amount });
   brush.current = { tool, size, amount };
 
@@ -248,7 +248,7 @@ export function Play() {
           <Link href="/play/tree/" className="pointer-events-auto ml-auto rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-sm text-white/80 backdrop-blur hover:text-white">
             Trees →
           </Link>
-          <button type="button" onClick={() => setOpen(!open)} className="pointer-events-auto rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-sm text-white/80 backdrop-blur hover:text-white">
+          <button type="button" onClick={() => setOpen(!open)} className="pointer-events-auto hidden lg:block rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-sm text-white/80 backdrop-blur hover:text-white">
             {open ? 'Hide text' : 'Show text'}
           </button>
         </header>
@@ -314,7 +314,8 @@ export function Play() {
         )}
       </div>
 
-      <aside className={`${open ? 'flex' : 'hidden'} h-[30dvh] min-h-0 shrink-0 flex-col border-t border-line bg-[#0c0c0c] lg:h-auto lg:w-[400px] lg:border-l lg:border-t-0`}>
+      {/* The text panel is for wide screens; on a narrow one the valley has the whole screen. */}
+      <aside className={`hidden ${open ? 'lg:flex' : ''} h-[30dvh] min-h-0 shrink-0 flex-col border-t border-line bg-[#0c0c0c] lg:h-auto lg:w-[400px] lg:border-l lg:border-t-0`}>
         <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 text-xs lg:h-16">
           <span className="font-code text-white/80">world.toml</span>
           <span className="ml-auto tabular-nums text-mute" role="status">
