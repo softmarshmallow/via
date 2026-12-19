@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const here = import.meta.dirname;
-const [lib = path.join(here, '.work/src/lib'), commit = ''] = process.argv.slice(2);
+const [lib = path.join(here, '../../lib'), commit = ''] = process.argv.slice(2);
 const files = {};
 const add = (disk, at) => {
   const data = fs.readFileSync(disk);

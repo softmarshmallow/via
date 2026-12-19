@@ -1,4 +1,5 @@
 // Runs via's compiler (public/play/via.wasm). Used by the worker, and by compiler/check.mjs.
+import { MemoryFiles } from './wasi.ts';
 
 export type Note = { severity: 'error' | 'warning'; code: string; subject: string; message: string; hint: string; at: [number, number] | null };
 /** name, asset, x east, y north, z up, bearing in degrees, scale */
@@ -18,7 +19,6 @@ type Door = {
   memory: WebAssembly.Memory;
   via_alloc(n: number): number;
   via_free(p: number, n: number): void;
-  via_put(p: number, n: number, d: number, dn: number): void;
   via_build(w: number, wn: number, l: number, ln: number): number;
 };
 
@@ -32,16 +32,17 @@ export function bytesOf(file: string | { b64: string }): Uint8Array {
 export class Via {
   private door!: Door;
   private module: WebAssembly.Module;
-  private files: Files;
+  /** The files the compiler reads. They stay on this side; the compiler asks for them as it would a disk. */
+  private files = new MemoryFiles();
   constructor(module: WebAssembly.Module, files: Files) {
     this.module = module;
-    this.files = files;
+    for (const [path, file] of Object.entries(files)) this.files.put(path, bytesOf(file));
     this.start();
   }
 
   private start() {
-    this.door = new WebAssembly.Instance(this.module, {}).exports as unknown as Door;
-    for (const [path, file] of Object.entries(this.files)) this.put(path, bytesOf(file));
+    this.door = new WebAssembly.Instance(this.module, this.files.imports()).exports as unknown as Door;
+    this.files.attach(this.door.memory);
   }
 
   private give(bytes: Uint8Array): [number, number] {
@@ -50,14 +51,10 @@ export class Via {
     return [p, bytes.length];
   }
 
-  private put(path: string, bytes: Uint8Array) {
-    this.door.via_put(...this.give(encoder.encode(path)), ...this.give(bytes));
-  }
-
   build(world: string): Built {
     const t = performance.now();
     try {
-      this.put('/isle/world.toml', encoder.encode(world));
+      this.files.put('/isle/world.toml', encoder.encode(world));
       const p = this.door.via_build(...this.give(encoder.encode('/isle/world.toml')), ...this.give(encoder.encode('/lib')));
       const memory = this.door.memory.buffer;
       const view = new DataView(memory);
@@ -69,8 +66,9 @@ export class Via {
       return { grid: null, fields: {}, instances: [], ...head, floats, ms: performance.now() - t };
     } catch (e) {
       // A trap leaves the module's memory in an unknown state: start a clean one and say so.
+      const said = this.files.takeErr().trim().split('\n')[0];
       this.start();
-      const note: Note = { severity: 'error', code: 'page.stopped', subject: 'world', message: `The compiler stopped: ${(e as Error).message}`, hint: '', at: null };
+      const note: Note = { severity: 'error', code: 'page.stopped', subject: 'world', message: `The compiler stopped: ${said || (e as Error).message}`, hint: '', at: null };
       return { ok: false, ms: performance.now() - t, grid: null, fields: {}, floats: new Float32Array(), instances: [], notes: [note] };
     }
   }

@@ -15,6 +15,35 @@ this plan. **The seven decisions below still need writing as rulings before engi
   `www/app/(home)/play`). They build from this branch's own commit now, not a pinned one. The
   stages below replace their shortcuts one by one.
 
+## Chunks (owner, 2026-12-20)
+
+The work is cut into chunks, each focused and shippable. **Chunk 1 is the only one in progress.**
+The rest of this page describes chunks 2 and 3 and is not ratified.
+
+**Chunk 1: the web demo.** A small, fast, good-looking demo on the website. No charter ruling and
+no engine change.
+
+- A demo crate beside the site (`www/compiler`), outside the engine's workspace, on the engine
+  exactly as it is. The engine is compiled for the browser's file sandbox (WASI); the page supplies
+  the files from memory. No patch script.
+- One island and the five tools it has.
+- A look pass. The bar is the home page film: the same look, side by side, judged by the owner.
+  Textured ground from the build's own material weights, richer models compressed for the web,
+  sky, soft shadows, haze, water, and dense ground cover driven by the build's data.
+- Textures and materials the engine already ships are used before anything new is brought in.
+- Vegetation has to look good. A second, dedicated tree demo shows it on its own.
+- Quality levels so laptops and phones stay smooth. Checked in Safari, Firefox and on a phone.
+- On the site, loaded only when opened.
+
+Accepted for this chunk: the demo calls the build directly instead of the `via` command's route,
+finds roads in the text by pattern, and hides one warning. Chunk 2 removes those.
+
+**Chunk 2: unify with the engine.** Edits owned by the engine (`via edit`), one session, the
+browser as a tested target, the crossing rule, the speed fix. Needs the rulings below.
+
+**Chunk 3: the editor.** Editor ownership and the charter, a general web reader, `via open`,
+streets of houses (they need Python today).
+
 ## In short
 
 The Play page showed two things worth keeping: via's compiler runs in a browser, and a brush can be

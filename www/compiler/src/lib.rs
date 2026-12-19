@@ -1,6 +1,7 @@
-//! The door a web page uses: put files into memory, then build a world from them.
+//! The door a web page uses: build a world from its files and hand the result back.
 //!
-//! `load` and `build` are via's own, unchanged. This file only passes bytes in and out.
+//! `load` and `build` are via's own, unchanged; this file only passes bytes in and out. Compiled
+//! for `wasm32-wasip1`, the engine's file reads go to the page, which keeps the files in memory.
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -49,6 +50,16 @@ pub fn run(world: &str, lib: &str) -> Vec<u8> {
     pack(json!({ "ok": ok, "grid": grid, "fields": fields, "instances": instances, "notes": notes }), &floats)
 }
 
+/// One line that changes if any field value, placed object or message changes. For comparing builds.
+pub fn digest(world: &str, lib: &str) -> String {
+    let bytes = run(world, lib);
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in &bytes {
+        h = (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{} bytes {h:016x}", bytes.len())
+}
+
 /// Errors and warnings only, in the compiler's own words.
 fn note(r: &via_diag::Record) -> Option<Value> {
     let severity = format!("{:?}", r.severity()).to_lowercase();
@@ -91,13 +102,6 @@ pub extern "C" fn via_alloc(n: usize) -> *mut u8 {
 #[no_mangle]
 pub unsafe extern "C" fn via_free(p: *mut u8, n: usize) {
     drop(take(p, n));
-}
-/// # Safety
-/// Both buffers came from `via_alloc` with these lengths; they are freed here.
-#[cfg(target_arch = "wasm32")]
-#[no_mangle]
-pub unsafe extern "C" fn via_put(path: *mut u8, path_n: usize, data: *mut u8, data_n: usize) {
-    let _ = vfs::write(text(path, path_n), take(data, data_n));
 }
 /// Returns `[u32 length][bytes]`; free it with `length + 4`.
 /// # Safety

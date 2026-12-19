@@ -1,0 +1,22 @@
+# The demo's door to via's compiler: text in, the built world out. It uses the engine's crates as
+# they are. Its own workspace, so the engine's workspace does not know it.
+[package]
+name = "via-play"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = "1"
+via-diag = { path = "../../crates/via-diag" }
+via-doc = { path = "../../crates/via-doc" }
+via-model = { path = "../../crates/via-model" }
+
+[profile.release]
+debug = false
+strip = true
