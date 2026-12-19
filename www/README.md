@@ -82,6 +82,7 @@ node compiler/check.mjs       # runs the same build in Node with each kind of ed
 | `compiler/build.sh` | Builds `public/play/via.wasm`. Reads the repository, never writes to it. The machine's own folder names are kept out of the file. |
 | `compiler/tree/grow.mjs` | The worker that runs the tree generator. |
 | `components/play` | The pages. `wasi.ts` gives the compiler its files from memory, `strokes.ts` writes the text, `view.ts` draws the valley, `tree-view.ts` draws a tree, `look.ts` is the light and air both share. |
+| `components/play/touch.ts` | Two fingers on a touch screen: pan, pinch and twist, with the ground held under the fingers. One finger paints; a touch waits a tenth of a second before it paints, so a two-finger move leaves no stroke. |
 
 To show another example, add an entry to `WORLDS`. Its folder needs a `build.py` with
 `prepare(out)` that writes `world.toml` and the models, as Highwater's has. An example whose build

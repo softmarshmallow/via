@@ -40,6 +40,8 @@ export function Play() {
   const [fresh, setFresh] = useState<[from: number, lines: number, key: number]>([0, 0, 0]);
   const [scroll, setScroll] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [fingers, setFingers] = useState(false); // a touch screen: say how two fingers move the view
+  useEffect(() => setFingers(matchMedia('(pointer: coarse)').matches), []);
   const [open, setOpen] = useState(true);
   const brush = useRef({ tool, size, amount });
   brush.current = { tool, size, amount };
@@ -138,9 +140,22 @@ export function Play() {
       const added = write(before!, tool, line, size, amount);
       change(before! + added, before!);
     };
+    // A finger waits a moment before it paints: if a second finger joins, it was a gesture.
+    let waiting: ReturnType<typeof setTimeout> | null = null;
+    let crowd = false; // more than one finger since the screen was last clear
+    const start = () => {
+      waiting = null;
+      if (crowd || !line.length) return;
+      before = text.current;
+      past.current.push(before);
+      if (past.current.length > 200) past.current.shift();
+      apply();
+    };
     const down = (e: PointerEvent) => {
       fingers.add(e.pointerId);
-      if (fingers.size > 1) { // a second finger turns the view: take the started stroke back
+      if (fingers.size > 1) { // two fingers move the view (touch.ts): no stroke
+        crowd = true;
+        if (waiting !== null) { clearTimeout(waiting); waiting = null; }
         if (before !== null) { change(before); past.current.pop(); before = null; setFresh(([, , key]) => [0, 0, key]); }
         ring(null);
         return;
@@ -149,28 +164,28 @@ export function Play() {
       const p = v.pick(e.clientX, e.clientY);
       if (!p) return;
       canvas.setPointerCapture(e.pointerId);
-      before = text.current;
-      past.current.push(before);
-      if (past.current.length > 200) past.current.shift();
       line = [p];
       setTouched(true);
       ring(p);
-      apply();
+      if (e.pointerType === 'touch') waiting = setTimeout(start, 110);
+      else start();
     };
     const move = (e: PointerEvent) => {
-      if (fingers.size > 1) return;
+      if (fingers.size > 1 || crowd) return;
       const p = v.pick(e.clientX, e.clientY);
       ring(p);
-      if (before === null || !p) return;
+      if (!p || (before === null && waiting === null)) return;
       const end = line[line.length - 1];
       if (Math.hypot(p[0] - end[0], p[1] - end[1]) < 2) return;
       line.push(p);
-      apply();
+      if (before !== null) apply(); // while waiting, the points are kept for the start
     };
     const up = (e: PointerEvent) => {
       fingers.delete(e.pointerId);
+      if (waiting !== null) { clearTimeout(waiting); start(); } // a tap paints at once
       if (before !== null && text.current === before) past.current.pop();
       before = null;
+      if (fingers.size === 0) crowd = false;
       if (e.pointerType === 'touch') ring(null);
     };
     const leave = () => before === null && ring(null);
@@ -190,6 +205,7 @@ export function Play() {
     canvas.addEventListener('contextmenu', quiet);
     addEventListener('keydown', key);
     return () => {
+      if (waiting !== null) clearTimeout(waiting);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
@@ -245,7 +261,7 @@ export function Play() {
 
         {state === 'ready' && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-3 sm:p-6">
-            <p className={`text-center text-sm text-white/70 transition-opacity ${touched ? 'opacity-0' : ''}`}>{tools.find((t) => t.id === tool)!.hint}</p>
+            <p className={`text-center text-sm text-white/70 transition-opacity ${touched ? 'opacity-0' : ''}`}>{tools.find((t) => t.id === tool)!.hint}{fingers && <><br /><span className="text-white/50">Two fingers move, pinch and turn the view</span></>}</p>
             {shapes(tool) && (
               <div className="pointer-events-auto flex items-center gap-5 rounded-full border border-white/10 bg-black/55 px-5 py-2 text-xs text-white/60 backdrop-blur">
                 <label className="flex items-center gap-3">Size<input className="track w-20 sm:w-28" type="range" min={12} max={90} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>

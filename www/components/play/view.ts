@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { abs, cameraPosition, clamp, cos, cross, distance, dot, float, floor, fract, hash, instanceIndex, ivec2, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionGeometry, positionLocal, positionView, positionWorld, pow, select, sign, sin, smoothstep, step, texture, textureLoad, transformNormalToView, uniform, vec2, vec3, vec4, vertexColor } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { twoFingers } from './touch';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MIST, SKY_LIGHT, SUN, SUN_COLOUR, SUN_POWER, fall, fbm2, film, n2, open, rgb, sky, trackpad, tuft, xyz, type V } from './look';
 import { bytesOf, type Built, type Files } from './via';
@@ -90,6 +91,7 @@ export class View {
   private watcher: ResizeObserver;
   private host: HTMLElement;
   private untrack = () => {};
+  private unfinger = () => {};
 
   constructor(host: HTMLElement, quality?: Quality) {
     this.host = host;
@@ -139,6 +141,7 @@ export class View {
     this.orbit.target.set(-8, 44, -133);
     this.look(false);
     this.untrack = trackpad(this.canvas, this.camera, this.orbit);
+    this.unfinger = twoFingers(this.canvas, this.camera, this.orbit, (x, z) => this.surfaceAt(x, -z));
 
     this.watcher = new ResizeObserver(() => this.fit());
     this.watcher.observe(host);
@@ -170,7 +173,8 @@ export class View {
   /** With `free`, one finger or the main button turns the camera; otherwise they paint. */
   look(free: boolean) {
     this.orbit.mouseButtons = { LEFT: free ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
-    this.orbit.touches = { ONE: free ? THREE.TOUCH.ROTATE : null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    // Two fingers are touch.ts's: pan, pinch and twist, the same with every tool.
+    this.orbit.touches = { ONE: free ? THREE.TOUCH.ROTATE : null, TWO: null };
   }
 
   // ---- models
@@ -732,6 +736,7 @@ export class View {
     this.gone = true;
     void this.renderer.setAnimationLoop(null);
     this.untrack();
+    this.unfinger();
     this.watcher.disconnect();
     this.orbit.dispose();
     this.pipeline?.dispose();
