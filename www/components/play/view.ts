@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { abs, cameraPosition, clamp, cos, cross, distance, dot, float, floor, fract, hash, instanceIndex, ivec2, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionGeometry, positionLocal, positionView, positionWorld, pow, select, sign, sin, smoothstep, step, texture, textureLoad, transformNormalToView, uniform, vec2, vec3, vec4, vertexColor } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { twoFingers } from './touch';
+import { quarterView, twoFingers, type Ground } from './touch';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MIST, SKY_LIGHT, SUN, SUN_COLOUR, SUN_POWER, fall, fbm2, film, n2, open, rgb, sky, trackpad, tuft, xyz, type V } from './look';
 import { bytesOf, type Built, type Files } from './via';
@@ -92,6 +92,15 @@ export class View {
   private host: HTMLElement;
   private untrack = () => {};
   private unfinger = () => {};
+  private framed = false; // the first land shown sets a touch screen's view
+  /** The land as the touch camera sees it: its height, and its edges in three.js's axes. */
+  private ground: Ground = {
+    height: (x, z) => (this.grid ? this.surfaceAt(x, -z) : 0),
+    box: () => {
+      const g = this.grid;
+      return g ? { x0: g.x, x1: g.x + (g.nx - 1) * g.r, z0: -(g.y + (g.ny - 1) * g.r), z1: -g.y } : null;
+    },
+  };
 
   constructor(host: HTMLElement, quality?: Quality) {
     this.host = host;
@@ -141,7 +150,7 @@ export class View {
     this.orbit.target.set(-8, 44, -133);
     this.look(false);
     this.untrack = trackpad(this.canvas, this.camera, this.orbit);
-    this.unfinger = twoFingers(this.canvas, this.camera, this.orbit, (x, z) => this.surfaceAt(x, -z));
+    this.unfinger = twoFingers(this.canvas, this.camera, this.orbit, this.ground);
 
     this.watcher = new ResizeObserver(() => this.fit());
     this.watcher.observe(host);
@@ -317,6 +326,10 @@ export class View {
     const count = g.nx * g.ny;
     this.now = Float32Array.from(start);
     this.goal = Float32Array.from(start);
+    // A touch screen opens on a top quarter view of the same place: two fingers move a map well,
+    // a view toward the horizon badly.
+    if (!this.framed && matchMedia('(pointer: coarse)').matches) quarterView(this.camera, this.orbit, this.ground, 330);
+    this.framed = true;
     this.halves = new Uint16Array(count);
     this.heightMap?.dispose();
     this.heightMap = new THREE.DataTexture(this.halves, g.nx, g.ny, THREE.RedFormat, THREE.HalfFloatType);
