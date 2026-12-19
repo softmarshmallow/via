@@ -137,6 +137,7 @@ source cites it most (counted 2026-11-18).
 | `engines/gltf` | - | loader | A second reader of the build directory |
 | `docs/ledger` | archetypes | record | The vocabulary of a game world, the data types and the archetypes |
 | `docs` | - | record | Charter, doctrine, plan, challenges, design notes, reports, references |
+| `www` | - | record | The website, viaengine.org: the home page and these docs, built from this repository |
 
 ## The engine's form of each archetype
 
