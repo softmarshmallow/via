@@ -28,6 +28,11 @@ Three rules hold between them.
 The first two layers are the domain's and are kept in the ledger. The last three are ours and
 are kept in the folders named.
 
+[Via Craft](charter.md#via-craft) (R86) works outside the world build. Its reference
+drawings can use the review libraries and export an [ordinary pack](../spec/assets.md).
+The compiler reads the pack and its assets independently of the authoring tools.
+This offline authoring layer adds no ring, world document layer or build step.
+
 ## Rings
 
 Code sits in rings, from the centre outward. A ring may depend only on rings nearer the centre.
@@ -94,7 +99,7 @@ source cites it most (counted 2026-11-18).
 | `lib/map` | concepts | library | What a game reads from the world that changes no field |
 | `lib/review` | concepts | library | Where a build is judged from, measures beside the eye and overlap of final draw faces |
 | `lib/packs` | worlds | world | The starter and primitive packs: imported assets with their facts |
-| `examples` | worlds | world | Worlds and authoring examples. [Craft](../examples/craft/README.md) owns its offline drawings, finishes, export and fitting checks. The asset contract stays in the format. |
+| `examples` | worlds | world | Worlds and authoring examples. [Craft](../examples/craft/README.md) keeps its reference drawings, finishes, export and fitting checks here. The asset contract stays in the format. |
 | `spec/vocabulary.md` | mechanisms | contract | The eleven nouns and every key; read mostly by `via-doc` |
 | `spec/numbers.md` | mechanisms | contract | Numbers; read mostly by `via-num` |
 | `spec/diagnostics.md` | mechanisms | contract | Diagnostics; read mostly by `via-cli` and `via-diag` |

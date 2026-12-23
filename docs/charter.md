@@ -17,6 +17,10 @@ settles again. Nobody repairs a map by hand.
 
 Sized for a few kilometres (`atlas`: thirteen worlds joined on 3.2 by 2.56 km), on Godot first.
 
+An author can also start with one object and no world. [Via Craft](#via-craft) applies the
+same test to a construction edit. Lengthen a crank and its grip follows. Replace the grip
+and the crank stays put.
+
 ## Who it is for
 
 - **New games:** a world that starts here, rather than one brought from elsewhere. The developer may
@@ -40,8 +44,8 @@ runs.
 - **Where things meet:** one surfaces model for ground, decks, floors and caves (R25, R37), the
   meetings between them (R38) and who owns each (R18).
 - **Composition:** worlds built apart and joined, with their exits answered (R8 to R11, R49 to R51).
-- **The asset contract, not the assets:** ids, packs, measured facts and a taxonomy; a world never
-  names a file (principle 6, R30).
+- **The asset contract** covers ids, packs, measured facts and a taxonomy. A world names an asset
+  by id or taxonomy, regardless of how it was made (principle 6, R30).
 - **Checks:** diagnostics that name the place and the fix (principle 8), budgets (R44), what a walk
   may assume (R41), and measures reported beside the eye (R15).
 - **The build:** its format, the change report, and same text, same bytes (principle 7, R26).
@@ -52,12 +56,28 @@ runs.
   `via-num`, `via-proto` and `via-step`, which are not a door users have.
 - **One loader done well:** Godot, with the sheet tool that renders and walks the views.
 
+### Via Craft
+
+Craft is Via's official, optional offline authoring layer ([R86](doctrine.md#5-rulings)).
+We maintain the [workflow](../examples/craft/README.md) for shaping named parts from text,
+assembling them in local frames and rebuilding the detail levels the maker chose.
+
+The maker decides which parts move together, what must fit and what must stay fixed.
+After an edit, compare parts by their stable names and check the specified joints on each
+delivered model. Report broken requirements and missing evidence separately. Keep the
+source editable so the maker can undo a change by rebuilding from the original inputs.
+
+The [ordinary pack](../spec/assets.md) is the handoff. The world compiler needs neither
+Craft nor its records. Independently made models use the same contract.
+
 ## What we do not own
 
 Each is the engine's, the game's or the user's. The most we do is carry the data that says where
 and what, in a form their systems read (ledger section 26).
 
-- Making, converting, optimising, storing or versioning assets.
+- Asset making beyond Craft's scope, including deriving construction from supplied models.
+  General conversion, automatic optimisation, texture creation, storage and versioning stay
+  with the maker's tools.
 - Rendering, light, sky, weather, sound and the frame's look (principle 12; doctrine section 7).
 - Physics, navigation meshes, streaming in the shipped game, gameplay, crowds, traffic and animal
   behaviour, saves and co-op.

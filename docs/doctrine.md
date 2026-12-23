@@ -13,8 +13,9 @@ a ruling only by showing that a principle below is served better another way.
 > You never repair a map by hand.
 
 Who it is for: new games, small teams first, Godot or Unreal, with an agent writing the documents
-and a person reviewing them. Assets are assumed cheap and fast to get. Placing them at scale, again
-and again, is the hard part, and it is ours.
+and a person reviewing them. The world compiler places assets at scale, however they were made.
+An author who wants to make an object can start outside the world with [Via Craft](charter.md#via-craft)
+(R86). Declare what follows a part and what must stay fixed. Judge the result on the next edit.
 
 ## 2. Principles
 
@@ -107,6 +108,26 @@ occupies part of the promised turning square. The district supplies the
 promise. A [focused view](../examples/README.md#follow-one-question)
 can show that disagreement beside a successful walk (R15, R18, R81).
 
+### The second edit in Craft
+
+Swing a [door](../examples/craft/DOOR.md), then press its lever. The glass follows the swing
+and stays still for the press. Without declared local frames each drawing must carry points
+and normals through both turns. On the [orbital dock](../examples/craft/CONSTRUCTION.md#why-here)
+a roll once looked like 503 changes of shape and shading. Keep the rigid transformation and
+the comparison by part in Craft. The maker names the hinge, the members and the fixed parts.
+
+The same test limits what to share. On the [typewriter](../examples/craft/TYPEWRITER.md#where-the-decisions-live)
+a roller tilted by one degree passed a centre probe while one end entered the paper by
+0.093 mm. The drawing knows where the sheet is flat. Keep that test there. Matching mounts
+alone cannot establish contact (R75, R76, R81). [Surface inspection](../examples/craft/CONSTRUCTION.md#what-a-surface-count-means)
+is advisory. Only the host can establish which faces draw together (R83).
+
+We maintain the [reference drawings](../examples/README.md#author-a-standalone-prop) and their
+edit, failure and restoration tests. Before promoting a helper, show the same need in a
+different drawing and what breaks or has to be repeated without it. If an ordinary recipe
+does as well, keep it local. A new mechanism still needs a chapter and failing conformance
+cases before code ([contributing](../CONTRIBUTING.md#how-work-is-done)).
+
 ## 5. Rulings
 
 | # | Date | Question | Ruling | Cites |
@@ -195,6 +216,7 @@ can show that disagreement beside a successful walk (R15, R18, R81).
 | R83 | 2026-12-14 | Who owns a shared draw boundary? | A named covering layer can own a patch only under an explicit assembly contract (R18). Report coincident final triangles even inside one draw, independently of culling, exposure and physical contact (R15, R17, R81). The generator may partition an owned patch. The host judges actual rendering. Never infer a winner from traversal order, a material name or a single view. | 3, 5, 8, 12 |
 | R84 | 2026-12-16 | What support does the width of a clearance query promise? | Extends R81. Width sizes the obstacle sweep. Measure centre-line support along the entire route. A gap ends at support, even at a single point. Subdivision alone cannot end it. Report the full first interval even across a bend. The owner separately names any required patches. A [slipway and a screen](../examples/surface-review/SLIPWAY.md) can each need a continuous surface or two separated ones with the same stock. Keep that decision independent of the stock and the controller. | 2, 4, 5, 8, 10 |
 | R85 | 2026-12-16 | When can a host prune a spatial review? | Keep eligibility with the host. Require a conservative bound for the actual query, including its contact rules, in the measured frame. Test a filter against all eligible inputs in that frame. Matching the first hit can conceal a lost conflict. Include changes of placement, precision and station policy in the tests. Report incomplete evidence as such. [Trials](../examples/surface-review/SLIPWAY.md#what-the-filter-dropped) preserve R81 and R83. | 4, 7, 8, 12 |
+| R86 | 2026-12-18 | Which parts of object construction should Via maintain (challenge 154)? | **Ratified.** Amends §1 and the exclusion of asset making in the [charter](charter.md#via-craft). Via Craft is an official, optional offline authoring layer. A maker can shape named parts, declare rigid assemblies and regenerate authored detail levels without a world. Judge Craft by [the second edit](#the-second-edit-in-craft). Compare changes by part and check declared fit on the delivered geometry. The maker owns design and tolerances. The engine owns motion and display. Export to ordinary packs. R30 and R42 still govern world assets and placement. Worlds require no Craft inputs or checks. This ruling adds no public interface or distribution commitment. | 1, 2, 3, 4, 5, 6, 8, 10, 12 |
 | R27 | 2026-11-13 | The first cut | Everything the spike showed, rebuilt as final examples in the v1 vocabulary on the new core; nothing of the spike's core or words carries over. What is left out is in section 7. Milestones in `docs/plan.md`. | 4, 13 |
 
 ## 6. Queued for ruling

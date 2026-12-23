@@ -41,9 +41,11 @@ decisions is shown, and so is following a change. That the undecided rest *looks
 our worlds are stand-in shapes. (`example`, `vale`)
 
 **Do you generate assets?**
-Not ours. We assume you make them quickly yourself, with generative tools or otherwise, and keep
-replacing them. That is why the tool is about placing them well at scale, repeatedly, and not
-about making them.
+Shown for authored objects. [Craft](charter.md#via-craft) is Via's optional offline authoring
+layer (R86). Start with the [hand mill](../examples/craft/README.md#make-one) in the checkout.
+Edit the drawing, rebuild the model in Blender and inspect the result without a world.
+The scripts are examples. There is no public Craft SDK or installed Craft command.
+If you already have models, use them directly through a [pack](../spec/assets.md).
 
 **My assets are generated, so their size, pivot and facing are all over the place. Is that a problem?**
 Shown, partly. Size, bounds and triangles are measured from the file (`spec/assets.md` 3); facing
@@ -153,7 +155,9 @@ reports how boxy a town is beside the build, and the eye still decides (R15, `to
 ## Assets
 
 **Does it come with assets?**
-Not ours. It ships stand-in shapes so any world builds. Models and textures are yours.
+Shown. Via ships stand-ins and a starter pack. The checkout also includes editable
+[Craft drawings](../examples/README.md#author-a-standalone-prop). You choose which models
+and textures to use in your game.
 
 **How do I connect my models?**
 Shown. A pack binds each asset ID to a file and states facts about it. The world never names a
@@ -183,7 +187,10 @@ an error at build time but is not listed across worlds.
 Shown, for one case. A pack entry can name a generator that the engine side runs.
 
 **Will it convert, optimise or make lower-detail copies of my models?**
-Not ours.
+Shown for levels you author in Craft. For example, the [mill](../examples/craft/README.md)
+draws three copies from the same dimensions. You decide what to simplify and the engine
+chooses when to switch. Conversion and automatic simplification of supplied models stay
+with your own tools.
 
 **Will it store or version my assets?**
 Not ours. They stay where you keep them.

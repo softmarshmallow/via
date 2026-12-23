@@ -6,6 +6,11 @@ Make a hand mill, lengthen its crank and swap a fitting. The complete drawing
 lives in [mill.py](mill.py). The [pack](../../spec/assets.md) takes three
 ordinary GLBs. You can use the same contract for independently made models.
 
+[Via Craft](../../docs/charter.md#via-craft) is Via's optional offline authoring layer.
+Run these reference drawings from the checkout. Their Python helpers and construction
+records are local to the examples. The installed Via package supplies the compiler and
+review libraries.
+
 Start here for replaceable parts. Then try [Meridian Arc 17](MERIDIAN.md)
 for a precision fit or [Rush](RUSH.md) for a woven form. For larger models
 try the [cathedral](CATHEDRAL.md), [tourer](TOURER.md), [banyan](BANYAN.md)
