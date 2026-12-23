@@ -108,6 +108,11 @@ def sdk_files(site):
             if p.is_file() and not {"__pycache__", "_runtime"}.intersection(p.relative_to(site).parts)}
 
 
+def worker_files(site):
+    """What the installed compiler gives a step. Craft stays on the host (craft.md §5)."""
+    return {name: digest for name, digest in sdk_files(site).items() if not name.startswith("via/craft/")}
+
+
 def compare(expected, actual):
     diff = sorted(k for k in expected.keys() | actual.keys() if expected.get(k) != actual.get(k))
     if diff:
@@ -175,7 +180,7 @@ def check_worker(py, site, env):
         if (Path(row["python"]) != py or sdk.parent != work / "store/sdk"
                 or Path(row["viasdk"]).resolve().parents[1] != sdk):
             raise ValueError(f"Wrong worker interpreter or SDK: {row}")
-        compare(sdk_files(site), sdk_files(sdk))
+        compare(worker_files(site), sdk_files(sdk))
         return sdk.name
 
 
@@ -201,7 +206,7 @@ def check_cached_sdk(site, folder):
         if not (folder / ".complete").is_file():
             raise ValueError(f"Incomplete cached SDK at {folder}. Use a fresh store.")
         try:
-            compare(sdk_files(site), sdk_files(folder))
+            compare(worker_files(site), sdk_files(folder))
         except ValueError as exc:
             raise ValueError(f"Damaged cached SDK at {folder}. Use a fresh store. {exc}") from exc
 

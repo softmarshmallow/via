@@ -900,7 +900,9 @@ CLI's. No implicit trust or change to either step transport follows.
 ### 8.1 Where `viasdk` comes from (M1)
 
 The engine puts the SDK on the resolved interpreter's path; nothing is installed into the
-interpreter. The `via` binary carries the `via/` and `viasdk/` packages under `sdk/python/`.
+interpreter. The `via` binary carries the `via/` and `viasdk/` packages under `sdk/python/`,
+without `via/craft/`. [Craft](craft.md#5-delivery-and-cases) draws offline on the host, and its
+bytes would enter the key of every Python step.
 Before the first Python step of a build it writes them, once, to `<store>/sdk/<digest>/`, where
 `<digest>` is the SDK folder's digest by section 7's rule, and sets `PYTHONPATH` to that folder
 (6.1). `--sdk DIR` replaces the carried copy with a working copy such as the repository's

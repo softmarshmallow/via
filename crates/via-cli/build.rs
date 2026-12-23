@@ -1,6 +1,7 @@
 //! Carries the `via` and `viasdk` packages (`protocol.md` 8.1) so the engine writes its matching SDK
 //! to the store before the first Python step. Generated code lists each file by its path relative
-//! to `sdk/python/`, in path order.
+//! to `sdk/python/`, in path order. `via/craft` stays behind: it is offline authoring on the host
+//! (`craft.md` 5), and its bytes would enter every step's key.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,7 @@ fn main() {
         println!("cargo:rerun-if-changed={}", pkg.display());
         walk(&pkg, &mut files);
     }
+    files.retain(|f| !f.starts_with(sdk.join("via/craft")));
     files.sort();
     let mut code = String::from("/// The carried SDK: (path under `sdk/python/`, bytes).\npub const FILES: &[(&str, &[u8])] = &[\n");
     for f in &files {

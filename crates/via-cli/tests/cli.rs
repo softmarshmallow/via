@@ -148,7 +148,7 @@ command = ["via-terrain"]
     fs::create_dir(d.join("steps")).unwrap();
     fs::write(
         d.join("steps/check.py"),
-        r#"import os, sys, via, viasdk
+        r#"import importlib.util, os, sys, via, viasdk
 from pathlib import Path
 
 def lint(step):
@@ -160,6 +160,8 @@ def lint(step):
     assert via.__all__ == viasdk.__all__
     assert all(getattr(via, name) is getattr(viasdk, name) for name in via.__all__)
     assert isinstance(step, via.Step)
+    # Craft is offline authoring on the host (craft.md 5).
+    assert importlib.util.find_spec("via.craft") is None
     Path("plain" if os.getenv("VIA_STEP") else "worker").touch()
 "#,
     )

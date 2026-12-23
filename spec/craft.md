@@ -186,6 +186,8 @@ NumPy and the wheel's own geometry executable. The drawing receives its
 path followed by `--` and its arguments. Neither the drawing step nor
 the installed tests require Blender. Importing `via` alone must not load Craft.
 No additional requirements apply to the portable compiler or installed workers.
+The compiler leaves `via.craft` out of [the SDK it hands to a step](protocol.md#81-where-viasdk-comes-from-m1).
+A step cannot import it. An edit to Craft reruns no step of any world.
 
 [SDK cases](../sdk/python/tests/test_craft.py) exercise the panel, stale pairs,
 invalid inputs, protected members and supplied finishes. [Gallery cases](../examples/craft/test_gallery.py)

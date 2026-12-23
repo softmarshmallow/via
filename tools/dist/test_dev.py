@@ -91,6 +91,19 @@ class DevelopmentTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "_kit.py"):
                 dev.check_cached_sdk(site, cached)
 
+    def test_craft_stays_on_the_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site, cached = Path(tmp) / "host", Path(tmp) / "store/sdk/digest"
+            for path in (site / "via/host.py", site / "via/craft/shapes.py",
+                         cached / "via/host.py", cached / ".complete"):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"same")
+            dev.check_cached_sdk(site, cached)
+            (cached / "via/craft").mkdir()
+            (cached / "via/craft/shapes.py").write_bytes(b"same")
+            with self.assertRaisesRegex(ValueError, "via/craft/shapes.py"):
+                dev.check_cached_sdk(site, cached)
+
     def test_same_version_edits_separate_stores(self):
         sources = {"lib/k.py": "1", "bin/via": "2"}
         first = dev.fingerprint(sources)
