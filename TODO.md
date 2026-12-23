@@ -1175,10 +1175,6 @@ open, and its place here is its destination.
       the paint on a Craft part"). Reopen it when a drawing needs hard pixels, or a small picture
       is seen from far away. Lesson: two optional tools that each pass alone still need one test
       that uses both. (From joining Craft and Appearance, 2026-12-24.)
-- [ ] **Windows has yet to show the same pack text.** `write_pack` fixes UTF-8 and LF, since CRLF
-      changed a world's run key while its build ID stayed the same. The test for it can only fail
-      on Windows. Read the Windows jobs of the wheel workflow before calling it proved.
-      (From joining Craft and Appearance, 2026-12-24.)
 
 ### `spec/build.md`
 
