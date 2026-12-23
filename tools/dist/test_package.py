@@ -69,17 +69,22 @@ class PackageTest(unittest.TestCase):
             self.assertEqual((root / exporter).read_bytes(), (package.ROOT / exporter).read_bytes())
             self.assertFalse((root / "engines/gltf/test_linear_spans.py").exists())
 
-    def test_craft_drawings_are_wheel_only(self):
+    def test_craft_and_appearance_drawings_are_wheel_only(self):
         before = dict(package.runtime_inputs())
         wheel = dict(package.runtime_inputs(wheel=True))
-        self.assertFalse(any(k.startswith("examples/craft/") for k in before))
+        self.assertFalse(any(k.startswith(("examples/craft/", "examples/appearance/")) for k in before))
         self.assertEqual({k: wheel[k] for k in before}, before)
         extra = set(wheel) - set(before)
+        appearance = {k for k in extra if k.startswith("examples/appearance/")}
+        self.assertEqual(appearance, set(package.APPEARANCE_FILES))
+        self.assertTrue({"examples/appearance/studio.py", "examples/appearance/rail/rail.py",
+                         "examples/appearance/landing/landing.py"} <= appearance)
+        self.assertEqual(sum(k.endswith(".png") for k in appearance), 8)
         self.assertTrue({"examples/craft/author.py", "examples/craft/counter.toml",
                          "examples/craft/finishes/cinder.png", "examples/craft/test_craft.py",
                          "examples/craft/viewer/project.godot", "examples/craft/viewer/preview.gd",
                          "examples/craft/viewer/capture.gd"} <= extra)
-        for name in extra:
+        for name in extra - appearance:
             self.assertRegex(name, r"^examples/craft/([^/]+\.py|finishes/[^/]+\.png|USAGE\.md|"
                                    r"counter\.toml|viewer/(project\.godot|capture\.gd|preview\.gd))$")
 
