@@ -67,6 +67,9 @@ step before using `via trust` with a project-specific profile.
 | Send data to an artist | [`via.library("appearance.transfer")`](#hand-off-data-to-a-material-artist) in a development wheel. | Registered 16-bit PNGs, the same codes in CSV, optional direct probes and instructions for an independent material. |
 | Paint a wooden face | [`via.library("appearance.painted_wood")`](#paint-a-wooden-face) in a development wheel. | Select wood, primer or paint with saved masks and bind a cut image separately. |
 | Check an uncertain edit | [`via.library("appearance.recovery")`](#review-an-uncertain-replacement) in a development wheel. | Hold a missing mark and its dependants while unrelated work finishes. |
+| Switch a finished group | [`via.library("appearance.delivery")`](#select-a-complete-delivery) in a development wheel. | One checked directory per revision. `Held` names the reason and keeps the earlier selection. |
+| Rebuild chosen placements | [`via.library("appearance.placement")`](#rebuild-selected-finishes) in a development wheel. | Points in world mm, copies grouped by compatible delivery and differences by full instance name. |
+| Draw a standalone object | [`from via import craft`](../spec/craft.md) in a development wheel. | Named parts in mm. A GLB, a record to compare by part and an ordinary pack. Follow [the recipe](#put-the-paint-on-a-craft-part) to paint one. |
 | Read a plain step | `via.request()` or the step function's argument, using the data handed to the command | Plan coordinates in mm. The full view is available. No request or an engine-only call raises `via.NotAWorker`. |
 | Query a worker | `step.features`, `step.instances`, `step.fields`, `step.eval`, `step.terrain_at` | XY in mm, Z in metres and instance facing in millidegrees. An engine refusal raises `via.RpcError`. Finished data requires lint or export. |
 | Place a part | A library or user generate step uses `step.out.instance`. | XY in mm, optional surface selector Z in metres, facing in degrees. A supplied height requires a kind surface. A failed step produces a located diagnostic. |
@@ -364,6 +367,64 @@ The [rail drawing](../examples/appearance/rail/README.md#wear-and-fitting-histor
 keeps it separate from today's fitting. Keep the immutable inputs to
 rebuild a previous state. [The 3 mm check](reports/appearance/10/README.md)
 compares the exported result with independently cropped images.
+
+### Put the paint on a Craft part
+
+[Craft](../spec/craft.md) draws the shape. Appearance colours it. Either works
+without the other, and neither can see a mistake between them. Continue with
+`blank` from above. Any PNG encoder will do, here Pillow.
+
+```python
+import io
+import numpy as np
+from PIL import Image
+from via import craft
+
+def board(piece, margin=4):
+    width = float(piece.stop_mm - piece.start_mm)
+    height = float(piece.finish.grid.extent_mm[1])
+    rows = [[(0, y, 0), (width, y, 0)] for y in (height, 0)]
+    front = craft.grid("front", "painted", rows, row_first=True)
+
+    image = piece.image()
+    w, h = image.size
+    pixels = np.frombuffer(image.rgb, np.uint8).reshape(h, w, 3)
+    pixels = np.pad(pixels, ((margin, margin), (margin, margin), (0, 0)), mode="edge")
+    front = replace(front, uv=(front.uv * (w, h) + margin) / (w + 2*margin, h + 2*margin))
+
+    def png(key):
+        stream = io.BytesIO()
+        Image.fromarray(pixels).save(stream, "PNG")
+        return stream.getvalue()
+
+    def material(name, level, texture):
+        return {"name": name, "pbrMetallicRoughness": {
+            "baseColorTexture": texture("front"), "metallicFactor": 0}}
+
+    return craft.encode([front], {}, material=material, image=png)
+
+base = board(blank)
+repainted = board(replace(blank, finish=red))
+assert craft.compare(base[1], repainted[1])["parts"] == {"front": {"refinished": True}}
+assert craft.compare(base[1], board(blank.trim(0.50))[1])["parts"]["front"]["reshaped"]
+```
+
+- **List the top row first.** `image()` starts at the top and `grid` puts its
+  first row there. A face listed from the bottom exports without an error and
+  wears its paint upside down.
+- **Repeat the outer pixels.** Craft's textures repeat, so a renderer mixes the
+  bottom of the picture into the top edge of the face. On the 252 mm rail in
+  Godot a line of bare wood showed along the green top. The margin above gave
+  the same pixels as a clamped texture, down to a quarter of the picture's size.
+  Use a wider one for a face seen from further away.
+- **Place both with one frame.** `m.RigidFrame(frame.rotation, frame.at)` puts
+  the finish where a `craft.Frame` puts the part. For a frame without a rotation
+  use `m.RigidFrame(origin_mm=frame.at)`.
+- **Switch them together.** Let `craft.write_pack` fill a draft folder and give
+  its bytes to [`appearance.delivery`](#select-a-complete-delivery).
+
+The [combined tests](../sdk/python/tests/test_craft_appearance.py) check every
+pixel of the exported face against `sample`, before and after a cut.
 
 ## Review an uncertain replacement
 

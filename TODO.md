@@ -1166,6 +1166,20 @@ open, and its place here is its destination.
       host, and the thing attached refers only to it.
       (From the list before the rewrite, Surface and delivery.)
 
+### `spec/craft.md`
+
+- [ ] **A Craft texture always repeats.** `texture(key)` cannot ask for clamping or hard pixels.
+      On the 252 mm rail in Godot a line of bare wood from the bottom of the picture showed along
+      the green top. A 4-pixel margin matched a clamped texture down to a quarter of the picture's
+      size, so the guide has a recipe and the writer no new argument (`docs/sdk-workflow.md`, "Put
+      the paint on a Craft part"). Reopen it when a drawing needs hard pixels, or a small picture
+      is seen from far away. Lesson: two optional tools that each pass alone still need one test
+      that uses both. (From joining Craft and Appearance, 2026-12-24.)
+- [ ] **Windows has yet to show the same pack text.** `write_pack` fixes UTF-8 and LF, since CRLF
+      changed a world's run key while its build ID stayed the same. The test for it can only fail
+      on Windows. Read the Windows jobs of the wheel workflow before calling it proved.
+      (From joining Craft and Appearance, 2026-12-24.)
+
 ### `spec/build.md`
 
 - [ ] -> spec/build.md (doctrine section 6: every field is exportable): **`atlas` exported no water and nothing said so.** A master with a `water` field and a viewer with
@@ -1514,6 +1528,13 @@ open, and its place here is its destination.
         houses step prefers it.
   - [ ] -> spec/graph.md: A part given anything rebuilds whole: `atlas` is 200 s. Partial rebuild by district.
       (From the list before the rewrite, Surface and delivery; was -> by item below.)
+
+### `lib/appearance`
+
+- [ ] **The portable archive carries `lib/appearance`, and nothing there can use it.** `via.library`
+      answers only in a wheel, and no step or world names it. It costs 192 KB. Decide whether the
+      archive should leave out libraries that ship no kind and no step.
+      (From joining Craft and Appearance, 2026-12-24.)
 
 ### `lib/building`
 

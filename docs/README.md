@@ -14,7 +14,9 @@
 |---|---|
 | Write a world, layer or change | [Vocabulary](../spec/vocabulary.md), [documents](../spec/documents.md), [formulas](../spec/formulas.md) |
 | Combine worlds or constrain an edit | [Composition](../spec/composition.md), [identity](../spec/identity.md), [authority](../spec/authority.md) |
-| Track offline material authoring | [Appearance roadmap](appearance/roadmap.md), [installed guide](../examples/appearance/USAGE.md), [Godot comparisons](reports/appearance/19/README.md), [worked edits](appearance/painted-rail.md), [specification](../spec/appearance.md) and [cases and vectors](../spec/appearance.md#8-conformance) |
+| Draw a standalone object offline | [Craft chapter](../spec/craft.md), [installed guide](../examples/craft/USAGE.md), [the 24 drawings](../examples/README.md#author-a-standalone-prop) and [why it exists](charter.md#via-craft) |
+| Paint a surface or send it to a studio | [Appearance chapter](../spec/appearance.md), [installed guide](../examples/appearance/USAGE.md), [three measurements](sdk-workflow.md#measure-a-surface), [Godot comparisons](reports/appearance/19/README.md), [worked edits](appearance/painted-rail.md) and [why it exists](charter.md#via-appearance) |
+| Paint a Craft part | [The four conventions between them](sdk-workflow.md#put-the-paint-on-a-craft-part) |
 | Supply assets | [Pack contract](../spec/assets.md), [asset credits](../ASSETS.md) |
 | Read fields or fit geometry | [Fields](../spec/fields.md), [surfaces](../spec/surfaces.md), [spans](../spec/linear-spans.md) |
 | Author specialist geometry | [Caverns](../spec/caverns.md), [rock](../spec/rock-surface.md), [dunes](../spec/dunes.md), [masonry](../spec/masonry.md), [vegetation](../spec/vegetation.md) |
@@ -30,7 +32,7 @@ The [charter](charter.md) describes the project's scope. The [doctrine](doctrine
 
 ## Research
 
-[Via Appearance](charter.md#via-appearance) is a maintained, optional offline authoring feature under [R87](doctrine.md#the-second-edit-in-appearance). The [final readiness review](appearance/roadmap.md#final-readiness-review) records 20/20 milestones and the limits of the local development build. See the [ratified RFC](appearance/rfc.md#ratified-scope), [division of responsibilities](appearance/rfc.md#decision-matrix), [chapter](../spec/appearance.md) and [cases and vectors](appearance/plan.md#conformance-review). Try the [three measurements](sdk-workflow.md#measure-a-surface) or [send data to a studio](sdk-workflow.md#hand-off-data-to-a-material-artist) in a local development wheel.
+The studies below led to [Via Appearance](charter.md#via-appearance), a maintained offline feature under [R87](doctrine.md#the-second-edit-in-appearance). Its [ratified RFC](appearance/rfc.md#ratified-scope) and [division of responsibilities](appearance/rfc.md#decision-matrix) set the scope. The [roadmap](appearance/roadmap.md#final-readiness-review) records its milestones and the limits of the local development build.
 
 Read the [four validation results and limits](appearance/validation.md), [scientific classification](appearance/science.md), [radio and platform removal tests](appearance/authoring.md) and [matched Godot captures](appearance/delivery.md). The [delivery plan](appearance/plan.md#path-to-a-standard-feature) separates these trials from implementation and installed acceptance.
 

@@ -238,7 +238,8 @@ python -IB "$proof/check.py" "$out/game" --out "$out/measurements.json"
 godot --path "$out/game/viewer" --audio-driver Dummy --rendering-method gl_compatibility --script boards.gd -- "$out/game"
 ```
 
-The two Godot runs need a display. Both close when done. Images appear in
+The two Godot runs need a display. Keep their window uncovered, since macOS stops drawing
+a hidden one and the run then waits without a message. Both close when done. Images appear in
 `$out/game/screens`. Keep the whole selected revision together when
 copying a build. Use the [trial sheet](../../../../examples/appearance/TRIAL.md)
 for human observations separately.

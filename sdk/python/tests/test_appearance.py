@@ -35,20 +35,24 @@ def probes(row):
         yield given, want
 
 
+def wheel_layout(case):
+    """Only the editable checkout needs this. In installed runs a missing
+    library or runtime marker must fail the test."""
+    if Path(via.__file__).resolve().parent == ROOT / "sdk/python/via":
+        package = Path(case.enterClassContext(tempfile.TemporaryDirectory())) / "via"
+        runtime = package / "_runtime"
+        shutil.copytree(ROOT / "lib/appearance", runtime / "lib/appearance")
+        (runtime / "via-distribution.json").write_text(
+            '{"format":"via-distribution-1","runtime":"wheel"}', encoding="utf-8")
+        case.enterClassContext(patch.object(via, "__file__", str(package / "__init__.py")))
+        case.enterClassContext(patch.object(via, "__path__", [str(package)]))
+        case.enterClassContext(patch.dict(sys.modules))
+
+
 class AppearanceVectors(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Only the editable checkout needs a wheel layout. In installed runs
-        # a missing library or runtime marker must fail the test.
-        if Path(via.__file__).resolve().parent == ROOT / "sdk/python/via":
-            package = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / "via"
-            runtime = package / "_runtime"
-            shutil.copytree(ROOT / "lib/appearance", runtime / "lib/appearance")
-            (runtime / "via-distribution.json").write_text(
-                '{"format":"via-distribution-1","runtime":"wheel"}', encoding="utf-8")
-            cls.enterClassContext(patch.object(via, "__file__", str(package / "__init__.py")))
-            cls.enterClassContext(patch.object(via, "__path__", [str(package)]))
-            cls.enterClassContext(patch.dict(sys.modules))
+        wheel_layout(cls)
         cls.api = via.library("appearance.measure")
 
     def test_recovery(self):

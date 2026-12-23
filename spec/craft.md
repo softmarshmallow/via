@@ -61,6 +61,8 @@ Triangle numbers, mesh indices and finish groups belong to one build.
   Give distinct successive vertices, omit the repeated endpoint and use
   positive distances and step counts.
 * `grid` takes rectangular point rows and an explicit `row_first` winding.
+  Its UVs run from 0 along each row and from the first row to the last. The
+  first row meets the top edge of an image. List a painted face top row first.
   `spar` sweeps an open path. Supply `start` to carry a seam direction through
   a bend. A missing tangent or collapsed guide is an error. The drawing
   controls self-intersection, backside treatment and end conditions.
@@ -88,7 +90,9 @@ PNG bytes. The maker supplies valid glTF values, images, UVs and any choices
 per level. Take one snapshot per finish per copy. Compare standard glTF
 texture bindings by image contents independently of texture slot order.
 Omit empty image and texture arrays. This is a binding for existing artwork. No material
-recipe, generation or appearance history is required.
+recipe, generation or appearance history is required. The writer sets no
+sampler, so glTF repeats every texture. Give a picture that stops at the edge of
+a face [a margin](../docs/sdk-workflow.md#put-the-paint-on-a-craft-part).
 
 `write_pack(folder, asset, copies)` takes one simple asset id and a mapping
 from `close` and any of `play`, `far` to encoded pairs. Validate every pair

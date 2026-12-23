@@ -145,6 +145,10 @@ does not sign or notarize binaries, so your operating system may restrict them.
    `via check build/ford`. The optional untrusted lint may be skipped. See the included
    README for the downstream edit and GLB export with the bundled Python.
 
+The archive and the source installer build worlds. Drawing with [Craft](../spec/craft.md) or
+painting with [Appearance](../spec/appearance.md) needs a wheel that contains them. The packs
+they write work with every installation.
+
 Via embeds its SDK and locates the bundled Python, NumPy and terrain worker automatically.
 Existing program registrations and explicit library paths still take precedence. For a clean
 profile, point `VIA_CONFIG_DIR` at an empty directory and unset `VIA_LIB`. Only grant

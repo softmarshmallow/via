@@ -32,6 +32,14 @@ These links follow `main`. For reproducible output, pin the compiler and read th
 - [Imports and joins between worlds](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/composition.md)
 - [Asset packs, model bounds and connectors](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/assets.md)
 
+## Make an asset offline
+
+The published 1.0.0a2 wheel predates both tools. Neither runs inside a world build.
+
+- [Draw a standalone object from named parts with Craft](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/craft.md)
+- [Measure, paint or hand off a surface with Appearance](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/sdk-workflow.md#measure-a-surface)
+- [Put the paint on a Craft part](https://raw.githubusercontent.com/softmarshmallow/via/main/docs/sdk-workflow.md#put-the-paint-on-a-craft-part)
+
 ## Load or extend a build
 
 - [Build directory layout and file formats](https://raw.githubusercontent.com/softmarshmallow/via/main/spec/build.md)

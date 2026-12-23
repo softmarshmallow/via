@@ -73,7 +73,8 @@ All maths goes through one substrate crate, `via-num` (`xtask`, maths-deps).
 Libraries are ordered among themselves, from the ground up: land, terrain, water, vegetation,
 ways, town, building, masonry, and last the two that read the rest, map and review. A library may name
 the kinds of those above it in the table below, never of one below it
-(`tools/layers_check.py`).
+(`tools/layers_check.py`). `lib/appearance` ships no kind and names none, so it has no
+place in that order. A host reaches it from an installed wheel.
 
 The masonry library also ships a Python authoring package, `masonry.curve`.
 An authoring tool imports it to prepare geometry before a Via build. The

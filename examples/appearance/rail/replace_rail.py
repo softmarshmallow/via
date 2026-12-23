@@ -1,4 +1,4 @@
-"""Export a rail replacement into a fresh directory. See README.md for examples."""
+"""Export a rail replacement into a fresh directory. Start with --demo, as in ../USAGE.md."""
 
 import argparse
 from dataclasses import asdict, dataclass

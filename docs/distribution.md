@@ -168,6 +168,11 @@ wheel as local. It fails on an unselected new SDK or runtime input. Review and
 pass each one with `--include path/relative/to/checkout`. This never changes the
 Git index. The ordinary release commands above keep their tracked inventory.
 
+Craft drawings ship by file pattern. Appearance drawings ship by exact name, so
+that private art beside them stays out of the wheel. The build stops on a new file
+next to a listed one. Add it to `APPEARANCE_FILES` in `tools/dist/package.py` or
+move it away. The portable archive carries neither set.
+
 ```sh
 work=$(mktemp -d)
 py="$PWD/sdk/python/.venv/bin/python"
@@ -194,7 +199,8 @@ done
 Setup defaults to libvia 1.0.0a2. Only install reviewed wheels. Verification
 checks for accidental mixing, it does not authenticate a publisher. It runs
 a small reviewed worker with disposable trust and compares its interpreter
-and the carried files with the host. Run checks the installation again,
+and the carried files with the host. The worker's SDK has everything in the wheel's
+except [`via/craft`](../spec/craft.md#5-delivery-and-cases). Run checks the installation again,
 selects the same interpreter for child processes and sets a clean Via
 configuration. It also checks the cached SDK copy if the compiler has
 already unpacked one. If that copy is damaged, set up under a new parent
@@ -204,8 +210,11 @@ directory to start with a clean store.
 it as `--store "$VIA_DEV_STORE"` inside that child shell, or use
 `store=os.environ["VIA_DEV_STORE"]` in `via.host.build` where available.
 Without that argument both build paths use the ordinary `.via/store` beside
-the world, even when switching wheels. The supplied local store is scoped by input fingerprint,
-including the two binaries, build options, SDK, libraries, examples and loader.
+the world, even when switching wheels. Run also sets `PYTHONSAFEPATH`, so that no file in the
+current folder can stand in for the wheel. A Craft or Appearance drawing imports the file
+beside it. Start the child shell with `unset PYTHONSAFEPATH` to follow either `USAGE.md`.
+The supplied local store is scoped by input fingerprint,
+including the three programs, build options, SDK, libraries, examples and loader.
 The wheel SHA-256 identifies the archive separately. Rebuilding source creates
 a separate artifact, so select it with a new setup. No version bump is needed.
 

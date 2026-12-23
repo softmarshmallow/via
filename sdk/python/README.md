@@ -116,6 +116,9 @@ The host supplies declared matches and checks each eligible delivery.
 Permission to omit a missing scratch on one distant model leaves the
 close copy and any pack requiring both on hold.
 
+To put the result on a part drawn with `via.craft`, follow
+[the four conventions between them](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md#put-the-paint-on-a-craft-part).
+
 Copy the drawings from a development wheel into an empty working directory.
 Follow `appearance/USAGE.md` for successive revisions, an independent
 studio material and a generator with selected placement finishes.
