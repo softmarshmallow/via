@@ -12,7 +12,7 @@ from mill import BRIDGE
 def geometry(model, receipt):
     # This is a paired, in-memory export. Never interpret a previous build's ranges.
     if receipt["sha256"] != sha256(model).hexdigest():
-        raise ValueError("Stale part ranges. Re-export the mill.")
+        raise ValueError("Stale part ranges. Re-export the model.")
     size = struct.unpack_from("<I", model, 12)[0]
     doc = json.loads(model[20 : 20 + size])
 

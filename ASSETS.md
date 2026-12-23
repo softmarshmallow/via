@@ -4,8 +4,10 @@ Via's code and documentation use the [MIT license](LICENSE). This page identifie
 
 ## Craft
 
-The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERIDIAN.md)
-and [Rush](examples/craft/RUSH.md) drawings, [finish inputs](examples/craft/finishes)
+The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERIDIAN.md),
+[Rush](examples/craft/RUSH.md), [Cathedral of the Tides](examples/craft/CATHEDRAL.md),
+[Aster Vale](examples/craft/TOURER.md), [The gate fig](examples/craft/BANYAN.md)
+and [Caldera](examples/craft/SHIP.md) drawings, [finish inputs](examples/craft/finishes)
 and [rendered previews](examples/craft/previews) are original to Via and
 included under the [MIT license](LICENSE). The PNGs contain the original
 wood, brushed metal, knurl, mill plate and cherry band, sight scale, reverse

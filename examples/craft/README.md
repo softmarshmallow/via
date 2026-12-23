@@ -7,14 +7,16 @@ lives in [mill.py](mill.py). The [pack](../../spec/assets.md) takes three
 ordinary GLBs. You can use the same contract for independently made models.
 
 Start here for replaceable parts. Then try [Meridian Arc 17](MERIDIAN.md)
-for a precision fit or [Rush](RUSH.md) for a woven form. The small
+for a precision fit or [Rush](RUSH.md) for a woven form. For larger models
+try the [cathedral](CATHEDRAL.md), [tourer](TOURER.md), [banyan](BANYAN.md)
+or [sailing ship](SHIP.md). The small
 [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
 a separate diagnostic fixture.
 
 ## Make one
 
 Start in `examples/craft` with [Via](../../docs/install.md), Python 3.12
-and Blender on PATH. Only the mill drawing needs Blender (tested with 5.3
+and Blender on PATH. Only the drawing step needs Blender (tested with 5.3
 and its bundled NumPy and mathutils). Godot is optional. The scripts and
 [original finish inputs](../../ASSETS.md#craft) travel together. No other
 models or precomputed builds are needed.
@@ -90,7 +92,7 @@ rejections. The tests build afresh, compare individual parts and require
 byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
 executable for tests and comparison. Without `BLENDER` the tests run
 only the small carrier exercise below. With Blender enabled the suite also
-replays both companion examples.
+replays all six companion examples.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -190,6 +192,19 @@ blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/rush
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cinder "$PWD/build/cinder" meridian "$PWD/build/meridian" rush "$PWD/build/rush"
 ```
 
+For the four larger drawings, build one inspection model each. Add
+`--edit` after the output directory to change the construction. Omit
+it to restore the original. To compare two versions, use different
+folders and pass the same drawing name before each folder to the viewer.
+
+```sh
+for name in cathedral tourer banyan ship; do
+  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  via pack check "build/$name/pack.toml"
+done
+godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cathedral "$PWD/build/cathedral" tourer "$PWD/build/tourer" banyan "$PWD/build/banyan" ship "$PWD/build/ship"
+```
+
 Each output folder contains a 960 × 840 `close.webp` and a separately
 rendered 320 × 280 `close-card.webp`. Review both at actual size. Keep
 both in [previews](previews) under the drawing name, for example
@@ -203,8 +218,26 @@ relative path of the new `pack.toml` and `instance.display.asset` to
 `rush` or `meridian`. Rush stands on its foot. Meridian is drawn about
 its spindle, so read the pivot note in its guide before placing it.
 
-All three drawings share the plate and turning operations, static writer
+The three small props share the plate and turning operations, static writer
 and triangle readback. Otherwise each would have to repeat the mesh
 grouping, face ranges and pack layout. The sweep, casting repair and
 fitting decisions stay with their drawings ([challenge 143](../../docs/challenges.md)).
 No part of the viewer chooses an engine's switching policy.
+
+
+## From a fitting to a building
+
+The [four larger drawings](../README.md#work-at-a-larger-scale) use the
+same static writer and read back the delivered triangles. Each owns its
+palette, dimensions and fit tests. Removing that shared path would repeat
+the pack layout, material bindings and mapping back to named parts four
+times. Sharing a clearance rule would confuse an intentional stone inset
+with a gap under a roof fitting ([challenge 144](../../docs/challenges.md)).
+
+The preview scales a temporary copy to the studio's shadow range. The GLBs
+keep their actual metres. For a placement exercise, copy [counter.toml](counter.toml)
+beside a new pack, use the drawing name as the asset key, set the extent to
+`[0, 0, 200, 200]`, resolution to `1` and the instance position to
+`[100, 100]`. Read each drawing's origin before choosing a surface height.
+These are detailed static inspection models. Choose collision shapes,
+distance copies, animation and performance budgets for the intended scene.

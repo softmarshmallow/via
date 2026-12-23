@@ -8,7 +8,7 @@ from binary import glb
 from finishes import material, png
 
 
-def encode(parts, mounts, level):
+def encode(parts, mounts, level, *, palette=None):
     groups = {}
     records = {}
     for part in parts:
@@ -59,7 +59,7 @@ def encode(parts, mounts, level):
 
     ranges = {}
     for finish, group in sorted(groups.items()):
-        paint = add("materials", material(finish, level, texture))
+        paint = add("materials", material(finish, level, texture, palette))
         points = []
         normals = []
         uv = []

@@ -14,13 +14,23 @@ Quay's sloping crossroads and Townland's market.
 
 ## Author a standalone prop
 
-Three optional [Craft drawings](craft/README.md) build standalone models outside
+Seven optional [Craft drawings](craft/README.md) build standalone models outside
 the compiler. Open the GLBs directly or use their ordinary Via packs.
 
 | [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
 | --- | --- | --- |
 | [![Walnut hand mill with a pierced crank and a dark pear grip above a teal hopper](craft/previews/cinder.webp)](craft/README.md) | [![Brass slope sight with an open fan of ribs and a pointer over a graduated arc](craft/previews/meridian.webp)](craft/MERIDIAN.md) | [![Oval woven carrier with teal courses, two handle sockets and a bound wooden bow](craft/previews/rush.webp)](craft/RUSH.md) |
 | Lengthen a crank and replace its grip across three detail levels. | Widen a pierced frame and restore the bearing under a fixed washer. | Reshape the weave around a narrower foot and raise the handle. |
+
+### Work at a larger scale
+
+| [Cathedral of the Tides](craft/CATHEDRAL.md) | [Aster Vale](craft/TOURER.md) |
+| --- | --- |
+| [![Two bell towers, a high slate spire and traceried roses above flying buttresses](craft/previews/cathedral-card.webp)](craft/CATHEDRAL.md) | [![Ruby two-seat grand tourer with a slatted grille and spoked wheels](craft/previews/tourer-card.webp)](craft/TOURER.md) |
+| Add two bays and measure the bearing of each flying arch. | Fit a hardtop over the open cabin without moving the coachwork. |
+| **[The gate fig](craft/BANYAN.md)** | **[Caldera](craft/SHIP.md)** |
+| [![Banyan with a spreading crown and a walk-through arch between fluted roots](craft/previews/banyan-card.webp)](craft/BANYAN.md) | [![Three-masted packet with cream sails, gold rails and red pennants](craft/previews/ship-card.webp)](craft/SHIP.md) |
+| Widen a living arch while protecting the passage underneath. | Fit a shorter main course and follow both ropes to their new corners. |
 
 ## Review an assembly
 

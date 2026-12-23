@@ -34,9 +34,12 @@ PAINT = {
 }
 
 
-def material(name, level, texture):
-    tint, metal, rough, maps = PAINT[name]
-    if level == "play" and maps != "tiny-ties":
+def material(name, level, texture, palette=None):
+    # A drawing can bind its own colours without changing other drawings.
+    entry = palette[name] if palette and name in palette else PAINT[name]
+    tint, metal, rough, maps = entry[:4]
+    alpha = entry[4] if len(entry) == 5 else 1.0
+    if level == "play" and maps and maps != "tiny-ties":
         maps = "half-" + maps
     if level == "far":
         if maps == "walnut":
@@ -45,8 +48,10 @@ def material(name, level, texture):
             tint = "".join(f"{round(int(tint[i : i + 2], 16) * 0.898):02X}" for i in (0, 2, 4))
         rough *= 0.82
     color = [(int(tint[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)]
-    props = {"baseColorFactor": color + [1.0], "metallicFactor": metal, "roughnessFactor": rough}
+    props = {"baseColorFactor": color + [alpha], "metallicFactor": metal, "roughnessFactor": rough}
     row = {"name": name, "pbrMetallicRoughness": props}
+    if alpha < 1:
+        row["alphaMode"] = "BLEND"
     if maps == "tiny-ties":
         props["baseColorTexture"] = texture(maps)
     elif maps and level != "far":
