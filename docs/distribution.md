@@ -78,6 +78,16 @@ terrain worker, offline Craft geometry program, libraries, Ford example, static 
 The [package version](../sdk/python/viasdk/__init__.py) follows the step protocol.
 The [engine version](../Cargo.toml) in each runtime marker matches `via --version`.
 
+The bundled SDK is part of a step's key. After changing the SDK or its version, rebuild `via`
+and refresh [Basin's saved result](../examples/basin/README.md) from a profile that trusts it.
+Only the recorded digests in `result.json` should change.
+
+```sh
+via step commit examples/basin/world.toml
+```
+
+CI builds Basin from this result without trust and stops if it is stale.
+
 Publish only the six `py3-none-<platform>` wheels. The native tools run as separate
 processes, so one wheel per platform works across supported Python versions.
 An SDK-only source archive would leave users without a compiler. The
