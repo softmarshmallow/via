@@ -1,5 +1,6 @@
 """Bake a static inventory copy, retaining named local parts and face ranges for review."""
 
+import json
 from hashlib import sha256
 
 import numpy as np
@@ -88,3 +89,15 @@ def encode(parts, mounts, level):
     doc["scenes"] = [{"nodes": list(range(len(doc["nodes"])))}]
     model = glb(doc, buf)
     return model, {"sha256": sha256(model).hexdigest(), "parts": records, "triangles": ranges}
+
+
+def write_pack(folder, asset, copies):
+    """Write one static object, with optional play and far copies, after all checks pass."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, (model, receipt) in copies.items():
+        (folder / (name + ".glb")).write_bytes(model)
+        (folder / (name + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
+    detail = 'detail = ["play.glb", "far.glb"]\n' if "play" in copies else ""
+    (folder / "pack.toml").write_text(
+        f'[asset.{asset}]\nfile = "close.glb"\n{detail}pivot = "origin"\n'
+    )

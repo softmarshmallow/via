@@ -14,9 +14,13 @@ Quay's sloping crossroads and Townland's market.
 
 ## Author a standalone prop
 
-[Craft a hand mill](craft/README.md) from editable parts. Lengthen the crank,
-swap a grip and check its seat on three exported copies. A second example
-shows what a pack can miss when one copy lifts a fitting.
+Three optional [Craft drawings](craft/README.md) build standalone models outside
+the compiler. Open the GLBs directly or use their ordinary Via packs.
+
+| [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
+| --- | --- | --- |
+| [![Walnut hand mill with a pierced crank and a dark pear grip above a teal hopper](craft/previews/cinder.webp)](craft/README.md) | [![Brass slope sight with an open fan of ribs and a pointer over a graduated arc](craft/previews/meridian.webp)](craft/MERIDIAN.md) | [![Oval woven carrier with teal courses, two handle sockets and a bound wooden bow](craft/previews/rush.webp)](craft/RUSH.md) |
+| Lengthen a crank and replace its grip across three detail levels. | Widen a pierced frame and restore the bearing under a fixed washer. | Reshape the weave around a narrower foot and raise the handle. |
 
 ## Review an assembly
 

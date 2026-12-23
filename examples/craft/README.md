@@ -1,8 +1,15 @@
 # Craft · Cinder 4
 
+![Brass crank with two openings above a teal hopper on a walnut hand mill](previews/cinder.webp)
+
 Make a hand mill, lengthen its crank and swap a fitting. The complete drawing
 lives in [mill.py](mill.py). The [pack](../../spec/assets.md) takes three
 ordinary GLBs. You can use the same contract for independently made models.
+
+Start here for replaceable parts. Then try [Meridian Arc 17](MERIDIAN.md)
+for a precision fit or [Rush](RUSH.md) for a woven form. The small
+[carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
+a separate diagnostic fixture.
 
 ## Make one
 
@@ -82,7 +89,8 @@ The first command saves four versions and demonstrates two expected
 rejections. The tests build afresh, compare individual parts and require
 byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
 executable for tests and comparison. Without `BLENDER` the tests run
-only the small carrier exercise below.
+only the small carrier exercise below. With Blender enabled the suite also
+replays both companion examples.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -165,3 +173,37 @@ pack facts and changes to them (R30, R75). A meeting of instance mounts
 (R76) answers a different question from bearing on finished faces (R81).
 The engine owns motion and display. These local scripts add no SDK,
 mandatory pack checks, compiler concepts or requirements on other makers.
+
+
+## Reproduce the gallery
+
+Run from this folder. Use Blender 5.3 with its bundled Python and a
+displayed Godot 4.7 session. These optional tools stay outside Via.
+[Preview](viewer/preview.gd) imports the actual GLBs and uses the
+[inspection studio](viewer/capture.gd) with one fixed view per drawing.
+No post-processing tool or downloaded input is needed.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P author.py -- build/cinder
+blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/meridian
+blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/rush
+godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cinder "$PWD/build/cinder" meridian "$PWD/build/meridian" rush "$PWD/build/rush"
+```
+
+Each output folder now contains a 960 × 840 `close.webp` and a separately
+rendered 320 × 280 `close-card.webp`. Compare these at actual size. Only
+the three full-size views belong in [previews](previews), named after
+the drawing. Different graphics drivers can change the pixels. The
+viewer also renders available detail copies at the same framing.
+
+To use a pack, keep the exported folder together. The counter world in
+the first example shows the two references to change. Set `pack` to the
+relative path of the new `pack.toml` and `instance.display.asset` to
+`rush` or `meridian`. Rush stands on its foot. Meridian is drawn about
+its spindle, so read the pivot note in its guide before placing it.
+
+All three drawings share the plate and turning operations, static writer
+and triangle readback. Otherwise each would have to repeat the mesh
+grouping, face ranges and pack layout. The sweep, casting repair and
+fitting decisions stay with their drawings ([challenge 143](../../docs/challenges.md)).
+No part of the viewer chooses an engine's switching policy.

@@ -17,12 +17,26 @@ PAINT = {
     "knurl": ("F9C472", 0.9, 0.48, "grip"),
     "label": ("FFFFFF", 0.2, 0.56, "cinder"),
     "glaze": ("FFFFFF", 0.24, 0.36, "glaze"),
+    # Meridian
+    "nickel": ("CCD1C9", 0.92, 0.41, "turned"),
+    "red": ("C5361C", 0.29, 0.33, "turned"),
+    "ivory": ("FFFFFF", 0.12, 0.53, "scale"),
+    "badge": ("FFFFFF", 0.26, 0.62, "cartouche"),
+    "table": ("FFFFFF", 0.31, 0.53, "reverse"),
+    "lens": ("103049", 0.70, 0.078, None),
+    "iris": ("061520", 0.18, 0.16, None),
+    "bone": ("E7D2A5", 0.17, 0.4, "turned"),
+    # Rush
+    "jade": ("225550", 0.11, 0.65, "turned"),
+    "reed": ("FFDF9E", 0.05, 0.72, "turned"),
+    "toast": ("C18146", 0.04, 0.74, "turned"),
+    "stripe": ("FFFFFF", 0.11, 0.53, "tiny-ties"),
 }
 
 
 def material(name, level, texture):
     tint, metal, rough, maps = PAINT[name]
-    if level == "play":
+    if level == "play" and maps != "tiny-ties":
         maps = "half-" + maps
     if level == "far":
         if maps == "walnut":
@@ -33,7 +47,9 @@ def material(name, level, texture):
     color = [(int(tint[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)]
     props = {"baseColorFactor": color + [1.0], "metallicFactor": metal, "roughnessFactor": rough}
     row = {"name": name, "pbrMetallicRoughness": props}
-    if level != "far":
+    if maps == "tiny-ties":
+        props["baseColorTexture"] = texture(maps)
+    elif maps and level != "far":
         props["baseColorTexture"] = texture(maps)
         props["metallicRoughnessTexture"] = texture(maps + "-r")
         row["normalTexture"] = dict(**texture(maps + "-n"), scale=0.55 if maps.endswith("turned") else 0.8)

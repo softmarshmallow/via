@@ -70,6 +70,9 @@ def make_part(name, finish, v, n, tex, faces, pos, axis="z", yaw=0):
     if axis == "down":
         points = points[:, [0, 2, 1]] * [1, -1, 1]
         normals = normals[:, [0, 2, 1]] * [1, -1, 1]
+    elif axis == "x":
+        points = points[:, [2, 0, 1]]
+        normals = normals[:, [2, 0, 1]]
     elif axis != "z":
         raise ValueError(f"Unknown turning axis {axis}")
     if yaw:
@@ -80,7 +83,7 @@ def make_part(name, finish, v, n, tex, faces, pos, axis="z", yaw=0):
     return Part(name, finish, points, normals, np.array(tex, float), np.array(faces), pos)
 
 
-def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, yaw=0, steps=2):
+def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, yaw=0, steps=2, *, reverse_uv=False):
     # Explicit rolled edge profiles. The cap is triangulated after cutting.
     if not 0 < b < (hi - lo) * 0.5:
         raise ValueError(f"{name} needs a bevel smaller than half its thickness")
@@ -116,7 +119,7 @@ def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, y
                 (x, y, z),
                 (0, 0, s),
                 uv(x, y)
-                if uv and s > 0
+                if uv and (s > 0 or reverse_uv)
                 else ((0.5 + x / 480, 0.024 + y / 18000) if uv else (x / 42, y / 42)),
             )
         for face, owner in zip(fs, orig):
@@ -155,7 +158,7 @@ def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, y
     return make_part(name, finish, v, n, tex, faces, pos, yaw=yaw)
 
 
-def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smooth=False):
+def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smooth=False, yaw=0):
     """Revolve a list of (distance along axis, radius) stations."""
     v, n, tex, f = [], [], [], []
     zmin = min(a for a, r in profile)
@@ -189,7 +192,7 @@ def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smoot
                 p, q = Vector(n[a]), Vector(n[b])
                 if p.dot(q) > 0.886:
                     n[a] = n[b] = tuple((p + q).normalized())
-    return make_part(name, finish, v, n, tex, f, pos, axis)
+    return make_part(name, finish, v, n, tex, f, pos, axis, yaw)
 
 
 def disk(name, finish, pos, lo, hi, r, b=0.28, axis="z", steps=48, **kw):

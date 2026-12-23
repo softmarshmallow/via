@@ -1,14 +1,13 @@
 """Run inside Blender. All output goes beneath the supplied folder."""
 
 import argparse
-import json
 import shutil
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from export import encode
+from export import encode, write_pack
 from fit import inspect
 from mill import LEVELS, mill
 from shapes import pipe
@@ -23,13 +22,7 @@ def draw(folder, reach, grip):
         clearance = inspect(model, receipt, mounts["socket"])
         print(level.name, len(parts), "parts, lip clearance", clearance, "mm", receipt["sha256"])
         copies[level.name] = (model, receipt)
-    folder.mkdir(parents=True, exist_ok=True)
-    for name, (model, receipt) in copies.items():
-        (folder / (name + ".glb")).write_bytes(model)
-        (folder / (name + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
-    (folder / "pack.toml").write_text(
-        '[asset.mill]\nfile = "close.glb"\ndetail = ["play.glb", "far.glb"]\npivot = "origin"\n'
-    )
+    write_pack(folder, "mill", copies)
     shutil.copyfile(HERE / "counter.toml", folder / "counter.toml")
 
 

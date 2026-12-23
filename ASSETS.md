@@ -4,10 +4,15 @@ Via's code and documentation use the [MIT license](LICENSE). This page identifie
 
 ## Craft
 
-The [Cinder 4 drawings and finishes](examples/craft/README.md) are original
-to Via and included under the [MIT license](LICENSE). The PNG files include
-the original wood, brushed metal, knurl, hand-lettered plate and cherry band,
-with their reduced copies. No external fonts, scans or stock models are required.
+The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERIDIAN.md)
+and [Rush](examples/craft/RUSH.md) drawings, [finish inputs](examples/craft/finishes)
+and [rendered previews](examples/craft/previews) are original to Via and
+included under the [MIT license](LICENSE). The PNGs contain the original
+wood, brushed metal, knurl, mill plate and cherry band, sight scale, reverse
+table, maker lettering and grip ties, including reduced copies where used.
+The lettering and graduations were drawn from strokes. No external fonts,
+scans or stock models are required. The WebP images are [Godot captures of
+the exported models](examples/craft/README.md#reproduce-the-gallery).
 
 ## Gallery and film
 
