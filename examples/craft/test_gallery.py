@@ -23,7 +23,7 @@ def storm_edit(before, after):
 
 
 @unittest.skipUnless(os.environ.get("BLENDER"), "Set BLENDER to replay the drawings")
-class Gallery(unittest.TestCase):
+class DrawingCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -62,6 +62,8 @@ class Gallery(unittest.TestCase):
         for name in sorted(files):
             self.assertTrue(filecmp.cmp(first / name, restored / name, shallow=False), name)
 
+
+class Gallery(DrawingCase):
     def test_meridian(self):
         base = self.draw("meridian", "base")
         self.draw("meridian", "unsupported", "--radius", "172", rejection="lower washer")

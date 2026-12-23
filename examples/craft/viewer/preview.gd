@@ -10,6 +10,10 @@ const VIEWS := {
 	"tourer": [Vector3(0, 0.60, 0), Vector3(1, 0.53, 1.02), 4.12],
 	"ship": [Vector3(3.5, 14.8, 0), Vector3(0.62, 0.29, 1), 35.0],
 	"banyan": [Vector3(0, 5.35, 0), Vector3(0.38, 0.174, 1), 18.35],
+	"leviathan": [Vector3(3.6, 3.14, -1), Vector3(-0.17, 0.06, 1), 20.8],
+	"regalia": [Vector3(0, 0.882, 0), Vector3(0.27, 0.165, 1), 1.98],
+	"shipyard": [Vector3(478, 52, 0), Vector3(1.2, 0.90, 1), 1410.0],
+	"locomotive": [Vector3(-1.4, 1.4, 0), Vector3(1.10, 0.63, 1), 9.45],
 }
 
 

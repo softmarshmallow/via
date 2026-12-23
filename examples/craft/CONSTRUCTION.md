@@ -1,6 +1,6 @@
 # Reviewing a construction edit
 
-This is the contract of the seven offline [Craft drawings](README.md). It
+This is the contract of the eleven offline [Craft drawings](README.md). It
 uses the ordinary [asset contract](../../spec/assets.md). A maker supplies
 the part names, frames, attachments and permitted changes. A world still
 sees an asset and its measured facts. Other assets need no Craft records.
@@ -124,6 +124,46 @@ rejects zero-area triangles and coordinates outside the safe range for
 its integer cross product. Passing it cannot establish that submillimetre
 gaps or parallel faces survived rounding. No automatic rounding is used
 for the drawings' fit checks.
+
+## What the drawings cannot infer
+
+[Challenge 146](../../docs/challenges.md) asks which conclusions transfer
+across unrelated constructions. Try the deliberate errors in the four
+guides. The drawing checks the delivered coordinates before it writes the
+pack. Each error should leave a fresh destination absent.
+
+| Drawing | Evidence that looked sufficient | Counterexample and decision |
+| --- | --- | --- |
+| [Vesperjaw](LEVIATHAN.md) | Every piece touches a neighbour. | A nine-piece lamp floats free as a unit. Follow a chain to the trunk for this animal. |
+| [Imperial Regalia](REGALIA.md) | The binding and sleeve have the same centre. | The old binding cuts about 61 mm into the enlarged bell. Probe the intended radial fit and the opening separately. |
+| [Orris](SHIPYARD.md) | A dock foot has the right mount. | Raise the foot 430 mm and the mount still agrees. Test both shoes in the rolled frame. A tiny positive gap can be within the maker's allowance. |
+| [Copper Kite](LOCOMOTIVE.md) | Both ends of the rod fit their pins. | A hanger clears the resting pose but blocks the return stroke. Measure the sliding shoe against that particular stop across the sampled poses. |
+
+**What is missing from the report?** There is no independent record of
+a rigid turn. All 503 parts carried by the dock appear to change shape.
+The locomotive rod also appears to change shape when the crank turns.
+[One test](test_shipyard.py) removes a known roll and extension.
+[The other](test_locomotive.py) reconstructs a local frame from two
+declared pins and a known plane. Both compare the same ordered triangle
+corners. Neither can identify a part after remeshing. Keep original
+frames when available. Inferring them from a symmetric wheel could
+silently choose the wrong spoke.
+
+These examples give a reason to study **declared orientation** in a part
+record. A change would have to preserve the translation-only drawings,
+distinguish a real bend from a turn and explain how a mirrored bank is
+handled. Compare that cost with the two short checks first. No automatic
+pose recovery, rig or new pack property follows from these tests.
+
+**Why keep the other checks local?** Requiring an intersection chain for
+the engine would reject rods with designed pin clearance. Requiring a
+gap everywhere would reject the sea hunter's inserted fin roots. Removing
+the shared [probe](fit.py) would repeat the distance sign and missing-hit
+rules. Removing the maker's section, fold or linkage would duplicate the
+position decisions at every dependent fitting. Share the measurement and
+the [edit and restore runner](test_gallery.py). Keep the permitted fit,
+protected names and directions with the author. The engine owns
+interpolation, animation, collision response and display.
 
 ## Why here
 

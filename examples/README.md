@@ -32,6 +32,18 @@ the compiler. Open the GLBs directly or use their ordinary Via packs.
 | [![Banyan with a spreading crown and a walk-through arch between fluted roots](craft/previews/banyan-card.webp)](craft/BANYAN.md) | [![Three-masted packet with cream sails, gold rails and red pennants](craft/previews/ship-card.webp)](craft/SHIP.md) |
 | Widen a living arch while protecting the passage underneath. | Fit a shorter main course and follow both ropes to their new corners. |
 
+### Change the form or pose
+
+| [Vesperjaw](craft/LEVIATHAN.md) | [Imperial Regalia · The Nine Suns](craft/REGALIA.md) |
+| --- | --- |
+| [![Teal sea hunter turning beneath a forked amber tail with a hanging lure and ribbed fins](craft/previews/leviathan-card.webp)](craft/LEVIATHAN.md) | [![A gold sun clasp and hanging chains above overlapping blue shoulder plates and a pleated ivory skirt](craft/previews/regalia-card.webp)](craft/REGALIA.md) |
+| Slim the body and refit a taller dorsal crest with four new rays. | Broaden the shoulders, open the sleeves and shorten the mantle. |
+| **[Orris orbital shipyard](craft/SHIPYARD.md)** | **[Copper Kite 27](craft/LOCOMOTIVE.md)** |
+| [![Twin orbital wheels and blue radiator wings behind a spacecraft held in a long crane dock](craft/previews/shipyard-card.webp)](craft/SHIPYARD.md) | [![Green steam locomotive with open red drivers, brass bands and a coal tender](craft/previews/locomotive-card.webp)](craft/LOCOMOTIVE.md) |
+| Exchange a production bay, extend the spine and roll the loaded dock. | Enlarge the drivers, follow the crank through a turn and exchange the tender load. |
+
+See [what each check can miss](craft/CONSTRUCTION.md#what-the-drawings-cannot-infer).
+
 ## Review an assembly
 
 Start with [the hillside exchange](exchange/README.md). Draw Station

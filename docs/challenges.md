@@ -182,6 +182,7 @@ it on 2026-11-17: M6 slice 1 loads and unloads chunks on a walk (below, "Closed 
 | 143 | Carry a fitted instrument and a woven carrier through a construction edit | [Meridian](../examples/craft/MERIDIAN.md), [Rush](../examples/craft/RUSH.md) | Example only | example, user | Reuse the Craft export and face records. A larger arc can lose bearing at a fixed washer. A coarser weave must still turn at each upright. The maker sets both conditions. |
 | 144 | Edit a cathedral, tourer, banyan and sailing ship at their own scales | [Craft drawings](../examples/craft/README.md) | Example only | example, user | Share the static pack writer, face records and inspection studio. Keep each drawing’s construction rules and required contacts local. A camera fit changes neither the exported size nor the pivot. |
 | 145 | Tell a moved fitting from a changed shape, a changed finish and a stale owner after grouping | [Craft construction](../examples/craft/CONSTRUCTION.md), [edits](../examples/craft/test_gallery.py) | Example only | example, user | Bind the part records to the exported model. Compare declared local frames and effective finishes. The maker protects the rigging and chooses bearing samples. Independent packs, placement and engine policy stay unchanged. |
+| 146 | Refit a body, garment, orbital dock and locomotive through form and pose changes | [Four counterexamples](../examples/craft/CONSTRUCTION.md#what-the-drawings-cannot-infer), [drawings](../examples/README.md#change-the-form-or-pose) | Example only | example, user | Recover a known turn from the declared frame in two tests. A baked turn still reads as a shape change. A detached group, a misplaced rim and a blocked stroke need different evidence. Keep construction, fit limits and sampled poses with the maker. |
 
 ## Closed in the rewrite
 
@@ -296,6 +297,6 @@ part by the first and wholly by the second.
 | M6 | 4, 23, 24 (the map as data; its styling is set aside), 42, 53 |
 | M7 | 51 |
 | Set aside (doctrine section 7) | 11 (not ours), 41 (until after the first cut), 44 (until after the first cut) |
-| After the first cut | 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145 |
+| After the first cut | 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146 |
 | Already held, no milestone | 17 |
 | None yet | 9, 10 (open: reference photos and concept images are in no milestone; the owner decides at the M0 sheet whether `coast` in M5 takes them or they are set aside) |
