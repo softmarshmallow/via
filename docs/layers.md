@@ -135,6 +135,7 @@ source cites it most (counted 2026-11-18).
 | `crates/xtask` | - | proof | The repository checks |
 | `engines/godot` | - | loader | The Godot loader, and the tool that renders and walks the views |
 | `engines/gltf` | - | loader | A second reader of the build directory |
+| `skills/via` | - | record | Agent guidance for authoring and reviewing worlds with the installed Via package |
 | `docs/ledger` | archetypes | record | The vocabulary of a game world, the data types and the archetypes |
 | `docs` | - | record | Charter, doctrine, plan, challenges, design notes, reports, references |
 | `www` | - | record | The website, viaengine.org: the home page and these docs, built from this repository |
