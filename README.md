@@ -2,13 +2,13 @@
 
 **A world compiler for games.** Describe a world in TOML. Via builds the terrain, geometry and object placements your game can load.
 
-[**Watch the film · 26s**](examples/showreel/short/README.md) · [Quickstart](#move-a-crossing) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
+[**Watch the film · 26s**](examples/showreel/short/README.md) · [Quickstart](#move-a-crossing) · [Make props](#make-the-props-too) · [Gallery](examples/README.md) · [Godot](engines/godot/README.md) · [Python SDK](sdk/python/README.md) · [Docs](docs/README.md)
 
 ```sh
-python -m pip install libvia==1.0.0a2
+python -m pip install libvia==1.0.0a3
 ```
 
-Use Python 3.11+ in a virtual environment. One install gives you the native compiler, terrain worker, libraries, Godot loader and Python SDK. Run `via` in the terminal or `import via` in Python.
+Use Python 3.11+ in a virtual environment. One install gives you the native compiler, terrain worker, libraries, Godot loader, Python SDK and two tools for making props. Run `via` in the terminal or `import via` in Python.
 
 <a href="examples/showreel/short/README.md">
   <picture>
@@ -47,9 +47,32 @@ on = { ref = "beck", t = 0.8 }
 
 In `examples/ford/world.toml`, change `t = 0.8` to `t = 0.3`. Rerun the last three commands and reopen the SVG. Inspect `build/moved/changes.json` to see which features moved.
 
+## Make the props too
+
+<a href="examples/README.md#author-a-standalone-prop"><img src="docs/reports/props/gallery.webp" alt="A hand mill, locomotive, cathedral, sailing ship, typewriter, motorcycle, deep sea hunter, camera, tea shop, excavator, guitar and suit of armour, all drawn in Python." width="100%"></a>
+
+Each of these is a Python drawing that comes with Via. Change a number, run it again and you have a new glTF model. No modelling program, and no world needed.
+
+| [**Via Craft** · Lengthen the crank](examples/craft/README.md) | [**Via Appearance** · Cut the painted rail](examples/appearance/rail/README.md) |
+|---|---|
+| <a href="examples/craft/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/props/crank-still.webp"><img src="docs/reports/props/crank.webp" alt="The crank of a hand mill grows by 45 mm and its grip travels with it. Then a walnut barrel replaces the dark grip."></picture></a> | <a href="examples/appearance/rail/README.md"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/props/rail-still.webp"><img src="docs/reports/props/rail.webp" alt="A teal rail loses 84 mm, turns red and changes from walnut to ash. Its scratches stay lined up with the original above."></picture></a> |
+| The grip follows the arm. The cabinet stays put. | Each scratch keeps its place on the wood that is left. Repaint the rail or draw it in ash and the marks are still there. |
+
+**[Craft](spec/craft.md)** builds a prop from named parts in millimetres. Compare two versions part by part, and let the drawing check its joints at every level of detail. **[Appearance](spec/appearance.md)** keeps a finish editable. Paint wood in layers, or [send a surface's measurements to your own material](docs/sdk-workflow.md#hand-off-data-to-a-material-artist). Use either one alone or [paint a Craft part](docs/sdk-workflow.md#put-the-paint-on-a-craft-part).
+
+```sh
+python -c "import via, shutil; shutil.copytree(via.runtime_path() / 'examples/craft', 'craft')"
+cd craft
+python -m via.craft author.py build/mill
+python -m via.craft author.py build/longer --reach 132
+python changes.py build/mill build/longer
+```
+
+The last command lists what changed. The arm is longer and every part of the grip moved 22 mm. Open both `close.glb` files in a glTF viewer to see it. Then [try the other 23 drawings](examples/craft/USAGE.md#other-drawings) or [paint a rail](examples/appearance/USAGE.md). A world uses the result like any other [asset](spec/assets.md).
+
 ## Explore the examples
 
-[Review a stair and its neighbours](examples/exchange/README.md) · Draw two levels, open one shop and test a gallery after every rail has gone. Use the checkout and libvia 1.0.0a2 for the build comparison.
+[Review a stair and its neighbours](examples/exchange/README.md) · Draw two levels, open one shop and test a gallery after every rail has gone. Use the checkout and libvia 1.0.0a3 for the build comparison.
 
 [Open Saffron Passage in Bellport](examples/bellport/SAFFRON.md) · Connect a spice street to an upper workshop and a tea porch. Shorten a lease, then [compare a measured turn with the player's walk](examples/README.md#follow-one-question).
 
@@ -79,7 +102,7 @@ In `examples/ford/world.toml`, change `t = 0.8` to `t = 0.3`. Rerun the last thr
 
 ## Installation details
 
-[libvia on PyPI](https://pypi.org/project/libvia/) is available for macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. The current release is an alpha. Pin `libvia==1.0.0a2` to reproduce this example.
+[libvia on PyPI](https://pypi.org/project/libvia/) is available for macOS 11+, Windows and Linux with glibc 2.28+, each on x64 and ARM64. The current release is an alpha. Pin `libvia==1.0.0a3` to reproduce this example.
 
 Run `python -m via --version` to check the compiler in your Python environment. The compiler and the Python package have separate version numbers. See the [installation guide](docs/install.md) for other setups.
 
