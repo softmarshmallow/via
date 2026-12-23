@@ -42,11 +42,10 @@ our worlds are stand-in shapes. (`example`, `vale`)
 
 **Do you generate assets?**
 Shown for authored objects. [Craft](charter.md#via-craft) is Via's optional offline construction
-workflow (R86). Start with the [hand mill](../examples/craft/README.md#make-one) in the checkout.
+workflow (R86). Start with the [hand mill](install.md#make-a-prop-offline) from the wheel.
 Edit the drawing, rebuild the model in Python and inspect the result without a world.
 The [Craft SDK](../spec/craft.md) and [editable drawings](../examples/craft/USAGE.md) ship
-in development wheels from this checkout. The published 1.0.0a2 wheel predates Craft.
-Use `python -m via.craft` to run a trusted drawing with the installed SDK.
+in the `libvia` wheel since 1.0.0a3. Use `python -m via.craft` to run a trusted drawing.
 If you already have models, use them directly through a [pack](../spec/assets.md).
 
 **My assets are generated, so their size, pivot and facing are all over the place. Is that a problem?**
@@ -157,15 +156,15 @@ reports how boxy a town is beside the build, and the eye still decides (R15, `to
 ## Assets
 
 **Does it come with assets?**
-Shown. Via ships stand-ins and a starter pack. The checkout also includes editable
+Shown. Via ships stand-ins and a starter pack. The wheel also includes editable
 [Craft drawings](../examples/README.md#author-a-standalone-prop). You choose which models
 and textures to use in your game.
 
 **Can I make materials in Via or keep my own?**
-Decided for optional offline authoring ([R87](charter.md#via-appearance)).
+Shown, as optional offline authoring ([R87](charter.md#via-appearance)).
 The [approved workflow](appearance/rfc.md#ratified-scope) covers editable finishes,
 selected geometric results for your own materials and placement-dependent preparation
-on request. A development wheel exposes the [three measurements](sdk-workflow.md#measure-a-surface)
+on request. The `libvia` wheel exposes the [three measurements](sdk-workflow.md#measure-a-surface)
 and [offline data images](sdk-workflow.md#hand-off-data-to-a-material-artist)
 for use in your own material. The [standalone rail](../examples/appearance/rail/README.md)
 lets you change the wood, both coats, damage masks and end images.

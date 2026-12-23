@@ -15,7 +15,7 @@ try:
     from via import host
 except ImportError as exc:
     raise SystemExit(
-        "Bellport requires an installed wheel with via.host (libvia 1.0.0a2). See README.md."
+        "Bellport requires an installed wheel with via.host (libvia 1.0.0a2 or later). See README.md."
     ) from exc
 
 ROOT = Path(__file__).resolve().parent

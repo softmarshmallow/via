@@ -5,13 +5,13 @@
 Use a Python 3.11+ virtual environment. Install [libvia from PyPI](https://pypi.org/project/libvia/) to get the native compiler and Python SDK together.
 
 ```sh
-python -m pip install libvia==1.0.0a2
+python -m pip install libvia==1.0.0a3
 python -c "import via; print(via.__version__, via.runtime_path())"
 via --version
 python -m via --version
 ```
 
-For this alpha, pin `libvia==1.0.0a2` in your project dependencies. Pip resolves NumPy 1.26+
+For this alpha, pin `libvia==1.0.0a3` in your project dependencies. Pip resolves NumPy 1.26+
 for the environment. Wheels are available for macOS 11+, Windows and Linux with glibc 2.28+,
 each on x64 and ARM64. For other setups, see [portable archives](#portable-archives) or
 [building from source](#building-from-source).
@@ -46,7 +46,7 @@ Review the step commands and code before granting [trust](../spec/protocol.md). 
 ### Export a static GLB
 
 The exporter ships with `libvia` starting in 1.0.0a1. If you have 1.0.0a0, run
-`python -m pip install --upgrade libvia==1.0.0a2`. Run the first build above,
+`python -m pip install --upgrade libvia==1.0.0a3`. Run the first build above,
 then locate the script with the same interpreter.
 
 On macOS or Linux, run
@@ -85,21 +85,28 @@ directory. The console commands locate these files automatically.
 | Ford example | `examples/ford/` |
 | [Static glTF exporter](#export-a-static-glb) (since 1.0.0a1) | `engines/gltf/export.py` |
 | [Godot reader](../engines/godot/README.md) | `integrations/godot/addons/via_loader/` |
+| [Craft drawings](../examples/craft/USAGE.md) (since 1.0.0a3) | `examples/craft/` |
+| Craft geometry program (since 1.0.0a3) | `bin/via-craft` (`bin/via-craft.exe` on Windows) |
+| [Appearance drawings](../examples/appearance/USAGE.md) (since 1.0.0a3) | `examples/appearance/` |
 
-[Development wheels](distribution.md#local-wheel-development) from this checkout
-also contain the [offline Craft SDK](../spec/craft.md), its native geometry program
-(`bin/via-craft` or `bin/via-craft.exe`) and editable drawings
-under `examples/craft/`. Run `python -c "import via.craft; print(via.craft.__file__)"`
-before following the [drawing guide](../examples/craft/USAGE.md). The published
-1.0.0a2 wheel predates Craft. Local builds may have that same version number.
+### Make a prop offline
 
-Development wheels also expose [Appearance measurements](sdk-workflow.md#measure-a-surface),
-[offline handoff](sdk-workflow.md#hand-off-data-to-a-material-artist)
-and [painted wood](sdk-workflow.md#paint-a-wooden-face).
-Check with `python -c "import via; print(via.library('appearance.measure').__file__)"`.
-The three direct queries work independently of Craft and a world build.
-To try the [editable drawings](../examples/appearance/USAGE.md), copy them
-to an empty working directory. Only the drawings need Pillow.
+Two optional tools make props without a world. [Craft](../spec/craft.md) draws a model from
+named parts. Copy its drawings and make the hand mill in an empty working directory.
+
+```sh
+python -c "import via, shutil; shutil.copytree(via.runtime_path() / 'examples/craft', 'craft')"
+cd craft
+python -m via.craft author.py build/mill
+```
+
+Open `build/mill/close.glb` in a glTF viewer and continue with the [drawing guide](../examples/craft/USAGE.md).
+
+[Appearance](../spec/appearance.md) keeps a finish editable. It [measures a surface](sdk-workflow.md#measure-a-surface),
+[sends the data to a studio](sdk-workflow.md#hand-off-data-to-a-material-artist)
+and [paints wood](sdk-workflow.md#paint-a-wooden-face). None of this needs Craft or a world build.
+Copy the [editable drawings](../examples/appearance/USAGE.md) to an empty working directory.
+Only the drawings need Pillow.
 
 ```sh
 uv pip install --python python "Pillow>=10.1"
@@ -110,7 +117,8 @@ python -IB -m via pack check teal/pack.toml
 
 See [replacing a complete group](sdk-workflow.md#select-a-complete-delivery)
 and [rebuilding selected placements](sdk-workflow.md#rebuild-selected-finishes).
-Use the local wheel's recorded input fingerprint to identify the tested build.
+
+### Use the Godot reader
 
 To install the reader in a Godot project, copy the entire `via_loader` directory into the
 project's `addons/` directory. Keep that copy under version control. For package upgrades,
@@ -146,8 +154,8 @@ does not sign or notarize binaries, so your operating system may restrict them.
    README for the downstream edit and GLB export with the bundled Python.
 
 The archive and the source installer build worlds. Drawing with [Craft](../spec/craft.md) or
-painting with [Appearance](../spec/appearance.md) needs a wheel that contains them. The packs
-they write work with every installation.
+painting with [Appearance](../spec/appearance.md) needs the [wheel](#make-a-prop-offline).
+The packs they write work with every installation.
 
 Via embeds its SDK and locates the bundled Python, NumPy and terrain worker automatically.
 Existing program registrations and explicit library paths still take precedence. For a clean

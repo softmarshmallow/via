@@ -35,7 +35,7 @@ Separate measured intersections, visible effects and aesthetic judgement.
 ## Visit and edit
 
 Follow the [launch instructions](README.md#play) with
-`libvia==1.0.0a2`. Each trial starts from the same authored world.
+`libvia==1.0.0a3`. Each trial starts from the same authored world.
 
 ```sh
 .venv/bin/python -IB prepare.py --change wider

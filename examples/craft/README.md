@@ -38,7 +38,7 @@ a separate diagnostic fixture.
 
 ## Make one
 
-Start in `examples/craft` with a [platform wheel containing Craft](USAGE.md).
+Start in `examples/craft` with [`libvia` 1.0.0a3 or later](USAGE.md).
 Use `python` and `via` from the same environment. The launcher runs the
 drawing as trusted Python and uses the wheel's Rust geometry program.
 Godot is optional for viewing. The scripts and [original finish inputs](../../ASSETS.md#craft)
@@ -167,9 +167,8 @@ rays, strength, arbitrary imports and moving clearances unverified.
 
 ### Inspect competing draw surfaces
 
-After making the mill, use a [development wheel](../../docs/distribution.md#local-wheel-development)
-containing both `via.craft` and `via.library("review.surfaces")`.
-The published 1.0.0a2 wheel has the review library alone.
+After making the mill, look for finishes that compete for one surface.
+The script joins `via.craft` to `via.library("review.surfaces")`.
 
 ```sh
 python surfaces.py build/mill

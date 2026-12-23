@@ -1,6 +1,6 @@
 # Move a crossing and verify the result
 
-Use the installed 1.0.0a2 wheel in a fresh scratch directory. Save the
+Use the installed 1.0.0a3 wheel in a fresh scratch directory. Save the
 block as `move.py` there and run `python -IB move.py`. It copies Ford once,
 uses a disposable profile and leaves all three builds for inspection.
 No step trust is required for this comparison.

@@ -86,7 +86,8 @@ Appearance may share inputs. Neither requires the other.
 
 [R87](doctrine.md#the-second-edit-in-appearance) ratified the
 [scope and limits](appearance/rfc.md#ratified-scope) on 20 December 2026.
-The [roadmap](appearance/roadmap.md) tracks implementation and installed verification.
+The [roadmap](appearance/roadmap.md) records what was built and checked.
+[R88](doctrine.md#5-rulings) ships Craft and Appearance in the `libvia` wheel from 1.0.0a3.
 
 ## What we do not own
 

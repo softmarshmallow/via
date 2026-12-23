@@ -15,7 +15,7 @@ Here only the crossing needs an owner. There is no third settlement.
 
 ## Run in a clean copy
 
-Use Python 3.12 with `libvia==1.0.0a2` and Godot 4.7 on PATH.
+Use Python 3.12 with `libvia==1.0.0a3` and Godot 4.7 on PATH.
 This folder is the entire example. From a copy, review the worlds,
 local kind defaults, [child lint](steps/lint.py), [host](check.py) and
 [Godot binding](crossing.gd) before granting local trust. To test a development build,
@@ -23,7 +23,7 @@ set `WHEEL` to its full path.
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a2}"
+uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a3}"
 out=$(mktemp -d)
 .venv/bin/python -IB check.py --trust --display --out "$out/lofts"
 ```

@@ -1,5 +1,6 @@
 # Craft · Offline construction
 
+**Ratified · 18 December 2026 · In the `libvia` wheel since 1.0.0a3.**
 [R86](../docs/doctrine.md#the-second-edit-in-craft) applies the second edit to a
 standalone object. This chapter covers the Python host API in `via.craft` and the
 reference drawings carried by the platform wheel. It introduces no world key,

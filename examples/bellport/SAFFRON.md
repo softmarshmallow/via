@@ -40,7 +40,7 @@ bearings. Review drawings and Godot measurements are disposable.
 ## Walk the change
 
 Follow [Play](README.md#play) through the first trusted preparation in an
-empty copy. Use `libvia==1.0.0a2`, Python 3.12 and Godot 4.7.
+empty copy. Use `libvia==1.0.0a3`, Python 3.12 and Godot 4.7.
 From the copy, draw the proposal over the unmodified port before building it.
 
 ```sh

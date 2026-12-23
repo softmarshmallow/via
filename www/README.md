@@ -17,7 +17,7 @@ The sync reads the committed state (`HEAD`), never the working tree. Build from 
 checkout or a release tag:
 
 ```sh
-VIA_REPO=/path/to/via VIA_REF=v1.0.0a2 pnpm build
+VIA_REPO=/path/to/via VIA_REF=libvia-v1.0.0a3 pnpm build
 ```
 
 ## Layout

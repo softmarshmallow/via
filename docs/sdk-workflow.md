@@ -16,7 +16,7 @@ For a larger edit, [Saffron Passage](../examples/bellport/SAFFRON.md)
 reads back the bound town before changing its selected build. Its
 [review pages](../examples/README.md#follow-one-question) can be discarded.
 
-Run this in an empty directory with `libvia==1.0.0a2` or a matching
+Run this in an empty directory with `libvia==1.0.0a3` or a matching
 [development wheel](distribution.md). For older installations without
 `via.host`, use the [CLI workflow](install.md#first-build).
 
@@ -63,13 +63,13 @@ step before using `via trust` with a project-specific profile.
 | Review final geometry | In a wheel host, use `via.library("land.contact")` and `via.library("review.geometry")`. | These reviewed IDs return cached modules. Ground probes use integer millimetres. Unknown IDs or incompatible runtime markers raise `ValueError`, missing modules raise `FileNotFoundError`. |
 | Compare draw faces | [`via.library("review.surfaces")`](../spec/static-review.md#4-competing-draw-faces) takes final visual triangles, including same-batch faces. | Use integer world µm, triangle refs for this capture, stable authored owners and an explicit bound on prior rounding. Check draw states and individual eye rays separately. |
 | Generate a shared finish | [`via.library("masonry.boundary")`](../spec/masonry.md#12-owned-surface-of-a-panel) partitions one opaque panel. | Declare permanent cover ownership in the same plane and state. Keep collision, support and independent parts intact. |
-| Measure a surface | [`via.library("appearance.measure")`](#measure-a-surface) in a development wheel. | Original coordinates and boundary distance in mm, or the weighted fraction of open paths. A `GeometryError` gives an outcome and reason. |
-| Send data to an artist | [`via.library("appearance.transfer")`](#hand-off-data-to-a-material-artist) in a development wheel. | Registered 16-bit PNGs, the same codes in CSV, optional direct probes and instructions for an independent material. |
-| Paint a wooden face | [`via.library("appearance.painted_wood")`](#paint-a-wooden-face) in a development wheel. | Select wood, primer or paint with saved masks and bind a cut image separately. |
-| Check an uncertain edit | [`via.library("appearance.recovery")`](#review-an-uncertain-replacement) in a development wheel. | Hold a missing mark and its dependants while unrelated work finishes. |
-| Switch a finished group | [`via.library("appearance.delivery")`](#select-a-complete-delivery) in a development wheel. | One checked directory per revision. `Held` names the reason and keeps the earlier selection. |
-| Rebuild chosen placements | [`via.library("appearance.placement")`](#rebuild-selected-finishes) in a development wheel. | Points in world mm, copies grouped by compatible delivery and differences by full instance name. |
-| Draw a standalone object | [`from via import craft`](../spec/craft.md) in a development wheel. | Named parts in mm. A GLB, a record to compare by part and an ordinary pack. Follow [the recipe](#put-the-paint-on-a-craft-part) to paint one. |
+| Measure a surface | [`via.library("appearance.measure")`](#measure-a-surface) since 1.0.0a3. | Original coordinates and boundary distance in mm, or the weighted fraction of open paths. A `GeometryError` gives an outcome and reason. |
+| Send data to an artist | [`via.library("appearance.transfer")`](#hand-off-data-to-a-material-artist) since 1.0.0a3. | Registered 16-bit PNGs, the same codes in CSV, optional direct probes and instructions for an independent material. |
+| Paint a wooden face | [`via.library("appearance.painted_wood")`](#paint-a-wooden-face) since 1.0.0a3. | Select wood, primer or paint with saved masks and bind a cut image separately. |
+| Check an uncertain edit | [`via.library("appearance.recovery")`](#review-an-uncertain-replacement) since 1.0.0a3. | Hold a missing mark and its dependants while unrelated work finishes. |
+| Switch a finished group | [`via.library("appearance.delivery")`](#select-a-complete-delivery) since 1.0.0a3. | One checked directory per revision. `Held` names the reason and keeps the earlier selection. |
+| Rebuild chosen placements | [`via.library("appearance.placement")`](#rebuild-selected-finishes) since 1.0.0a3. | Points in world mm, copies grouped by compatible delivery and differences by full instance name. |
+| Draw a standalone object | [`from via import craft`](../spec/craft.md) since 1.0.0a3. | Named parts in mm. A GLB, a record to compare by part and an ordinary pack. Follow [the recipe](#put-the-paint-on-a-craft-part) to paint one. |
 | Read a plain step | `via.request()` or the step function's argument, using the data handed to the command | Plan coordinates in mm. The full view is available. No request or an engine-only call raises `via.NotAWorker`. |
 | Query a worker | `step.features`, `step.instances`, `step.fields`, `step.eval`, `step.terrain_at` | XY in mm, Z in metres and instance facing in millidegrees. An engine refusal raises `via.RpcError`. Finished data requires lint or export. |
 | Place a part | A library or user generate step uses `step.out.instance`. | XY in mm, optional surface selector Z in metres, facing in degrees. A supplied height requires a kind surface. A failed step produces a located diagnostic. |
@@ -124,9 +124,7 @@ negotiation remain unchanged.
 
 ## Measure a surface
 
-Use a [development wheel](distribution.md#local-wheel-development) built
-with `appearance.measure`. The published 1.0.0a2 wheel predates this module.
-Each call stands alone. No world, compiler process, Craft drawing or Via
+`appearance.measure` ships in the wheel since 1.0.0a3. Each call stands alone. No world, compiler process, Craft drawing or Via
 finish is required. The program below works from an empty directory.
 
 Two pieces of a rail touch at X = 100 mm. To find the right grain sample,
@@ -207,8 +205,7 @@ The material author decides how a given exposure affects the finish.
 ## Hand off data to a material artist
 
 The studio can use the files with ordinary material nodes. The authoring
-host needs a [development wheel](distribution.md#local-wheel-development)
-with both Appearance modules. Run the following in an empty directory.
+host needs `libvia` 1.0.0a3 or later. Run the following in an empty directory.
 The drawing contains one cover above a plate. Only the studio chooses a
 finish or decides whether to change gloss with exposure.
 
@@ -542,7 +539,7 @@ directly to `world_mm`.
    outputs and the scene. Continue independent work. Never rewrite build rows.
 
 Copy the [editable examples](../examples/appearance/USAGE.md) from the
-development wheel. No new world field, runtime shader or per-frame
+wheel. No new world field, runtime shader or per-frame
 preparation is needed.
 
 ## Review one route

@@ -9,7 +9,7 @@
 The owner approved the nine decisions and their initial limits as one
 scope ruling. [Via Appearance](../charter.md#via-appearance) is a maintained,
 optional offline authoring responsibility. [R87](../doctrine.md#5-rulings)
-records the decision. A development wheel now exposes the [direct measurements](../sdk-workflow.md#measure-a-surface).
+records the decision. The `libvia` wheel has carried it since 1.0.0a3, starting with the [direct measurements](../sdk-workflow.md#measure-a-surface).
 The owner approved [Draft 2](../../spec/appearance.md), its numerical
 limits and the [conformance cases and reference vectors](../../spec/appearance.md#8-conformance).
 The [initial handoff](../sdk-workflow.md#hand-off-data-to-a-material-artist)

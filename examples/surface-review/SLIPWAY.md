@@ -49,7 +49,7 @@ and up. The lines run east. Expand a record for the actual coordinates.
 The sheet covers the twelve patch trials. The other probes are in the
 JSON and [tests](test_slipway.py).
 
-For an installed comparison use `libvia==1.0.0a2` or the matching
+For an installed comparison use `libvia==1.0.0a3` or the matching
 [development wheel](../../docs/distribution.md#local-wheel-development). In the [disposable copy](README.md#run), run
 `env/bin/python -IB slipway.py` and compare stdout with the source JSON.
 Use the same interpreter for `-IB -m unittest discover`. The local macOS

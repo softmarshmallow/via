@@ -27,7 +27,7 @@ daylight and public paths.
 ## Play
 
 Use Godot 4.7 with the Compatibility renderer, Python 3.12 and
-`libvia==1.0.0a2`.
+`libvia==1.0.0a3`.
 The checkout guide covers [making a local wheel](../../docs/distribution.md#local-wheel-development).
 
 This directory is the entire source. To take a clean copy from a working
@@ -48,7 +48,7 @@ before granting trust. Steps run as your user. To test a development build, set
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a2}"
+uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a3}"
 .venv/bin/python -IB prepare.py --trust
 godot --path game
 ```

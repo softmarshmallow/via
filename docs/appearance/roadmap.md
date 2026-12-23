@@ -26,10 +26,11 @@ are complete. [Final readiness review](#final-readiness-review) ·
 
 ## Final readiness review
 
-**Decision · Ready in the local development package.** The [closing checks](../reports/appearance/19/README.md#closing-verification)
+**Decision · In the `libvia` wheel since 1.0.0a3 ([R88](../doctrine.md#5-rulings)).** The [closing checks](../reports/appearance/19/README.md#closing-verification)
 verified the installed SDK, library, drawings and worker on macOS arm64.
 All 26 close and play views across 13 Godot builds matched the earlier
-captures. No milestone remains open. Publication is a separate decision.
+captures. No milestone remains open. The [wheel workflow](../distribution.md#python-wheels-on-pypi) runs the
+drawings and all 70 reference vectors on six platforms.
 
 | Area | Supported now | Limit |
 |---|---|---|

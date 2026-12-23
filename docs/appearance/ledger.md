@@ -3,9 +3,9 @@
 **20 December 2026 · Scope ratified in R87 · Challenge 155**
 
 **20/20 complete · 70/70 reference vectors · 4/4 CLI cases.**
-Via Appearance is ready as a maintained, optional offline feature in
-the local development package. The [final readiness review](roadmap.md#final-readiness-review)
-records the support boundaries. Publication is separate.
+Via Appearance is a maintained, optional offline feature in the `libvia`
+wheel since 1.0.0a3. The [final readiness review](roadmap.md#final-readiness-review)
+records the support boundaries.
 
 **18 closed · 20 December 2026.** The owner [accepted the comparison](../reports/appearance/18/README.md#owner-assessment)
 after directing the same coding agent through two changes and undo.

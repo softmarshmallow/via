@@ -2,14 +2,14 @@
 
 Build game worlds from TOML with the native Via compiler. Write generation, lint and
 export steps in Python using [the step protocol](https://github.com/softmarshmallow/via/blob/main/spec/protocol.md)
-(`via-step-1`).
+(`via-step-1`). Make props for them offline with [Craft and Appearance](#author-an-object-offline).
 
 ## Install
 
 Install [libvia from PyPI](https://pypi.org/project/libvia/) in an activated Python 3.11+ environment.
 
 ```sh
-python -m pip install libvia==1.0.0a2
+python -m pip install libvia==1.0.0a3
 via --version
 ```
 
@@ -31,7 +31,7 @@ The wheel provides the `via` compiler, `via-terrain` worker and `via-cavern` aut
 command. The CLI reports the engine version, which is independent of the package version.
 `via.runtime_path()` returns a `pathlib.Path` pointing to the installed `via/_runtime`
 directory. It contains the native programs in `bin/`, libraries in `lib/`, Ford in
-`examples/ford/` and the Godot reader in `integrations/godot/addons/via_loader/`.
+`examples/ford/`, the prop drawings in `examples/craft/` and `examples/appearance/` and the Godot reader in `integrations/godot/addons/via_loader/`.
 
 Use `import via` in new code. Existing `import viasdk` scripts share the same step API,
 including exception and class identities. `python -m via` runs the compiler.
@@ -40,11 +40,9 @@ the wheel's Python environment unless you explicitly configure another interpret
 
 ## Author an object offline
 
-Development wheels with `via.craft` can make a static object independently
-of a world. The installed Python runs the drawing. The wheel supplies
-the native geometry program, so no modelling application is required.
-The published 1.0.0a2 wheel predates this module. Check the
-installed files, especially when testing a same-version local build.
+Since 1.0.0a3, `via.craft` makes a static object without a world. The
+installed Python runs the drawing. The wheel supplies the native geometry
+program, so no modelling application is required.
 
 ```python
 from via import craft
@@ -62,10 +60,8 @@ need no authoring tools or construction records.
 
 ## Measure a surface for your own material
 
-Development wheels containing `appearance.measure` provide offline point
-queries without a world, Craft drawing or Via finish. The published 1.0.0a2
-wheel predates these queries. Check the installed files when comparing wheels
-with the same version.
+Since 1.0.0a3, `appearance.measure` answers offline point queries without
+a world, Craft drawing or Via finish.
 
 ```python
 from hashlib import sha256
@@ -85,8 +81,8 @@ and `face.directional_visibility` for weighted paths to parallel covers.
 See the [SDK workflow](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md#measure-a-surface)
 for frames, precision and diagnostics.
 
-To send the panel measurement to a studio, use the companion library in
-the same development wheel. Each call writes a new folder.
+To send the panel measurement to a studio, use the companion library.
+Each call writes a new folder.
 
 ```python
 t = via.library("appearance.transfer")
@@ -101,7 +97,7 @@ explains when a direct measurement is required.
 
 ## Paint a wooden face
 
-Development wheels with `via.library("appearance.painted_wood")` can
+`via.library("appearance.painted_wood")` can
 flatten a wood tile, two colours and two registered damage masks into
 opaque RGB. The [standalone rail](https://github.com/softmarshmallow/via/tree/main/examples/appearance/rail)
 shows how to change an ingredient and bind a separate cut-end image.
@@ -119,7 +115,7 @@ close copy and any pack requiring both on hold.
 To put the result on a part drawn with `via.craft`, follow
 [the four conventions between them](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md#put-the-paint-on-a-craft-part).
 
-Copy the drawings from a development wheel into an empty working directory.
+Copy the drawings from the wheel into an empty working directory.
 Follow `appearance/USAGE.md` for successive revisions, an independent
 studio material and a generator with selected placement finishes.
 

@@ -11,7 +11,7 @@ uses the Compatibility renderer. The commands below use a POSIX shell.
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python --only-binary :all: 'libvia==1.0.0a2'
+uv pip install --python .venv/bin/python --only-binary :all: 'libvia==1.0.0a3'
 . .venv/bin/activate
 python -IB -c 'import via; print(via.runtime_path() / "lib")'
 ```

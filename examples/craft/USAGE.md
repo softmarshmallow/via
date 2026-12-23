@@ -1,7 +1,7 @@
 # Craft in a wheel
 
-Use a platform wheel containing Craft and its geometry program. The published 1.0.0a2 wheel
-predates Craft. Check the actual environment before starting. Copy the
+Use `libvia` 1.0.0a3 or later. The wheel carries the drawings and the geometry
+program. The first command below checks the environment and copies the
 drawings into a new directory so edits survive an upgrade.
 
 ```sh

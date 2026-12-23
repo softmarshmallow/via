@@ -12,8 +12,7 @@ chip. Its cream rim and exposed walnut should stay where they were.
 
 ## Make one
 
-Use Python 3.11 or later with a [local development wheel](../../../docs/distribution.md#local-wheel-development)
-that includes `appearance.painted_wood`. The [wheel guide](../USAGE.md)
+Use Python 3.11 or later with `libvia` 1.0.0a3 or later. The [wheel guide](../USAGE.md)
 shows how to copy the drawings and source art into a working directory.
 Pillow handles PNGs for the example. From here, with that environment active,
 run the following commands.
@@ -75,8 +74,7 @@ layer without making a dent. Recolouring keeps damage in place.
 
 ## Cut, turn and undo
 
-Use a development wheel with `Piece` in `via.library("appearance.painted_wood")`.
-The full comparison writes 18 models, including the undo states, into a new directory.
+`Piece` in `via.library("appearance.painted_wood")` makes the cuts. The full comparison writes 18 models, including the undo states, into a new directory.
 
 ```sh
 python rail.py build/edits --edits
@@ -141,7 +139,7 @@ or [use the recipe directly](../../../docs/sdk-workflow.md#keep-the-original-tim
 
 ## Replace the timber
 
-Use a development wheel with [`appearance.recovery`](../../../docs/sdk-workflow.md#review-an-uncertain-replacement)
+This uses [`appearance.recovery`](../../../docs/sdk-workflow.md#review-an-uncertain-replacement)
 and Pillow 10.1 or later. Run `python replace_rail.py build/study --demo`
 for [all nine requests](../../../docs/reports/appearance/11/README.md).
 The example uses a new directory for each request. Inspect `report.json`

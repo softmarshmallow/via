@@ -14,7 +14,7 @@ import zipfile
 import build_wheel
 import package
 
-PIN = "1.0.0a2"
+PIN = "1.0.0a3"
 ROOT = package.ROOT
 SDK = ("sdk/python/via", "sdk/python/viasdk")
 EXE = ".exe" if os.name == "nt" else ""

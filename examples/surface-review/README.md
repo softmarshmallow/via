@@ -2,7 +2,7 @@
 
 A host example for [static review](../../spec/static-review.md#6-tracing-a-finding-across-builds).
 All geometry and dimensions are original to this example. It uses two public
-libraries in `libvia==1.0.0a2`. No world build, renderer or
+libraries in `libvia==1.0.0a3`. No world build, renderer or
 additional package is needed.
 
 For a different question, [the slipway and screen](SLIPWAY.md) compare
@@ -18,7 +18,7 @@ With cached dependencies one can set `UV_OFFLINE=1`.
 ```sh
 work=$(mktemp -d)
 uv venv --python 3.12 "$work/env"
-uv pip install --python "$work/env/bin/python" "${WHEEL:-libvia==1.0.0a2}"
+uv pip install --python "$work/env/bin/python" "${WHEEL:-libvia==1.0.0a3}"
 cp examples/surface-review/*.py "$work/"
 cd "$work"
 env/bin/python -IB study.py

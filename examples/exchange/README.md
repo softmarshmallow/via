@@ -73,14 +73,14 @@ Godot sheet. For a built turn use [Clock Market](../bellport/SPATIAL.md).
 
 ## Build, break and restore
 
-Use the checkout and `libvia==1.0.0a2`. To test a
+Use the checkout and `libvia==1.0.0a3`. To test a
 [development wheel](../../docs/distribution.md#local-wheel-development),
 set `WHEEL` to its full path. Read the [exporter](steps/market.py), the two imports,
 [host](trial.py) and [binding](walk.gd) before trusting the copy.
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a2}"
+uv pip install --python .venv/bin/python "${WHEEL:-libvia==1.0.0a3}"
 py="$PWD/.venv/bin/python"
 "$py" -IB -m unittest discover
 "$py" -IB trial.py "$out/study" --trust --display

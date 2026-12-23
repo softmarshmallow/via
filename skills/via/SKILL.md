@@ -15,7 +15,7 @@ reader before editing. Preserve the project's existing build command.
 
 Use the project's interpreter and lock. For a new, isolated trial with
 installation authorized, use Python 3.11+ and
-`python -m pip install --only-binary=:all: libvia==1.0.0a2`.
+`python -m pip install --only-binary=:all: libvia==1.0.0a3`.
 This is the public alpha used below. Keep an existing project's pin.
 
 Run `python -IB -m via --version` and `python -IB -m via --help`.
@@ -71,7 +71,7 @@ Try a positive and negative case with the project's inputs and units.
 | A street of modular buildings | Check the installed `lib/building/README.md` and pack dimensions. For compatible lots the `lib:building/row.py` generate worker emits building features. Run `lib:building/lay.py` in a higher layer to read them and fit the kit. |
 | Compile, check or explain | Use `from via import host`, then `host.build` and `host.check`, or the interpreter's Via CLI. Use `merge` for effective input and `explain` for a diagnostic or a build node. Follow the [Ford edit and restore](references/ford.md) for a runnable comparison. |
 | Ground contact, headroom, reservations, sightlines or competing finishes | Use the [assembled geometry guide](references/assembly.md) to select a public `via.library` operation, supply final transforms and test its limits. |
-| Draw a prop or paint its surface | Only in a wheel where `find_spec("via.craft")` succeeds. The public 1.0.0a2 predates both tools. Copy `examples/craft` and `examples/appearance` from `root` and start with each `USAGE.md`. They run offline, never in a step, and end in an ordinary pack. |
+| Draw a prop or paint its surface | In the wheel since 1.0.0a3. An older pin has neither, so check `find_spec("via.craft")` first. Copy `examples/craft` and `examples/appearance` from `root` and start with each `USAGE.md`. They run offline, never in a step, and end in an ordinary pack. |
 | Deliver a checked build | Find `engines/gltf/export.py` for static GLB or `integrations/godot/addons/via_loader/` for the Godot reader under `root`. Verify the resource exists. Test bindings and reloads in the consuming engine. |
 
 Keep the consumer's design decisions, stable IDs, art, exceptions, runtime
@@ -85,7 +85,7 @@ independent oracle in tests. Avoid two production calculations for the same fact
 ## Work in the right context
 
 - **Host.** Use public `via` entry points. A file shipped under `lib/` can be
-  data, a step or an implementation detail. For example, 1.0.0a2 ships
+  data, a step or an implementation detail. For example, 1.0.0a3 ships
   `lib/ways/sections.py` but rejects `via.library("ways.sections")`.
   Avoid private runtime imports and search-path injection.
 - **Step.** Use a declared generate, lint or export step for work requiring

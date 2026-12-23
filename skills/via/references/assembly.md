@@ -12,7 +12,7 @@ right count. Carry origin and geometry together through batching.
 Use `via.library("review.geometry")`. Supply final visual and collider
 triangles separately in integer world millimetres, east, north, up. Convert
 Godot world metres (X, Y, Z) to (X, −Z, Y) before scaling. Include projecting
-parts without colliders. Run this block with `python -IB` on 1.0.0a2.
+parts without colliders. Run this block with `python -IB` on 1.0.0a3.
 
 ```python
 import via

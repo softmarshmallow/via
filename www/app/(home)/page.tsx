@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { githubUrl } from '@/lib/shared';
 import { Compare, CopyButton, Sweep } from '@/components/landing/interactive';
 
-const VERSION = '1.0.0a2';
+const VERSION = '1.0.0a3';
 const PIP = `pip install libvia==${VERSION}`;
 const TODO = `${githubUrl}/blob/main/TODO.md`;
 

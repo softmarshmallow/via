@@ -1,6 +1,6 @@
 # Make a finish offline
 
-Use a local Via development wheel containing these drawings. In an empty
+Use `libvia` 1.0.0a3 or later. The wheel carries these drawings. In an empty
 directory, with that Python environment active, add the optional PNG reader
 and copy your own editable set.
 

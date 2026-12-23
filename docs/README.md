@@ -6,7 +6,7 @@
 2. [Move a stream crossing](../examples/ford/README.md) and compare two builds. [Browse the gallery](../examples/README.md) for more worlds and their requirements.
 3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
 4. [Walk Alder Crossing](../examples/engines/godot/README.md), move its bridge and reimport the world with local scene overrides.
-5. [Draw a plan and inspect a composed edge](../examples/exchange/README.md). Follow [a lease through a town](../examples/bellport/SAFFRON.md) and [compare the views](../examples/README.md#follow-one-question). Use `libvia==1.0.0a2` for the build comparisons.
+5. [Draw a plan and inspect a composed edge](../examples/exchange/README.md). Follow [a lease through a town](../examples/bellport/SAFFRON.md) and [compare the views](../examples/README.md#follow-one-question). Use `libvia==1.0.0a3` for the build comparisons.
 
 ## Choose a contract
 
@@ -32,7 +32,7 @@ The [charter](charter.md) describes the project's scope. The [doctrine](doctrine
 
 ## Research
 
-The studies below led to [Via Appearance](charter.md#via-appearance), a maintained offline feature under [R87](doctrine.md#the-second-edit-in-appearance). Its [ratified RFC](appearance/rfc.md#ratified-scope) and [division of responsibilities](appearance/rfc.md#decision-matrix) set the scope. The [roadmap](appearance/roadmap.md#final-readiness-review) records its milestones and the limits of the local development build.
+The studies below led to [Via Appearance](charter.md#via-appearance), a maintained offline feature under [R87](doctrine.md#the-second-edit-in-appearance). Its [ratified RFC](appearance/rfc.md#ratified-scope) and [division of responsibilities](appearance/rfc.md#decision-matrix) set the scope. The [roadmap](appearance/roadmap.md#final-readiness-review) records its milestones and limits.
 
 Read the [four validation results and limits](appearance/validation.md), [scientific classification](appearance/science.md), [radio and platform removal tests](appearance/authoring.md) and [matched Godot captures](appearance/delivery.md). The [delivery plan](appearance/plan.md#path-to-a-standard-feature) separates these trials from implementation and installed acceptance.
 

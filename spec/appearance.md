@@ -1,11 +1,11 @@
 # Appearance · Offline material authoring
 
-**Behaviour approved · Draft 2 · 20 December 2026.** [R87](../docs/doctrine.md#the-second-edit-in-appearance)
-ratified the [scope](../docs/appearance/rfc.md#ratified-scope). The
-[cases and reference vectors](#8-conformance) are approved.
+**Ratified · 20 December 2026 · In the `libvia` wheel since 1.0.0a3.**
+[R87](../docs/doctrine.md#the-second-edit-in-appearance) set the [scope](../docs/appearance/rfc.md#ratified-scope).
+The owner approved this chapter as Draft 2, with its [cases and reference vectors](#8-conformance).
 This chapter defines no new world key, pack field, build file, command
 or SDK signature. See the [Python host guide](../docs/sdk-workflow.md#measure-a-surface)
-for the direct calls and the [roadmap](../docs/appearance/roadmap.md) for implementation progress.
+for the direct calls and the [roadmap](../docs/appearance/roadmap.md) for what was built and checked.
 
 [Painted rail](#1-one-cut) · [Sources and edits](#2-what-the-maker-declares) ·
 [Calculations](#3-geometric-results) · [Transfer](#4-using-the-results) ·

@@ -196,7 +196,7 @@ for env in public local public; do
 done
 ```
 
-Setup defaults to libvia 1.0.0a2. Only install reviewed wheels. Verification
+Setup defaults to libvia 1.0.0a3. Only install reviewed wheels. Verification
 checks for accidental mixing, it does not authenticate a publisher. It runs
 a small reviewed worker with disposable trust and compares its interpreter
 and the carried files with the host. The worker's SDK has everything in the wheel's

@@ -13,7 +13,7 @@ PROTOCOL = "via-step-1"
 
 # Major version = protocol number: viasdk 1.x speaks via-step-1. Recorded in step results, never
 # checked (protocol.md 8); the protocol string above is what is checked.
-__version__ = "1.0.0a2"
+__version__ = "1.0.0a3"
 
 from ._errors import Cancelled, NotAWorker, RpcError  # noqa: E402
 from ._step import FeatureList, Step, metres  # noqa: E402

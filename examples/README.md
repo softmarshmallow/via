@@ -26,7 +26,7 @@ Compare the [Godot results](../docs/reports/appearance/19/README.md).
 ## Author a standalone prop
 
 Twenty-four optional [Craft drawings](craft/README.md) build standalone models outside
-the compiler. [Copy the drawings from a development wheel](craft/USAGE.md) or
+the compiler. [Copy the drawings from the wheel](craft/USAGE.md) or
 [start with a blank panel](../spec/craft.md#1-one-drawing). Open the GLBs
 directly or use their ordinary Via packs.
 
@@ -108,7 +108,7 @@ See [what a redesign costs](craft/CONSTRUCTION.md#redesign-a-finished-object).
 Start with [the hillside exchange](exchange/README.md). Draw Station
 and Village from existing builds, then compare a shell, an open shop,
 a moved neighbour and a missing barrier. The clean-copy trial uses
-`libvia==1.0.0a2`. Godot adds eye views and movement checks.
+`libvia==1.0.0a3`. Godot adds eye views and movement checks.
 
 ### Follow one question
 
@@ -146,7 +146,7 @@ and measure sparse and dense batches. No renderer is required.
 ## Play a world
 
 [Bellport](bellport/README.md) is a playable kitbashing example for
-`libvia==1.0.0a2`. Walk from the customs quay through the water
+`libvia==1.0.0a3`. Walk from the customs quay through the water
 gate to a rooftop, then open the cloth shop, insert a balcony or move
 a pole or bridge landing. Its [construction study](bellport/STUDY.md)
 shows how to fit a roller into a quay cap, compare detail layers and
