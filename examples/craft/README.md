@@ -16,6 +16,9 @@ Swing a [double door](DOOR.md) and press its lever in the moving leaf.
 For [three detail levels](CONSTRUCTION.md#refit-at-three-distances), refit
 an [excavator](EXCAVATOR.md), [corner shop](STOREFRONT.md),
 [tool kit](POWERKIT.md) or [pump station](PUMP.md).
+To check [access](CONSTRUCTION.md#can-it-get-there), turn a [lens](CAMERA.md),
+extend a [fire escape](ESCAPE.md), open an [apartment wall](INTERIOR.md)
+or lift a [pallet](FORKLIFT.md).
 [Review a construction edit](CONSTRUCTION.md) or try the
 [bend, joint and export checks](CONSTRUCTION.md#sections-and-joint-checks).
 The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
@@ -205,7 +208,7 @@ blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/rush
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cinder "$PWD/build/cinder" meridian "$PWD/build/meridian" rush "$PWD/build/rush"
 ```
 
-For the remaining drawings, build one inspection model each. Add
+For the remaining drawings, start with the commands below. Add
 `--edit` after the output directory to change the construction. Omit
 it to restore the original. To compare two versions, use different
 folders and pass the same drawing name before each folder to the viewer.
@@ -228,9 +231,18 @@ for name in excavator storefront powerkit pump; do
   via pack check "build/$name/pack.toml"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- excavator "$PWD/build/excavator" storefront "$PWD/build/storefront" powerkit "$PWD/build/powerkit" pump "$PWD/build/pump"
+
+for name in camera escape forklift; do
+  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  via pack check "build/$name/pack.toml"
+done
+# For the apartment card, use the broken corner. Drop --swap for the intact room.
+blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/interior --swap
+via pack check build/interior/pack.toml
+godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- camera "$PWD/build/camera" escape "$PWD/build/escape" interior "$PWD/build/interior" forklift "$PWD/build/forklift"
 ```
 
-For the last four drawings, append `-detail` to a camera name to
+For the last eight drawings, append `-detail` to a camera name to
 inspect one joint or feature. For example, use `pump-detail` with
 the same folder. This overwrites that folder's close images. Copy
 the GLB to a second folder first to keep both views. For longer

@@ -342,3 +342,69 @@ All views show static copies. A pack check, a measured drawing, a
 rendered impression and a playable installation answer different
 questions. Switching distance, actual draw calls, controls, collision
 and movement through the assembled scene remain with the engine.
+
+## Can it get there?
+
+[Challenge 150](../../docs/challenges.md) starts with an edit that
+leaves every required mount in place. The answer depends on the
+question the maker asks of the delivered geometry. Try the
+[four drawings](../README.md#check-access-through-an-assembly).
+
+| Drawing | Protect during the second edit | What still goes wrong |
+| --- | --- | --- |
+| [Sol 35](CAMERA.md) | Keep the coupling and body when enlarging or exchanging the lens. | Seven seat and tab readings pass. Raise the release and the lever crosses it at −35° on the way to lock. |
+| [Relay 12](ESCAPE.md) | Keep the first flight, turn and ladder when inserting a rest. | A service lip between two tread readings obstructs the climb. A separate fault removes a support strip. |
+| [The Cartographer’s Room](INTERIOR.md) | Fit a passage or tear two walls. Preserve the sash, desk and supply lines. | A distant lath can block the passage. Play alone can fill one side of the breach. |
+| [Marlin 28](FORKLIFT.md) | Move the shoes or swap the head. Leave the load fixed through entry and after deposit. | A standalone pallet can pass pack check and leave 6 mm under the seated fork while blocking entry. |
+
+### What transferred
+
+Before trying the truck, keep the test from the [camera](test_camera.py)
+fixed. Name the moving and protected parts, define required contact
+and check the delivered faces in a common frame at ordered poses.
+Include a blockage away from the final fit, a legitimate gap, a missing
+member and a repair. Run the checks separately on every detail copy.
+
+The [truck](test_forklift.py) needs no camera dimensions or turning
+rule. The input can even be two exports made separately. The fork
+top is at 110 mm during entry and at 128 mm when bearing. The first
+crossing in the jammed example is 750 mm short of full insertion.
+The camera uses an axial approach and a twist. Its starting and ending
+poses both clear the button. Removing the intermediate tests accepts
+both bad edits. Checking every pair indiscriminately would also reject
+deliberate contact. A missing lug or brace leaves the answer unknown.
+
+**What is still manual?** Each maker writes the list of member pairs,
+the pose sequence and the failure message naming the first crossing.
+Both drawings can reuse [frames](shapes.py), [joint samples and triangle
+trees](fit.py). A shared loop would remove two small searches. It would
+still need the maker to distinguish a channel from a bearing, a seated
+gap from travel clearance and an absent part from an empty passage.
+The samples can miss full containment and collisions between poses.
+A further case with the same input and reporting needs would be worth
+testing before sharing the search.
+
+The [stair](test_escape.py) already has another answer. Use
+`review.geometry` for a prescribed strip and support line through static
+geometry. The [room](test_interior.py) needs two explicit wall cuts
+and checks on what remains. A path cannot identify the missing half
+of a stud. Neither case needs the moving pair search.
+
+### Inspect the right copy
+
+Check geometry before placing a rigid group, then check the placed
+copy against its surroundings. The truck's upright rack pose exposed
+coincident strap and lid faces that a tilted copy missed after rounding
+to micrometres. End the straps at the lid and support the next chest on
+the bands. On the camera, intersect the strokes of each letter before
+turning it around the bezel. Triangulating a complete curved inscription
+had left a sliver that reversed after widening the lens. Check the
+exported triangle directions too. See the [surface review](../surface-review/README.md)
+for the limits of exact tests on rounded coordinates.
+
+By [doctrine §4](../../docs/doctrine.md#4-how-a-challenge-is-ruled),
+these second edits warrant reproducible examples. Ordinary
+[assets](../../spec/assets.md) already carry the result. Construction
+records serve these drawings only. The game chooses interaction, collision
+geometry, simulation, visibility and when to change detail. No pack
+reader needs to reproduce an author's fitting test.

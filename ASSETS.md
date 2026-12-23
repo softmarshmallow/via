@@ -11,7 +11,9 @@ The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERID
 [The Nine Suns](examples/craft/REGALIA.md), [Orris orbital shipyard](examples/craft/SHIPYARD.md),
 [Copper Kite 27](examples/craft/LOCOMOTIVE.md), [Reading Room](examples/craft/DOOR.md),
 [Kestrel 24](examples/craft/EXCAVATOR.md), [The Copper Hour](examples/craft/STOREFRONT.md),
-[Kiln 24](examples/craft/POWERKIT.md) and [Tideway No. 8](examples/craft/PUMP.md)
+[Kiln 24](examples/craft/POWERKIT.md), [Tideway No. 8](examples/craft/PUMP.md),
+[Sol 35](examples/craft/CAMERA.md), [Relay 12](examples/craft/ESCAPE.md),
+[The Cartographer’s Room](examples/craft/INTERIOR.md) and [Marlin 28](examples/craft/FORKLIFT.md)
 drawings, [finish inputs](examples/craft/finishes)
 and [rendered previews](examples/craft/previews) are original to Via and
 included under the [MIT license](LICENSE). The PNGs contain the original

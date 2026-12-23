@@ -14,7 +14,7 @@ Quay's sloping crossroads and Townland's market.
 
 ## Author a standalone prop
 
-Sixteen optional [Craft drawings](craft/README.md) build standalone models outside
+Twenty optional [Craft drawings](craft/README.md) build standalone models outside
 the compiler. Open the GLBs directly or use their ordinary Via packs.
 
 | [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
@@ -63,6 +63,18 @@ See [what each check can miss](craft/CONSTRUCTION.md#what-the-drawings-cannot-in
 | Fit one battery to two independent tools and recut a pocket for a new head. | Move a branch, add a bypass and exchange the drive while keeping the headers fixed. |
 
 Compare [the edits and their failure cases](craft/CONSTRUCTION.md#refit-at-three-distances).
+
+### Check access through an assembly
+
+| [Sol 35](craft/CAMERA.md) | [Relay 12](craft/ESCAPE.md) |
+| --- | --- |
+| [![Green rangefinder with milled brass dials, a blue lens and a red release](craft/previews/camera-card.webp)](craft/CAMERA.md) | [![Yellow rails on two switchback flights and a caged ladder against factory windows](craft/previews/escape-card.webp)](craft/ESCAPE.md) |
+| Exchange lenses and check the twist past the release. | Insert a rest and check the route back to the upper door. |
+| **[The Cartographer’s Room](craft/INTERIOR.md)** | **[Marlin 28](craft/FORKLIFT.md)** |
+| [![Broken plaster reveals the framing beside a desk, tall window and copper pipes](craft/previews/interior-card.webp)](craft/INTERIOR.md) | [![Teal electric forklift carrying two timber cases on a raised pallet](craft/previews/forklift-card.webp)](craft/FORKLIFT.md) |
+| Cut a doorway or break two walls while keeping the services. | Spread the forks, exchange the load and place it on a rack. |
+
+See [why a final fit can miss an obstruction](craft/CONSTRUCTION.md#can-it-get-there).
 
 ## Review an assembly
 

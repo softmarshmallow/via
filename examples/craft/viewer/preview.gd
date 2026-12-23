@@ -28,6 +28,24 @@ const VIEWS := {
 	"excavator-wide": [Vector3(2.18, 2.9, 0), Vector3(0.62, 0.39, 1), 9.32],
 	"hammer": [Vector3(0.055, 0.084, 0), Vector3(0.49, 0.19, 1), 0.366],
 	"impact": [Vector3(0.02, 0.068, 0), Vector3(0.45, 0.18, 1), 0.284],
+	"camera": [Vector3(0.001, 0.044, 0.009), Vector3(0.54, 0.45, 1), 0.160],
+	"camera-wide": [Vector3(0, 0.044, 0.022), Vector3(0.66, 0.45, 1), 0.191],
+	"camera-back": [Vector3(0.003, 0.041, -0.034), Vector3(-0.61, 0.5, -1), 0.228],
+	"camera-detail": [Vector3(0.004, 0.033, 0.057), Vector3(0.29, 0.25, 1), 0.084],
+	"camera-lens": [Vector3(0, 0, 0.013), Vector3(0.63, 0.43, 1), 0.082],
+	"escape": [Vector3(0, 4.68, 0.43), Vector3(-0.48, 0.28, 1), 12.05],
+	"escape-detail": [Vector3(-1.4, 3.42, 1.8), Vector3(-0.54, 0.36, 1), 4.05],
+	"escape-run": [Vector3(0, 3.71, 1.93), Vector3(-0.57, 0.48, 1), 4.6],
+	"interior": [Vector3(-0.08, 1.46, 1.5), Vector3(0.58, 0.41, 1), 5.95],
+	"interior-detail": [Vector3(1.3, 1.58, 0), Vector3(0.54, 0.21, 1), 3.65],
+	"interior-sash": [Vector3(0, 1.84, 0), Vector3(0.31, 0.18, 1), 2.92],
+	"forklift": [Vector3(0.17, 1.04, 0), Vector3(0.59, 0.37, 1), 3.83],
+	"forklift-detail": [Vector3(-0.35, 1.35, 0), Vector3(0.35, 0.28, 1), 1.96],
+	"forklift-pick": [Vector3(-0.25, 1.1, 0), Vector3(0.51, 0.29, 1), 5.25],
+	"forklift-rack": [Vector3(1.98, 1.24, 0), Vector3(0.47, 0.31, 1), 5.34],
+	"forklift-pallet": [Vector3(0.5, 0.46, 0), Vector3(0.62, 0.42, 1), 1.83],
+	"forklift-carriage": [Vector3(0.28, 0.47, 0), Vector3(0.85, 0.4, 1), 2.06],
+	"forklift-bay": [Vector3(0.5, 1.1, 0), Vector3(1, 0.38, 0.49), 3.49],
 }
 
 
@@ -81,7 +99,10 @@ func run():
 			quit(1)
 			return
 		var levels = ["close"]
-		if key.get_slice("-", 0) in ["cinder", "rush", "excavator", "pump", "powerkit", "storefront", "hammer", "impact"] and not key.ends_with("-detail"):
+		if key.get_slice("-", 0) in [
+			"cinder", "rush", "excavator", "pump", "powerkit", "storefront", "hammer", "impact",
+			"camera", "escape", "interior", "forklift",
+		] and not key.ends_with("-detail"):
 			levels.append_array(["play", "far"])
 		for level in levels:
 			if not photograph(args[i+1].path_join(level), VIEWS[key]):
