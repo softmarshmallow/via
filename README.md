@@ -10,14 +10,14 @@ python -m pip install libvia==1.0.0a2
 
 Use Python 3.11+ in a virtual environment. One install gives you the native compiler, terrain worker, libraries, Godot loader and Python SDK. Run `via` in the terminal or `import via` in Python.
 
-<a href="examples/highwater/README.md">
+<a href="examples/showreel/short/README.md">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/reports/valley.webp">
-    <img src="docs/reports/highwater.webp" alt="A mountain inlet rises six metres. The shoreline and forest recede around the bend." width="100%">
+    <img src="docs/reports/film.webp" alt="The valley, meadow and dune ridge lead into a stone garden, an island harbour and a drive through Breakwater." width="100%">
   </picture>
 </a>
 
-[**Highwater**](examples/highwater/README.md) · Raise the water 6 m with one edit. Via redraws the shoreline and places the trees and boulders again. The loop shows 25 builds from the same camera.
+[**Six worlds in 26 seconds**](examples/showreel/short/README.md) · Each world is a separate Via build. The film adds light, materials and camera paths. Start with [**Highwater**](examples/highwater/README.md), where one edit raises the water 6 m and Via redraws the shoreline.
 
 ## Move a crossing
 
