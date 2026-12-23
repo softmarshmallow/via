@@ -60,6 +60,76 @@ drawings and `python -m via.craft` instructions, open
 `via.runtime_path() / "examples/craft/USAGE.md"`. Ordinary pack users
 need no authoring tools or construction records.
 
+## Measure a surface for your own material
+
+Development wheels containing `appearance.measure` provide offline point
+queries without a world, Craft drawing or Via finish. The published 1.0.0a2
+wheel predates these queries. Check the installed files when comparing wheels
+with the same version.
+
+```python
+from hashlib import sha256
+import json
+import via
+
+m = via.library("appearance.measure")
+panel = {"centre_mm": (0, 0), "half_mm": (50, 30)}
+revision = sha256(json.dumps(panel, sort_keys=True).encode()).hexdigest()
+face = m.Surface(source="panel", revision=revision, domain="front", frame="panel XY")
+edge = face.boundary_distance((53, 34), m.Rectangle(**panel))
+print(edge.distance_mm, edge.side)  # 5.0 outside
+```
+
+The same entry point supports `face.original_coordinates` for rigid pieces
+and `face.directional_visibility` for weighted paths to parallel covers.
+See the [SDK workflow](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md#measure-a-surface)
+for frames, precision and diagnostics.
+
+To send the panel measurement to a studio, use the companion library in
+the same development wheel. Each call writes a new folder.
+
+```python
+t = via.library("appearance.transfer")
+grid = t.Grid((-80, -60), (160, 120), (320, 240))
+t.write("panel-data", face, grid, boundary=m.Rectangle(**panel),
+        distance_range_mm=(-40, 60), margin_mm=3)
+```
+
+Open `panel-data/README.txt` for the image settings, units and protected
+margin. The [handoff guide](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md#hand-off-data-to-a-material-artist)
+explains when a direct measurement is required.
+
+## Paint a wooden face
+
+Development wheels with `via.library("appearance.painted_wood")` can
+flatten a wood tile, two colours and two registered damage masks into
+opaque RGB. The [standalone rail](https://github.com/softmarshmallow/via/tree/main/examples/appearance/rail)
+shows how to change an ingredient and bind a separate cut-end image.
+Use `Piece(finish)` from that module to trim a face, saw out a strip
+and read a turned or reassembled piece in the original material frame.
+The editable drawings use Pillow to read and write PNGs. The library
+itself does not require Pillow.
+
+For replacement timber, use `via.library("appearance.recovery")` to
+[review the requested outputs](https://github.com/softmarshmallow/via/blob/main/docs/sdk-workflow.md#review-an-uncertain-replacement).
+The host supplies declared matches and checks each eligible delivery.
+Permission to omit a missing scratch on one distant model leaves the
+close copy and any pack requiring both on hold.
+
+Copy the drawings from a development wheel into an empty working directory.
+Follow `appearance/USAGE.md` for successive revisions, an independent
+studio material and a generator with selected placement finishes.
+
+```sh
+python -IB -c "import shutil, via; shutil.copytree(via.runtime_path() / 'examples/appearance', 'appearance')"
+```
+
+`via.library("appearance.delivery")` selects a complete checked group
+on a local filesystem. Each reader pins one directory.
+`via.library("appearance.placement")` transforms points, groups compatible
+deliveries and compares the intended and checked instances by full name.
+The drawing supplies relationships, history and permissions.
+
 ## Build from Python
 
 Use `from via import host` to build and check worlds from an installed

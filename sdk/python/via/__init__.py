@@ -33,7 +33,11 @@ def library(name):
     import json
 
     modules = {"land.contact": "land.contact", "review.geometry": "review.geometry",
-               "review.surfaces": "review.surfaces", "masonry.boundary": "masonry.boundary"}
+               "review.surfaces": "review.surfaces", "masonry.boundary": "masonry.boundary",
+               "appearance.measure": "appearance.measure", "appearance.transfer": "appearance.transfer",
+               "appearance.painted_wood": "appearance.painted_wood",
+               "appearance.recovery": "appearance.recovery", "appearance.delivery": "appearance.delivery",
+               "appearance.placement": "appearance.placement"}
     if not isinstance(name, str) or name not in modules:
         raise ValueError(f"Unknown library {name!r}. Choose from {', '.join(modules)}.")
     root = runtime_path()

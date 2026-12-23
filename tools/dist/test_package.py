@@ -15,6 +15,15 @@ from smoke_gltf import installed_exporter
 
 
 class PackageTest(unittest.TestCase):
+    def test_wheel_excludes_unlisted_appearance_drawings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            example = "via/_runtime/examples/appearance/rail"
+            archive = Path(tmp) / "bad.whl"
+            with zipfile.ZipFile(archive, "w") as out:
+                out.writestr(example+"/art/private.png", b"not a selected input")
+            with zipfile.ZipFile(archive) as wheel, self.assertRaisesRegex(ValueError, "Unexpected"):
+                build_wheel.verify_inputs(wheel, {})
+
     def test_one_runtime_and_one_locked_wheel_per_target(self):
         self.assertEqual(set(package.TARGETS), {
             (system, arch) for system in ("linux", "macos", "windows")

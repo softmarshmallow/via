@@ -42,7 +42,9 @@ assert reply["result"]["sdk"] == {"name": "via-step", "version": sys.argv[2]}, r
 assert via.runtime_path() == Path(via.__file__).resolve().parent / "_runtime"
 assert via.runtime_path().resolve().is_relative_to(prefix), via.runtime_path()
 assert "via.craft" not in sys.modules and "bpy" not in sys.modules
-for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary"):
+for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary",
+             "appearance.measure", "appearance.transfer", "appearance.painted_wood", "appearance.recovery",
+             "appearance.delivery", "appearance.placement"):
     library = via.library(name)
     assert via.library(name) is library
     assert Path(library.__file__).resolve() == via.runtime_path().joinpath("lib", *name.split(".")).with_suffix(".py")
@@ -98,12 +100,16 @@ def smoke_wheel(wheel, work):
     actual = run(python, "-m", "via", "--version")
     require(actual == f"via {version}", f"Unexpected python -m via version {actual!r}")
 
-    # The tests add their parent to PYTHONPATH. Copy only the tests so their
-    # subprocesses have to import the installed SDK, too.
-    tests = work / "tests"
-    tests.mkdir()
+    # Keep the fixture layout but no implementation beside the tests. Even
+    # subprocesses that add the tests' parent must import the installed SDK.
+    tests = work / "sdk/python/tests"
+    tests.mkdir(parents=True)
     for source in (ROOT / "sdk/python/tests").glob("test*.py"):
         shutil.copyfile(source, tests / source.name)
+    vectors = work / "spec/vectors/appearance"
+    vectors.mkdir(parents=True)
+    for name in ("rail.toml", "geometry.toml", "recovery.toml"):
+        shutil.copyfile(ROOT / "spec/vectors/appearance" / name, vectors / name)
     output = run(python, "-I", "-B", "-m", "unittest", "discover", "-s", tests)
     print(output, flush=True)
     count = re.search(r"Ran (\d+) tests", output)
@@ -136,6 +142,12 @@ def smoke_wheel(wheel, work):
         for module in modules:
             require(f"({module}." in output, f"Missing installed suite {module}")
     smoke_cli(bundle, version, work, run, script("via"), script("via-cavern"), python)
+    # Pillow is optional for the drawings. Exercise the base install above before adding it.
+    subprocess.run(["uv", "pip", "install", "--no-config", "--python", python,
+                    "--only-binary", ":all:", "Pillow>=10.1"], cwd=work, check=True)
+    output = run(python, "-IB", ROOT / "tools/check_appearance.py", timeout=600)
+    print(output, flush=True)
+    require("PASS 70/70 Appearance vectors" in output, "Incomplete installed Appearance suite")
 
 
 def main():

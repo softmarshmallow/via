@@ -192,12 +192,24 @@ RUNTIME_PATHS = ("LICENSE", "ASSETS.md", "lib", "tools/caverns/author.py", "tool
 CRAFT_FILES = ("examples/craft/*.py", "examples/craft/finishes/*.png", "examples/craft/counter.toml",
                "examples/craft/USAGE.md", "examples/craft/viewer/project.godot",
                "examples/craft/viewer/capture.gd", "examples/craft/viewer/preview.gd")
-WHEEL_PATHS = RUNTIME_PATHS + tuple(":(glob)" + pattern for pattern in CRAFT_FILES)
+APPEARANCE_FILES = tuple("examples/appearance/" + name for name in (
+    "USAGE.md", "TRIAL.md", "studio.py", "enamel.py", "rail/ASSETS.md",
+    "rail/rail.py", "rail/model.py", "rail/replace_rail.py", "rail/versions.py",
+    "rail/art/ash.png", "rail/art/ash-end.png", "rail/art/walnut.png", "rail/art/walnut-end.png",
+    "rail/art/deep.png", "rail/art/shallow.png", "rail/art/alternate-deep.png",
+    "rail/art/alternate-shallow.png", "landing/landing.py", "landing/art.py",
+    "landing/steps/row.py", "landing/steps/fixed.py",
+))
+WHEEL_PATHS = RUNTIME_PATHS + tuple(":(glob)" + pattern for pattern in CRAFT_FILES) + APPEARANCE_FILES
 
 
 def craft_input(name):
     path = PurePosixPath("/") / name
     return any(path.match("/" + pattern) for pattern in CRAFT_FILES)
+
+
+def wheel_input(name):
+    return name in APPEARANCE_FILES or craft_input(name)
 
 
 def runtime_inputs(extra=(), *, wheel=False):

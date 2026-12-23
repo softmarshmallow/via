@@ -53,7 +53,9 @@ class AuthoringLibraries(unittest.TestCase):
         before = list(sys.path)
         # Populate the whole fixture before import. A new directory can share
         # the timestamp of a previously cached directory listing.
-        names = ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary")
+        names = ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary",
+                 "appearance.measure", "appearance.transfer", "appearance.painted_wood", "appearance.recovery",
+                 "appearance.delivery", "appearance.placement")
         for name in names:
             path = self.runtime.joinpath("lib", *name.split(".")).with_suffix(".py")
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +63,8 @@ class AuthoringLibraries(unittest.TestCase):
         for name in names:
             module = via.library(name)
             self.assertIs(module.Part, via.library(name).Part)
-        for name in ("../review/geometry", "land", "land.test_contact", "review.checks", "os", ""):
+        for name in ("../review/geometry", "land", "land.test_contact", "review.checks",
+                     "appearance.frame", "appearance.geometry", "appearance.visibility", "os", ""):
             with self.assertRaisesRegex(ValueError, "library"):
                 via.library(name)
         self.assertEqual(before, sys.path)

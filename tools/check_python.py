@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # shadow those of another example. Child processes inherit the same import roots.
 SUITES = (
     "sdk/python/tests",
-    "lib/building", "lib/land", "lib/land/caverns", "lib/map", "lib/masonry",
+    "lib/appearance", "lib/building", "lib/land", "lib/land/caverns", "lib/map", "lib/masonry",
     "lib/review", "lib/town", "lib/vegetation", "lib/water", "lib/ways",
     "tools/caverns",
     "examples/craft", "examples/dunes", "examples/exchange", "examples/masonry/garden", "examples/masonry/trestle",

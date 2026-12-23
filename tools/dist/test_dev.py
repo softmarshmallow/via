@@ -8,6 +8,21 @@ import dev
 
 
 class DevelopmentTest(unittest.TestCase):
+    def test_appearance_wheel_inputs(self):
+        files = {"examples/appearance/rail/rail.py", "examples/appearance/rail/art/ash.png",
+                 "examples/appearance/landing/landing.py", "examples/appearance/USAGE.md",
+                 "examples/appearance/landing/steps/row.py", "examples/appearance/studio.py"}
+        self.assertEqual(dev.select(files, files), sorted(files))
+        for path in ("landing/build/step.py", "tmp.py", "rail/art/private.png", "rail/test_versions.py"):
+            name = "examples/appearance/" + path
+            with self.assertRaisesRegex(ValueError, "Ineligible"):
+                dev.select({name}, [name])
+        sources = {key: "digest" for key in files}
+        installed = {"via/_runtime/" + name: value for name, value in sources.items()}
+        dev.check_sources(sources, installed)
+        with self.assertRaisesRegex(ValueError, "ash.png"):
+            dev.check_sources(sources, {**installed, "via/_runtime/examples/appearance/rail/art/ash.png": "wrong"})
+
     def test_wrong_or_missing_library_even_when_the_sdk_agrees(self):
         sources = {"lib/review/geometry.py": "1", "sdk/python/via/host.py": "2",
                    "engines/godot/addons/via_loader/loader.gd": "3"}

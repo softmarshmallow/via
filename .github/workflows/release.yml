@@ -7,6 +7,9 @@ on:
       - .github/workflows/release.yml
       - sdk/python/**
       - tools/dist/**
+      - tools/check_appearance.py
+      - examples/appearance/**
+      - spec/vectors/appearance/**
       - LICENSE
       - ASSETS.md
       - Cargo.toml

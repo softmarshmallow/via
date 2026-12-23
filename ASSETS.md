@@ -2,6 +2,15 @@
 
 Via's code and documentation use the [MIT license](LICENSE). This page identifies the inputs to the included material and model examples. A build can embed texture data in exported models. Keep the source records with any pipeline that repackages those assets.
 
+## Appearance
+
+The [painted rail inputs](examples/appearance/rail/ASSETS.md), compass
+mosaic and studio drawing are original to Via and included under the
+[MIT license](LICENSE). The wheel carries the eight editable PNGs and the
+drawings. No scan, reference photograph or downloaded model is required.
+The separate [optional model](#optional-models) in the delivery comparison
+retains its own terms. Keep the provenance of any art you substitute.
+
 ## Craft
 
 The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERIDIAN.md),

@@ -184,6 +184,17 @@ A library declares no step; a world restates the step's table (`spec/protocol.md
 
 | Step | When | Archetypes | What it does |
 |---|---|---|---|
+| `lib/appearance/_rows.py` | optional authoring helper | Measure | Encodes original coordinates, signed distances and weighted visibility one row at a time for the offline handoff |
+| `lib/appearance/delivery.py` | optional authoring helper | Delivery | Verifies complete offline groups and selects one immutable directory for a reader |
+| `lib/appearance/frame.py` | optional authoring helper | Measure | Recovers original blank coordinates on an identified rigid piece |
+| `lib/appearance/geometry.py` | optional authoring helper | Measure | Measures distance to a rectangular boundary and identifies the side |
+| `lib/appearance/measure.py` | optional authoring helper | Measure | Gives a material author each direct measurement with its source, frame and precision |
+| `lib/appearance/painted_wood.py` | optional authoring helper | Field | Keeps the original grain and selections on retained pieces, evaluates optional edge wear and binds cut images separately |
+| `lib/appearance/placement.py` | optional authoring helper | Delivery | Checks placement inputs and compatible finish assignments by full instance name |
+| `lib/appearance/recovery.py` | optional authoring helper | Delivery | Checks an omission against one requested output and holds dependants of unresolved or invalid exports |
+| `lib/appearance/sampling.py` | optional authoring helper | Measure | Locates sample centres, encodes data and bounds a minimum margin under nearest sampling |
+| `lib/appearance/transfer.py` | optional authoring helper | Measure | Supplies registered data images, numbers and decoding instructions to an outside material |
+| `lib/appearance/visibility.py` | optional authoring helper | Measure | Tests declared paths against parallel covers and measures the weighted open fraction |
 | `lib/building/lay.py` | generate | Grammar | One building becomes storeys, their footings, rooms, flights, doorways, footpaths, wall runs, floor tiles and a roof |
 | `lib/building/row.py` | generate | Linear placement, Grammar | Every row becomes its buildings: each lot sized in the kit's bays, wall to wall, told what each side faces |
 | `lib/building/court.py` | generate | Grammar | Every court becomes its buildings: the yard and each hall sized in the kit's bays about one axis, a wing written once and returned as two mirror images |

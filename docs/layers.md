@@ -36,6 +36,16 @@ The reference drawings set the design, bind finishes and export an [ordinary pac
 The compiler reads the pack and its assets independently of the authoring tools.
 This offline authoring layer adds no ring, world document layer or build step.
 
+[Via Appearance](charter.md#via-appearance) (R87) also belongs outside the world build.
+The [approved division of work](appearance/rfc.md#decision-matrix) puts recipes, calculations
+and edit checks in optional authoring code. The SDK is the access path for results and
+diagnostics. The host coordinates ordinary checked builds for selected placements.
+Standalone work can skip the compiler. The game receives ordinary assets and owns
+rendering. The [first three calculations](appearance/plan.md#direct-calculations)
+run in the library. The wheel SDK exposes [point queries](sdk-workflow.md#measure-a-surface),
+an [offline studio handoff](sdk-workflow.md#hand-off-data-to-a-material-artist)
+and [painted wood](sdk-workflow.md#paint-a-wooden-face).
+
 ## Rings
 
 Code sits in rings, from the centre outward. A ring may depend only on rings nearer the centre.
@@ -98,6 +108,7 @@ source cites it most (counted 2026-11-18).
 | `lib/vegetation` | concepts | library | Growth, placement and optional baked plant appearance |
 | `lib/ways` | concepts | library | Lanes, roads and where they cross water or each other |
 | `lib/town` | concepts | library | Streets, blocks, lots and houses |
+| `lib/appearance` | concepts | library | Material coordinates, directional visibility, boundary distance and registered offline data |
 | `lib/building` | concepts | library | A building as storeys, rooms, doorways and flights |
 | `lib/masonry` | concepts | library | Fixed spans, cuttable courses and owned finishes |
 | `lib/map` | concepts | library | What a game reads from the world that changes no field |
@@ -125,6 +136,7 @@ source cites it most (counted 2026-11-18).
 | `spec/identity.md` | mechanisms | contract | Names and identity; read mostly by `via-model` |
 | `spec/derived.md` | mechanisms | contract | Derived results; read mostly by `via-cli` and `via-model` |
 | `spec/composition.md` | mechanisms | contract | Composition; read mostly by `via-model` |
+| `spec/appearance.md` | concepts | contract | Optional offline material authoring, transfer and checked delivery under R87 |
 | `spec/assets.md` | mechanisms | contract | Assets and packs; read mostly by `via-model` |
 | `spec/craft.md` | concepts | contract | Offline construction, edit comparison and delivery through ordinary packs |
 | `spec/build.md` | mechanisms | contract | The build directory; read mostly by `via-cli` and `via-model` |
@@ -189,11 +201,11 @@ town library.
 
 <!-- shows: begin -->
 
-Counted over 867 ledger rows, 70 kinds, 35 steps, 48 example worlds and 1033 conformance cases.
+Counted over 867 ledger rows, 70 kinds, 46 steps, 49 example worlds and 1037 conformance cases.
 
 | Archetype | Ledger rows that are ours: shown, partly, none | Chapters, with their cases | Kinds | Steps | Examples that use it |
 |---|---|---|---|---|---|
-| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 4 | 45 |
+| Field | 13, 9, 15 | fields 58, formulas 52 | 0 | 5 | 45 |
 | Shape | 3, 2, 5 | geometry 85 | 0 | 0 | 44 |
 | Asset | 16, 4, 27 | assets 93 | 0 | 0 | 27 |
 | Derivation | 10, 12, 25 | formulas 52, derived 37 | 2 | 1 | 27 |
@@ -210,17 +222,17 @@ Counted over 867 ledger rows, 70 kinds, 35 steps, 48 example worlds and 1033 con
 | Meeting | 22, 36, 38 | authority 60, surfaces 94, composition 87 | 18 | 2 | 22 |
 | Overlay | 5, 4, 5 | documents 76, identity 57 | 0 | 2 | 45 |
 | Guidance | 1, 2, 61 | build 60 | 0 | 0 | 0 |
-| Measure | 7, 5, 18 | protocol 91, build 60 | 0 | 16 | 18 |
+| Measure | 7, 5, 18 | protocol 91, build 60 | 0 | 23 | 18 |
 | Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 39 |
-| Delivery | 5, 6, 23 | build 60 | 0 | 2 | 5 |
+| Delivery | 5, 6, 23 | build 60 | 0 | 5 | 5 |
 
 **Archetypes with no form in the engine:** Grammar, Guidance.
 
 **Kinds no example writes (16):** `building.pipe_leg`, `building.platform`, `building.roof`, `building.yard`, `land.cavern_recipe_aperture`, `land.cavern_recipe_floor`, `land.cavern_recipe_ramp`, `land.cavern_recipe_shelf`, `land.cavern_recipe_view`, `land.firm_pad`, `masonry.masonry_layout`, `terrain.terrain_course`, `vegetation.clearing`, `vegetation.green`, `vegetation.wood`, `water.weir`.
 
-**Steps that do in code what the engine has a form for:** `lib/building/row.py` (Linear placement, Grammar, 833 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/dunes.py` (Field, 294 lines); `lib/land/dune_ridge.py` (Profile, Field, 266 lines); `lib/land/wind_ripples.py` (Field, 146 lines); `lib/land/rock.py` (Profile, Measure, 554 lines); `lib/land/rock_surface.py` (Profile, Measure, 836 lines); `lib/land/rockfall.py` (Profile, Measure, 375 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/masonry/boundary.py` (Overlay, 71 lines); `lib/masonry/lay.py` (Linear placement, Grammar, Measure, 446 lines); `lib/masonry/loss.py` (Overlay, Measure, 439 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/linear_spans.py` (Linear placement, Meeting, Delivery, 371 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
+**Steps that do in code what the engine has a form for:** `lib/appearance/painted_wood.py` (Field, 283 lines); `lib/building/row.py` (Linear placement, Grammar, 833 lines); `lib/building/pipe.py` (Linear placement, Grammar, Meeting, 509 lines); `lib/land/dunes.py` (Field, 294 lines); `lib/land/dune_ridge.py` (Profile, Field, 266 lines); `lib/land/wind_ripples.py` (Field, 146 lines); `lib/land/rock.py` (Profile, Measure, 554 lines); `lib/land/rock_surface.py` (Profile, Measure, 836 lines); `lib/land/rockfall.py` (Profile, Measure, 375 lines); `lib/land/uplands.py` (Field, 445 lines); `lib/masonry/boundary.py` (Overlay, 71 lines); `lib/masonry/lay.py` (Linear placement, Grammar, Measure, 446 lines); `lib/masonry/loss.py` (Overlay, Measure, 439 lines); `lib/town/houses.py` (Recipe, 1150 lines); `lib/town/kit.py` (Linear placement, 616 lines); `lib/town/linear_spans.py` (Linear placement, Meeting, Delivery, 371 lines); `lib/town/streets.py` (Network, 936 lines); `lib/vegetation/clumps.py` (Scatter, 346 lines); `lib/water/fill.py` (Derivation, 123 lines); `lib/ways/parapet.py` (Linear placement, 161 lines).
 
-**Concepts as data and as code:** 1985 lines of kinds, 19269 lines of steps (tests left out).
+**Concepts as data and as code:** 1986 lines of kinds, 20827 lines of steps (tests left out).
 
 **One library naming another's kinds:** `building` names `town.terrace`; `review` names `town.entry`; `review` names `town.main_street`; `review` names `town.street`; `review` names `town.waterfront`; `review` names `ways.crossing`; `review` names `ways.trail`; `ways` names `water.beck`.
 

@@ -12,6 +12,17 @@ Start with [Ford](ford/README.md) for a small build, [the village](example/READM
 protected neighbour. Replay the same grading recipe on the village bridge,
 Quay's sloping crossroads and Townland's market.
 
+## Paint a wooden rail
+
+Use the [Appearance drawing](appearance/rail/README.md) to change the wood,
+paint, damage masks or end images. [Compare the five finishes](../docs/reports/appearance/09/README.md)
+or [cut, turn and reassemble the rail](appearance/rail/README.md#cut-turn-and-undo).
+Try [replacing the timber](appearance/rail/README.md#replace-the-timber)
+to see which exports an unlocated scratch holds. Open a delivered glTF directly.
+The [installed guide](appearance/USAGE.md) includes complete replacement,
+a studio plaque and an [editable landing](appearance/landing/landing.py).
+Compare the [Godot results](../docs/reports/appearance/19/README.md).
+
 ## Author a standalone prop
 
 Twenty-four optional [Craft drawings](craft/README.md) build standalone models outside

@@ -41,8 +41,8 @@ decisions is shown, and so is following a change. That the undecided rest *looks
 our worlds are stand-in shapes. (`example`, `vale`)
 
 **Do you generate assets?**
-Shown for authored objects. [Craft](charter.md#via-craft) is Via's optional offline authoring
-layer (R86). Start with the [hand mill](../examples/craft/README.md#make-one) in the checkout.
+Shown for authored objects. [Craft](charter.md#via-craft) is Via's optional offline construction
+workflow (R86). Start with the [hand mill](../examples/craft/README.md#make-one) in the checkout.
 Edit the drawing, rebuild the model in Python and inspect the result without a world.
 The [Craft SDK](../spec/craft.md) and [editable drawings](../examples/craft/USAGE.md) ship
 in development wheels from this checkout. The published 1.0.0a2 wheel predates Craft.
@@ -160,6 +160,21 @@ reports how boxy a town is beside the build, and the eye still decides (R15, `to
 Shown. Via ships stand-ins and a starter pack. The checkout also includes editable
 [Craft drawings](../examples/README.md#author-a-standalone-prop). You choose which models
 and textures to use in your game.
+
+**Can I make materials in Via or keep my own?**
+Decided for optional offline authoring ([R87](charter.md#via-appearance)).
+The [approved workflow](appearance/rfc.md#ratified-scope) covers editable finishes,
+selected geometric results for your own materials and placement-dependent preparation
+on request. A development wheel exposes the [three measurements](sdk-workflow.md#measure-a-surface)
+and [offline data images](sdk-workflow.md#hand-off-data-to-a-material-artist)
+for use in your own material. The [standalone rail](../examples/appearance/rail/README.md)
+lets you change the wood, both coats, damage masks and end images.
+See [how the grain and marks survive a cut](reports/appearance/10/README.md).
+The [installed guide](../examples/appearance/USAGE.md) also shows safe
+replacement, a studio plaque and selected copies under different covers.
+[Game views and limits](reports/appearance/19/README.md) are available.
+You can also supply a textured model through an ordinary [pack](../spec/assets.md)
+without Craft or Appearance.
 
 **How do I connect my models?**
 Shown. A pack binds each asset ID to a file and states facts about it. The world never names a

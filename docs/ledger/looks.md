@@ -148,6 +148,11 @@ from sources in 2026-11 (`docs/references.md`); a row marked `(?)` is from memor
 
 ## 24. Looks: surface and finish tricks
 
+These rows describe the first cut of the world tools. For optional offline work see the
+[Appearance ledger](../appearance/ledger.md). [R87](../doctrine.md#the-second-edit-in-appearance)
+assigns responsibility for supported recipes and checks on declared edits. The artist
+chooses wear and history. The game renders the result. The first-cut marks below stand.
+
 | Term | Meaning | Archetype | Tool | Now |
 |---|---|---|---|---|
 | weathering | rain streaks, rust and fade laid where water and sun reach | Derivation (focal) | rule | none |

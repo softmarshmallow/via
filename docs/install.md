@@ -93,6 +93,25 @@ under `examples/craft/`. Run `python -c "import via.craft; print(via.craft.__fil
 before following the [drawing guide](../examples/craft/USAGE.md). The published
 1.0.0a2 wheel predates Craft. Local builds may have that same version number.
 
+Development wheels also expose [Appearance measurements](sdk-workflow.md#measure-a-surface),
+[offline handoff](sdk-workflow.md#hand-off-data-to-a-material-artist)
+and [painted wood](sdk-workflow.md#paint-a-wooden-face).
+Check with `python -c "import via; print(via.library('appearance.measure').__file__)"`.
+The three direct queries work independently of Craft and a world build.
+To try the [editable drawings](../examples/appearance/USAGE.md), copy them
+to an empty working directory. Only the drawings need Pillow.
+
+```sh
+uv pip install --python python "Pillow>=10.1"
+python -IB -c "import shutil, via; shutil.copytree(via.runtime_path() / 'examples/appearance', 'appearance')"
+python -B appearance/rail/rail.py teal
+python -IB -m via pack check teal/pack.toml
+```
+
+See [replacing a complete group](sdk-workflow.md#select-a-complete-delivery)
+and [rebuilding selected placements](sdk-workflow.md#rebuild-selected-finishes).
+Use the local wheel's recorded input fingerprint to identify the tested build.
+
 To install the reader in a Godot project, copy the entire `via_loader` directory into the
 project's `addons/` directory. Keep that copy under version control. For package upgrades,
 test the new version in a separate environment before switching projects that reference

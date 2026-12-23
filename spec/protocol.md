@@ -926,7 +926,8 @@ compiler still supplies its carried SDK to steps. The trust rules remain the sam
 assembly and test its parts, a host needs the library's Python types. The wheel
 offers `contact = via.library("land.contact")` and
 `geometry = via.library("review.geometry")`. The IDs are stable across moves
-within the package. Only these two reviewed modules are exposed. Unknown IDs
+within the package. The [host library list](../docs/sdk-workflow.md#operations-and-ownership)
+also covers draw faces, masonry and offline material authoring. Unknown IDs
 raise `ValueError`. A missing runtime or module raises `FileNotFoundError`.
 The distribution marker must have format `via-distribution-1` and runtime
 `wheel`, otherwise the read raises `ValueError`. Python caches the module, so

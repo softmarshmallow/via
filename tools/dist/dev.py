@@ -33,7 +33,7 @@ def select(new, requested):
                    and p.suffix in SUFFIXES and (not name.startswith("sdk/") or p.suffix == ".py"))
         if (name not in new or p.is_absolute() or p.as_posix() != name
                 or any(part.startswith(".") for part in p.parts)
-                or not (regular or package.craft_input(name))):
+                or not (regular or package.wheel_input(name))):
             raise ValueError(f"Ineligible new file {name}. Select only reviewed new SDK or runtime files.")
     omitted = sorted(new.difference(requested))
     if omitted:
@@ -120,7 +120,7 @@ def check_sources(sources, installed):
     for name, digest in sources.items():
         if name.startswith(("sdk/python/via/", "sdk/python/viasdk/")):
             expected[name.removeprefix("sdk/python/")] = digest
-        elif package.craft_input(name) or (name != "examples/ford/README.md" and any(
+        elif package.wheel_input(name) or (name != "examples/ford/README.md" and any(
                 name == p or name.startswith(p + "/") for p in package.RUNTIME_PATHS)):
             expected["via/_runtime/" + name.replace("engines/godot/", "integrations/godot/")] = digest
     compare(expected, {k: v for k, v in installed.items() if k in expected or

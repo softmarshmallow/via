@@ -32,7 +32,7 @@ def verify_inputs(wheel, inputs):
     if len(names) != len(entries):
         raise ValueError(f"Duplicate entries in {wheel.filename}")
     for name in entries - inputs.keys():
-        if name.startswith("via/_runtime/examples/craft/"):
+        if name.startswith(("via/_runtime/examples/craft/", "via/_runtime/examples/appearance/")):
             raise ValueError(f"Unexpected {name} in {wheel.filename}")
     for name, source in inputs.items():
         if name not in entries or wheel.read(name) != source.read_bytes():
@@ -64,6 +64,8 @@ def verify(folder, version, commit, targets, *, sdk_extra=(), runtime_extra=(), 
                 if not info.file_size or (system != "windows" and not (info.external_attr >> 16) & 0o111):
                     raise ValueError(f"Expected executable {exe} in {filename}")
             wheel.getinfo("via/craft/__init__.py")
+            for name in package.APPEARANCE_FILES:
+                wheel.getinfo(root + name)
             for name in ("LICENSE", "ASSETS.md", "THIRD_PARTY_NOTICES", "notices/COPYRIGHT-library.html",
                          "examples/craft/USAGE.md", "examples/craft/viewer/project.godot",
                          "lib/packs/primitive.toml", "examples/ford/world.toml", "tools/caverns/author.py",

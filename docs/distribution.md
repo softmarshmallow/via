@@ -89,6 +89,21 @@ a Ford edit, trust checks and both workers. The verifier collects all six artifa
 checks filenames, wheel metadata, executable permissions and engine revisions,
 and compares the tracked runtime and SDK files to the checkout byte for byte.
 
+The [Appearance tests](../sdk/python/tests/test_appearance.py) use
+[`via.library("appearance.measure")`](sdk-workflow.md#measure-a-surface),
+[`via.library("appearance.transfer")`](sdk-workflow.md#hand-off-data-to-a-material-artist),
+[`via.library("appearance.painted_wood")`](sdk-workflow.md#paint-a-wooden-face),
+[`via.library("appearance.recovery")`](sdk-workflow.md#review-an-uncertain-replacement),
+[`via.library("appearance.delivery")`](sdk-workflow.md#select-a-complete-delivery)
+and [`via.library("appearance.placement")`](sdk-workflow.md#rebuild-selected-finishes).
+After checking the base installation, wheel smoke adds Pillow and runs
+[all 70 vectors](../tools/check_appearance.py). The checkout supplies assertions
+and TOML fixtures. The installed package supplies the SDK, authoring libraries,
+drawings, original art and native programs. The [wheel inventory](../tools/dist/package.py)
+includes only the named Appearance examples, artwork and instructions.
+Generated images, local stores and optional models are excluded. See the
+[installed results](reports/appearance/19/README.md#17--install-and-hand-off).
+
 The wheel includes [Craft](../spec/craft.md). Only the wheel carries its
 editable drawings. The inventory in [package.py](../tools/dist/package.py)
 selects the Python files, original finish images, counter, viewer and
