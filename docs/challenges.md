@@ -178,6 +178,7 @@ it on 2026-11-17: M6 slice 1 loads and unloads chunks on a walk (below, "Closed 
 | 139 | Compare stations and support after rounding a sloping assembly | [Frame controls](../examples/surface-review/test_slipway.py) | Partly | host, ways, review | Recomputing pitch changed the sample count. A shared seam survived but exact line contact changed. Keep both frames and state the precision (R85). |
 | 140 | Distinguish an enclosing solid from a clear ray and an intentional lower level | [Enclosure](../examples/surface-review/SLIPWAY.md#when-no-face-crosses) | Partly | host, masonry, review | A known closed fixture yields an occupied interval. No inference from arbitrary skins, plan alone or a short ray. Movement and composition remain separate. |
 | 141 | Lift a court and grade a bridge landing or sloping junction without moving the next street | [Sections and replay](../examples/grading/README.md), [firm owners](../spec/cases/authority/grade_join/case.toml), [attribute reads](../spec/cases/graph/attribute_inputs/case.toml) | Partly | land, ways, graph | A named patch keeps the old bed outside its blend. The author chooses the plane and checks the shoulders. Carry grades read through another feature into warm builds. |
+| 142 | Author a standalone prop, replace a fitting and preserve required joints across detail copies | [Craft](../examples/craft/README.md), [checks](../examples/craft/test_craft.py) | Example only | example, user | Keep shaping and static grouping with the maker. Measure the seat on delivered faces. An isolated 30 mm lift can pass plan checks. Compare required mounts separately. The engine chooses when to switch. |
 
 ## Closed in the rewrite
 
@@ -292,6 +293,6 @@ part by the first and wholly by the second.
 | M6 | 4, 23, 24 (the map as data; its styling is set aside), 42, 53 |
 | M7 | 51 |
 | Set aside (doctrine section 7) | 11 (not ours), 41 (until after the first cut), 44 (until after the first cut) |
-| After the first cut | 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141 |
+| After the first cut | 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142 |
 | Already held, no milestone | 17 |
 | None yet | 9, 10 (open: reference photos and concept images are in no milestone; the owner decides at the M0 sheet whether `coast` in M5 takes them or they are set aside) |

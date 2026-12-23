@@ -1,0 +1,237 @@
+"""Extrude cut plates and turn profiles in a local frame. All lengths in mm."""
+
+import itertools
+from dataclasses import dataclass
+from math import cos, dist, hypot, pi, radians, sin, tau
+
+import numpy as np
+from mathutils import Vector, geometry
+
+
+@dataclass
+class Part:
+    name: str
+    finish: str
+    points: np.ndarray
+    normals: np.ndarray
+    uv: np.ndarray
+    faces: np.ndarray
+    at: tuple
+
+
+def roundpath(pts, d, n=5):
+    # Quadratic corners stop short of the midpoint of either incident edge.
+    out = []
+    for i, (x, y) in enumerate(pts):
+        a, b = pts[i - 1], pts[(i + 1) % len(pts)]
+        m = dist((x, y), a)
+        l = dist((x, y), b)
+        r = min(d, m * 0.48, l * 0.48)
+        for j in range(n + 1):
+            t = j / n
+            out.append(
+                (
+                    x + (a[0] - x) * r / m * (1 - t) ** 2 + (b[0] - x) * r / l * t * t,
+                    y + (a[1] - y) * r / m * (1 - t) ** 2 + (b[1] - y) * r / l * t * t,
+                )
+            )
+    return out
+
+
+def rect(x, y, w, h, fillet=0):
+    v = [(x + i * w / 2, y + j * h / 2) for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1)]]
+    return roundpath(v, fillet) if fillet else v
+
+
+def area(v):
+    return sum(a * d - b * c for (a, b), (c, d) in zip(v, v[1:] + v[:1])) * 0.5
+
+
+def offset(v):
+    # Outward corner vectors for a unit parallel offset on each edge.
+    out = []
+    for i, (x, y) in enumerate(v):
+        a, b = v[i - 1], v[(i + 1) % len(v)]
+        m, l = dist((x, y), a), dist((x, y), b)
+        u, w = (x - a[0]) / m, (y - a[1]) / m
+        q, r = (b[0] - x) / l, (b[1] - y) / l
+        f = 1 + u * q + w * r
+        out.append(((w + r) / f, -(u + q) / f))
+    return out
+
+
+def inset(v, w):
+    return [(x - a * w, y - b * w) for (x, y), (a, b) in zip(v, offset(v))]
+
+
+def make_part(name, finish, v, n, tex, faces, pos, axis="z", yaw=0):
+    points = np.array(v, float)
+    normals = np.array(n, float)
+    if axis == "down":
+        points = points[:, [0, 2, 1]] * [1, -1, 1]
+        normals = normals[:, [0, 2, 1]] * [1, -1, 1]
+    elif axis != "z":
+        raise ValueError(f"Unknown turning axis {axis}")
+    if yaw:
+        a = radians(yaw)
+        rotation = np.array([[cos(a), sin(a), 0], [-sin(a), cos(a), 0], [0, 0, 1]])
+        points = points @ rotation
+        normals = normals @ rotation
+    return Part(name, finish, points, normals, np.array(tex, float), np.array(faces), pos)
+
+
+def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, yaw=0, steps=2):
+    # Explicit rolled edge profiles. The cap is triangulated after cutting.
+    if not 0 < b < (hi - lo) * 0.5:
+        raise ValueError(f"{name} needs a bevel smaller than half its thickness")
+    paths = [
+        list(v) if (area(v) > 0) == (i == 0) else list(reversed(v)) for i, v in enumerate([path, *holes])
+    ]
+    v = []
+    n = []
+    tex = []
+    faces = []
+
+    def vertex(pt, no, st):
+        v.append(pt)
+        n.append(no)
+        tex.append(st)
+        return len(v) - 1
+
+    loops = []
+    xy = []
+    for loop in paths:
+        ring = inset(loop, b)
+        loops.append(list(range(len(xy), len(xy) + len(loop))))
+        xy.extend(Vector(x) for x in ring)
+    verts, _, fs, _, _, orig = geometry.delaunay_2d_cdt(
+        xy, [], [i if j == 0 else i[::-1] for j, i in enumerate(loops)], 1, 1e-6, True
+    )
+    if len(verts) != len(xy):
+        raise ValueError(f"{name} offset crossed an edge. Widen the cut or reduce its bevel.")
+    for s, z in [(1, hi), (-1, lo)]:
+        start = len(v)
+        for x, y in verts:
+            vertex(
+                (x, y, z),
+                (0, 0, s),
+                uv(x, y)
+                if uv and s > 0
+                else ((0.5 + x / 480, 0.024 + y / 18000) if uv else (x / 42, y / 42)),
+            )
+        for face, owner in zip(fs, orig):
+            if len(owner) == 1 and owner[0] == 0:
+                a, c, d = [start + i for i in face]
+                faces.append([a, c, d] if s == 1 else [d, c, a])
+    for loop in paths:
+        off = offset(loop)
+        L = len(loop)
+        us = [0]
+        for p, q in zip(loop, loop[1:] + loop[:1]):
+            us.append(us[-1] + dist(p, q) / 42)
+        prev = None
+        for s in [-1, 1]:
+            for i in range(steps + 1):
+                a = pi / 2 * ((steps - i if s < 0 else i) / steps)
+                z = (hi - b if s > 0 else lo + b) + s * sin(a) * b
+                t = b * (1 - cos(a))
+                row = []
+                for j, (x, y) in enumerate(loop + [loop[0]]):
+                    u, w = off[j % L]
+                    h = hypot(u, w)
+                    # Keep enamel lettering off returns and rolled edges.
+                    coord = (
+                        (0.25 + us[j] * 0.018, 0.011 + 0.018 * (z - lo) / (hi - lo))
+                        if uv
+                        else (us[j], z / 42)
+                    )
+                    row.append(
+                        vertex((x - u * t, y - w * t, z), (cos(a) * u / h, cos(a) * w / h, s * sin(a)), coord)
+                    )
+                if prev is not None and abs(z - v[prev[0]][2]) > 1e-7:
+                    for j in range(L):
+                        faces.extend(((prev[j], prev[j + 1], row[j + 1]), (prev[j], row[j + 1], row[j])))
+                prev = row
+    return make_part(name, finish, v, n, tex, faces, pos, yaw=yaw)
+
+
+def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smooth=False):
+    """Revolve a list of (distance along axis, radius) stations."""
+    v, n, tex, f = [], [], [], []
+    zmin = min(a for a, r in profile)
+    length = max(a for a, r in profile) - zmin
+    for (a, r), (c, t) in itertools.pairwise(profile):
+        start = len(v)
+        for i in range(steps + 1):
+            theta = tau * i / steps
+            x, y = cos(theta), sin(theta)
+            normal = Vector((x * (c - a), y * (c - a), r - t)).normalized()
+            for z, h in [(a, r), (c, t)]:
+                v.append((x * h, y * h, z))
+                n.append(tuple(normal))
+                if a == c:
+                    tex.append((x * h / 34 + 0.5, y * h / 34 + 0.5))
+                else:
+                    tex.append((i / steps * repeat[0], (z - zmin) / length * repeat[1]))
+            if i:
+                last = start + (i - 1) * 2
+                if r:
+                    f.append((last, last + 2, last + 3))
+                if t:
+                    f.append((last, last + 3, last + 1))
+    # Smooth shallow changes between strips while keeping shoulders sharp.
+    if smooth:
+        stride = 2 * (steps + 1)
+        for j in range(1, len(profile) - 1):
+            for i in range(steps + 1):
+                a = j * stride + i * 2
+                b = a - stride + 1
+                p, q = Vector(n[a]), Vector(n[b])
+                if p.dot(q) > 0.886:
+                    n[a] = n[b] = tuple((p + q).normalized())
+    return make_part(name, finish, v, n, tex, f, pos, axis)
+
+
+def disk(name, finish, pos, lo, hi, r, b=0.28, axis="z", steps=48, **kw):
+    b = min(b, (hi - lo) * 0.43, r * 0.42)
+    return turn(
+        name,
+        finish,
+        pos,
+        [
+            (lo, 0),
+            (lo, r - b),
+            (lo + b * 0.29, r - b * 0.29),
+            (lo + b, r),
+            (hi - b, r),
+            (hi - b * 0.29, r - b * 0.29),
+            (hi, r - b),
+            (hi, 0),
+        ],
+        axis,
+        steps,
+        **kw,
+    )
+
+
+def pipe(name, finish, pos, lo, hi, r, w, b=0.2, axis="z", steps=64, **kw):
+    b = min(w * 0.38, b, (hi - lo) * 0.41)
+    return turn(
+        name,
+        finish,
+        pos,
+        [
+            (lo, r - w + b),
+            (lo, r - b),
+            (lo + b, r),
+            (hi - b, r),
+            (hi, r - b),
+            (hi, r - w + b),
+            (hi - b, r - w),
+            (lo + b, r - w),
+            (lo, r - w + b),
+        ],
+        axis,
+        steps,
+        **kw,
+    )

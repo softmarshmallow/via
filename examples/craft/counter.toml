@@ -1,0 +1,13 @@
+name = "counter"
+extent = [0, 0, 1, 1]
+resolution = 0.025
+seed = 4
+pack = "pack.toml"
+
+[field.height]
+role = "surface"
+base = 0
+
+[instance.display]
+asset = "mill"
+at = [0.5, 0.5]

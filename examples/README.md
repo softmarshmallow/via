@@ -12,6 +12,12 @@ Start with [Ford](ford/README.md) for a small build, [the village](example/READM
 protected neighbour. Replay the same grading recipe on the village bridge,
 Quay's sloping crossroads and Townland's market.
 
+## Author a standalone prop
+
+[Craft a hand mill](craft/README.md) from editable parts. Lengthen the crank,
+swap a grip and check its seat on three exported copies. A second example
+shows what a pack can miss when one copy lifts a fitting.
+
 ## Review an assembly
 
 Start with [the hillside exchange](exchange/README.md). Draw Station

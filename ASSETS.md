@@ -2,6 +2,13 @@
 
 Via's code and documentation use the [MIT license](LICENSE). This page identifies the inputs to the included material and model examples. A build can embed texture data in exported models. Keep the source records with any pipeline that repackages those assets.
 
+## Craft
+
+The [Cinder 4 drawings and finishes](examples/craft/README.md) are original
+to Via and included under the [MIT license](LICENSE). The PNG files include
+the original wood, brushed metal, knurl, hand-lettered plate and cherry band,
+with their reduced copies. No external fonts, scans or stock models are required.
+
 ## Gallery and film
 
 The [short film](examples/showreel/short/README.md) and gallery images are rendered from the examples in this repository. Highwater, Sunspire and Breakwater generate their own model packs in Python. The meadow uses the vegetation materials credited below. The separate [town loop](examples/demo/README.md) uses the optional Kenney Modular Buildings 2.1 kit (CC0). The film has no audio.
