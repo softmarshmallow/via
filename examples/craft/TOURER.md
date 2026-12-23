@@ -37,6 +37,7 @@ The drawing uses millimetres, with +X to the car's left and +Y up.
 blender -b --factory-startup --python-exit-code 1 -P tourer.py -- build/closed --edit
 via pack check build/closed/pack.toml
 via pack list build/closed/pack.toml
+python changes.py build/tourer build/closed --protect boot
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- tourer "$PWD/build/tourer" tourer "$PWD/build/closed"
 BLENDER=blender python -m unittest -v test_gallery.Gallery.test_tourer
 ```

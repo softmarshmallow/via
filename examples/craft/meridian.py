@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, tree
+from fit import geometry, probe, tree
 from shapes import disk, inset, pipe, plate, rect, roundpath, turn
 
 
@@ -229,6 +229,9 @@ def pointer(c):
     radius = c.radius
     a = c.pointer
     tip = radius - 20.8
+    # Keep the tip in its stock frame so the engraved surfaces travel with it.
+    stock_tip = Drawing.radius - 20.8
+    travel = (*polar(tip - stock_tip, a), 0)
     arm = [
         (-7, 0),
         (-5, -27),
@@ -256,19 +259,21 @@ def pointer(c):
     yield plate(
         "index.vermilion",
         "red",
-        [(-4, -tip + 12), (0, -tip + 0.7), (4, -tip + 12)],
+        [(-4, -stock_tip + 12), (0, -stock_tip + 0.7), (4, -stock_tip + 12)],
         10.28,
         10.96,
         0.12,
+        pos=travel,
         yaw=a,
     )
     yield plate(
         "index.hairline",
         "bone",
-        [(-0.32, -tip + 10), (0, -tip + 1.8), (0.32, -tip + 10)],
+        [(-0.32, -stock_tip + 10), (0, -stock_tip + 1.8), (0.32, -stock_tip + 10)],
         10.95,
         11.09,
         0.035,
+        pos=travel,
         yaw=a,
     )
     x, y = polar(tip - 17, a)
@@ -293,9 +298,21 @@ def pointer(c):
 
 def clamp(c):
     radius, a = c.radius, c.pointer
+    travel = (*polar(radius - Drawing.radius, a), 0)
     # The travelling clamp wraps below the rim. Its lip stops short of the dial.
-    yield plate("index.clamp", "brass", rect(0, -radius - 4, 32, 11, 2.5), -6, 8, 0.88, yaw=a)
-    yield plate("index.shoe", "blue", rect(0, -radius - 0.3, 30, 11, 1.4), 7.9, 10.24, 0.52, yaw=a)
+    yield plate(
+        "index.clamp", "brass", rect(0, -Drawing.radius - 4, 32, 11, 2.5), -6, 8, 0.88, pos=travel, yaw=a
+    )
+    yield plate(
+        "index.shoe",
+        "blue",
+        rect(0, -Drawing.radius - 0.3, 30, 11, 1.4),
+        7.9,
+        10.24,
+        0.52,
+        pos=travel,
+        yaw=a,
+    )
     for i in (-1, 1):
         x, y = polar(radius, i * degrees(11 / radius) + a)
         yield from screw("index.shoe." + str(i), x, y, 10.24, 1.65, a - 28)
@@ -323,15 +340,16 @@ def clamp(c):
         yield plate(
             "index.yoke." + str(side),
             "brass",
-            rect(side * 10, -radius - 9, 4.2, 14, 1.5),
+            rect(side * 10, -Drawing.radius - 9, 4.2, 14, 1.5),
             -4.2,
             4.2,
             0.64,
+            pos=travel,
             yaw=a,
         )
     for i in (-1, 1):
         bar = [
-            (i * x, -radius + y)
+            (i * x, -Drawing.radius + y)
             for x, y in [
                 (2.7, 34),
                 (11.6 + i * 1.3, 23),
@@ -341,7 +359,7 @@ def clamp(c):
                 (1.8, 31),
             ]
         ]
-        yield plate("index.fork." + str(i), "brass", bar, 8.28, 10.14, 0.34, yaw=a)
+        yield plate("index.fork." + str(i), "brass", bar, 8.28, 10.14, 0.34, pos=travel, yaw=a)
 
 
 def telescope():
@@ -582,9 +600,8 @@ def check_fit(model, receipt, drawing):
     for row in range(20):
         for col in range(20):
             x, y = -63 + 0.25 + col * 0.5, -116 + 0.25 + row * 0.5
-            front = washer.ray_cast((x, y, 0), (0, 0, -1))[0]
-            back = frame.ray_cast((x, y, -10), (0, 0, 1))[0]
-            if front is not None and back is not None and -0.51 <= back.z - front.z <= 0:
+            seat = probe(washer, frame, (x, y, -10), (x, y, 0))
+            if seat is not None and -0.51 <= seat.gap <= 0:
                 supported += 1
     if supported != 400:
         raise ValueError(
@@ -615,7 +632,7 @@ def draw(folder, drawing):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--radius", type=int, choices=(148, 172), default=148)
+    parser.add_argument("--radius", type=int, choices=(Drawing.radius, 172), default=Drawing.radius)
     parser.add_argument("--land", action="store_true", help="add material behind the lower washer")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     draw(args.folder, Drawing(args.radius, args.land))

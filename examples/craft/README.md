@@ -9,8 +9,8 @@ ordinary GLBs. You can use the same contract for independently made models.
 Start here for replaceable parts. Then try [Meridian Arc 17](MERIDIAN.md)
 for a precision fit or [Rush](RUSH.md) for a woven form. For larger models
 try the [cathedral](CATHEDRAL.md), [tourer](TOURER.md), [banyan](BANYAN.md)
-or [sailing ship](SHIP.md). The small
-[carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
+or [sailing ship](SHIP.md). [Review a construction edit](CONSTRUCTION.md)
+in any drawing. The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
 a separate diagnostic fixture.
 
 ## Make one
@@ -83,16 +83,20 @@ rise. Under the default axes the socket moves from (−110, 0, 201) to
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P author.py -- build/run --verify
+python changes.py build/run/base build/run/long --protect case
+python changes.py build/run/long build/run/barrel --level play --protect arm
 BLENDER=blender python -m unittest discover -v -s .
 godot --path viewer --script capture.gd --rendering-method gl_compatibility --audio-driver Dummy -- "$PWD/build/run/base" "$PWD/build/run/long" "$PWD/build/run/barrel" "$PWD/build/run/undo"
 ```
 
-The first command saves four versions and demonstrates two expected
-rejections. The tests build afresh, compare individual parts and require
+The first command saves four versions and demonstrates three expected
+rejections. The next two compare the construction before grouping.
+A longer arm moves each grip part. Replacing the grip leaves the arm
+alone. The tests build afresh, compare individual parts and require
 byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
-executable for tests and comparison. Without `BLENDER` the tests run
-only the small carrier exercise below. With Blender enabled the suite also
-replays all six companion examples.
+executable for tests and comparison. Without `BLENDER` the carrier
+exercise still runs, as do the mesh and record controls if NumPy is
+available. With Blender enabled the suite replays all seven examples.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -120,7 +124,8 @@ writer's fixed mesh frames. Four samples 4.5 mm off the pin axis require
 both bearing faces at the socket plane within 0.01 mm. A hollow seat
 fails even when the marker survives. Six samples over the lip require
 9 mm clearance with the same tolerance (11 mm here, −7 mm with the
-deliberately lowered bridge). Rays check both window centres and the
+deliberately lowered bridge). Raising the bridge 100 mm puts it beyond
+the 160–240 mm sample window. That distance is unknown. Rays check both window centres and the
 feed down to the insert at 116 mm. These samples leave the space between
 rays, strength, arbitrary imports and moving clearances unverified.
 
@@ -209,7 +214,8 @@ Each output folder contains a 960 × 840 `close.webp` and a separately
 rendered 320 × 280 `close-card.webp`. Review both at actual size. Keep
 both in [previews](previews) under the drawing name, for example
 [`cinder.webp`](previews/cinder.webp) and [`cinder-card.webp`](previews/cinder-card.webp).
-Different graphics drivers can change the pixels. The viewer also renders
+Keep each command's drawing order for comparisons. Changing the capture
+sequence or graphics driver can change the pixels. The viewer also renders
 available detail copies at the same framing.
 
 To use a pack, keep the exported folder together. The counter world in

@@ -5,24 +5,60 @@ from hashlib import sha256
 
 import numpy as np
 from binary import glb
+from changes import digest, verify
 from finishes import material, png
+from fit import check_area
+
+
+def fingerprint(*arrays):
+    result = sha256()
+    for values in arrays:
+        data = np.asarray(values, "<f8")
+        result.update(str(data.shape).encode())
+        result.update(data.tobytes())
+    return result.hexdigest()
 
 
 def encode(parts, mounts, level, *, palette=None):
     groups = {}
     records = {}
     for part in parts:
+        if not isinstance(part.name, str) or not part.name.strip():
+            raise ValueError("Give every part a nonempty name before grouping.")
         if part.name in records:
             raise ValueError(f"Repeated part {part.name}. Give each fitting its own name.")
-        shape = sha256()
-        for values in (part.points, part.normals, part.uv, part.faces):
-            shape.update(np.asarray(values, "<f8").tobytes())
-        records[part.name] = {"shape": shape.hexdigest(), "at_mm": part.at, "finish": part.finish}
+        # A bad index can otherwise reach a neighbour after grouping or wrap on uint conversion.
+        faces = part.faces
+        if (
+            faces.ndim != 2
+            or faces.shape[1] != 3
+            or not faces.size
+            or faces.dtype.kind not in "iu"
+            or faces.min() < 0
+            or faces.max() >= len(part.points)
+        ):
+            raise ValueError(f"{part.name} needs triangles with each index inside its own vertex array.")
+        if (
+            part.points.shape != (len(part.points), 3)
+            or part.normals.shape != part.points.shape
+            or part.uv.shape != (len(part.points), 2)
+            or len(part.at) != 3
+        ):
+            raise ValueError(
+                f"{part.name} needs XYZ positions, matching normals and UVs, and an XYZ offset."
+            )
+        records[part.name] = {
+            "shape": fingerprint(part.points, part.faces),
+            "shading": fingerprint(part.normals, part.uv),
+            "at_mm": list(part.at),
+            "finish": part.finish,
+        }
         groups.setdefault(part.finish, []).append(part)
 
     buf = bytearray()
     doc = {
-        key: [] for key in ("accessors", "bufferViews", "images", "textures", "materials", "meshes", "nodes")
+        key: []
+        for key in ("accessors", "bufferViews", "images", "textures", "materials", "meshes", "nodes")
     }
 
     def add(key, row):
@@ -50,16 +86,21 @@ def encode(parts, mounts, level, *, palette=None):
         )
 
     textures = {}
+    images = {}
 
     def texture(name):
         if name not in textures:
-            image = add("images", {"name": name, "bufferView": view(png(name)), "mimeType": "image/png"})
+            data = png(name)
+            images[name] = {"sha256": sha256(data).hexdigest()}
+            image = add("images", {"name": name, "bufferView": view(data), "mimeType": "image/png"})
             textures[name] = add("textures", {"source": image})
         return {"index": textures[name]}
 
     ranges = {}
     for finish, group in sorted(groups.items()):
         paint = add("materials", material(finish, level, texture, palette))
+        # The same binding with image digests in place of build-local texture indices.
+        appearance = digest(material(finish, level, images.__getitem__, palette))
         points = []
         normals = []
         uv = []
@@ -67,14 +108,19 @@ def encode(parts, mounts, level, *, palette=None):
         vertex_count = face_count = 0
         for part in sorted(group, key=lambda p: p.name):
             ranges[part.name] = {"mesh": len(doc["meshes"]), "first": face_count, "count": len(part.faces)}
-            points.append(part.points + part.at)
+            records[part.name]["material"] = appearance
+            vertices = np.asarray((part.points + part.at) * 0.001, "<f4")
+            if not np.isfinite(vertices).all():
+                raise ValueError(f"{part.name} has non-finite positions. Check the frame and units.")
+            check_area(part.name, vertices[part.faces].astype(float), "GLB float32 metres")
+            points.append(vertices)
             normals.append(part.normals)
             uv.append(part.uv)
-            faces.append(part.faces + vertex_count)
+            faces.append(part.faces.astype(np.int64, copy=False) + vertex_count)
             vertex_count += len(part.points)
             face_count += len(part.faces)
         attrs = {
-            "POSITION": stream(np.concatenate(points) * 0.001, "VEC3"),
+            "POSITION": stream(np.concatenate(points), "VEC3"),
             "NORMAL": stream(np.concatenate(normals), "VEC3"),
             "TEXCOORD_0": stream(np.concatenate(uv), "VEC2"),
         }
@@ -87,17 +133,26 @@ def encode(parts, mounts, level, *, palette=None):
     for name, pos in mounts.items():
         add("nodes", {"name": "mount_" + name, "translation": [x * 0.001 for x in pos]})
     doc["scenes"] = [{"nodes": list(range(len(doc["nodes"])))}]
+    records = {
+        "level": level,
+        "parts": records,
+        "mounts": {k: {"at_mm": list(v)} for k, v in mounts.items()},
+        "triangles": ranges,
+    }
+    doc["extras"] = {"craft": digest(records)}
     model = glb(doc, buf)
-    return model, {"sha256": sha256(model).hexdigest(), "parts": records, "triangles": ranges}
+    return model, {"sha256": sha256(model).hexdigest(), **records}
 
 
 def write_pack(folder, asset, copies):
     """Write one static object, with optional play and far copies, after all checks pass."""
+    for level, (model, receipt) in copies.items():
+        verify(model, receipt)
+        if receipt["level"] != level:
+            raise ValueError(f"Expected {level}. Re-export the matching copy.")
     folder.mkdir(parents=True, exist_ok=True)
     for name, (model, receipt) in copies.items():
         (folder / (name + ".glb")).write_bytes(model)
         (folder / (name + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
     detail = 'detail = ["play.glb", "far.glb"]\n' if "play" in copies else ""
-    (folder / "pack.toml").write_text(
-        f'[asset.{asset}]\nfile = "close.glb"\n{detail}pivot = "origin"\n'
-    )
+    (folder / "pack.toml").write_text(f'[asset.{asset}]\nfile = "close.glb"\n{detail}pivot = "origin"\n')

@@ -35,9 +35,7 @@ def mill(level, reach=110, grip="pear"):
         "hand": (reach, socket[1] + 23, 0),
     }
     parts = [*cabinet(level), *drawer(level), *grilles(level), *hopper(level), *crank(level, socket)]
-    for piece in fitting(level, grip):
-        piece.at = tuple(a + b for a, b in zip(piece.at, socket))
-        parts.append(piece)
+    parts.extend(piece.translated(socket) for piece in fitting(level, grip))
     return parts, mounts
 
 

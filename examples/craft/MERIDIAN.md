@@ -43,6 +43,7 @@ wider bearing face with `--land`, leaving its long opening in place.
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/wide --radius 172 --land
 via pack check build/wide/pack.toml
+python changes.py build/meridian build/wide
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- meridian "$PWD/build/meridian" meridian "$PWD/build/wide"
 BLENDER=blender python -m unittest -v test_gallery.Gallery.test_meridian
 ```
@@ -51,7 +52,9 @@ Compare the two `close.webp` images. Watch the clearance between the
 telescope and outer arc grow while the red lip remains on the centre
 opening. The regression checks the changed members, protected parts,
 measured mounts and exact restoration. Omit both flags to redraw the
-original.
+original. In the change report, `index.arm` changes shape. The clamp,
+shoe, yokes, forks and coloured tip travel in the pointer's direction.
+Their local metal and enamel coordinates stay with them.
 
 `check_fit` samples the finished triangles. At 0.5 mm pitch all 400
 points in a 10 mm square on the lower washer must meet the web or the

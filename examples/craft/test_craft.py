@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 import carrier
+import changes
 import compare
 
 HERE = Path(__file__).resolve().parent
@@ -89,31 +90,24 @@ class Mill(unittest.TestCase):
                     },
                 )
             for tag in ("close", "play", "far"):
-
-                def record(name, tag=tag):
-                    return json.loads((root / name / (tag + ".json")).read_text())["parts"]
-
-                base = record("base")
-                longer = record("long")
-                barrel = record("barrel")
-                self.assertEqual(base.keys(), longer.keys())
-                changed = {k for k in base if base[k] != longer[k]}
-                self.assertEqual(changed, {"arm"} | {k for k in base if k.startswith("grip.")})
-                for key in changed - {"arm"}:
-                    self.assertEqual(longer[key]["shape"], base[key]["shape"])
-                    x, y, z = base[key]["at_mm"]
-                    self.assertEqual(longer[key]["at_mm"], [x + 22, y, z])
-                self.assertNotEqual(longer["grip.knob"], barrel["grip.knob"])
-                self.assertEqual(
-                    {k for k in longer if not k.startswith("grip.")},
-                    {k for k in barrel if not k.startswith("grip.")},
-                )
-                for k in longer:
-                    if not k.startswith("grip."):
-                        self.assertEqual(longer[k], barrel[k], k)
+                base, longer, barrel = [changes.load(root / k, tag) for k in ("base", "long", "barrel")]
+                self.assertEqual(base["parts"].keys(), longer["parts"].keys())
+                diff = changes.compare(base, longer)
+                grip = {k for k in base["parts"] if k.startswith("grip.")}
+                self.assertEqual(set(diff["parts"]), grip | {"arm"})
+                for name in grip:
+                    self.assertEqual(diff["parts"][name], {"moved_mm": [22, 0, 0]}, name)
+                self.assertTrue(diff["parts"]["arm"]["reshaped"])
+                fixed = longer["parts"].keys() - grip
+                swap = changes.compare(longer, barrel, protected=fixed)
+                self.assertTrue(all(k.startswith("grip.") for k in swap["parts"]))
+                self.assertTrue(swap["parts"]["grip.knob"]["reshaped"])
+                self.assertTrue(swap["parts"]["grip.knob"]["refinished"])
+                self.assertEqual(swap["mounts"], {})
                 for ext in (".glb", ".json"):
                     self.assertEqual(
-                        (root / "base" / (tag + ext)).read_bytes(), (root / "undo" / (tag + ext)).read_bytes()
+                        (root / "base" / (tag + ext)).read_bytes(),
+                        (root / "undo" / (tag + ext)).read_bytes(),
                     )
 
 

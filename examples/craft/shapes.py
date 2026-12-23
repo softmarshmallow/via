@@ -1,11 +1,10 @@
-"""Extrude cut plates and turn profiles in a local frame. All lengths in mm."""
+"""Build local parts. Grids keep the drawing's units. Convert to mm before export."""
 
 import itertools
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import cos, dist, hypot, pi, radians, sin, tau
 
 import numpy as np
-from mathutils import Vector, geometry
 
 
 @dataclass
@@ -17,6 +16,40 @@ class Part:
     uv: np.ndarray
     faces: np.ndarray
     at: tuple
+
+    def translated(self, offset):
+        """Carry this part in its parent's axes. Keep its local mesh unchanged."""
+        return replace(self, at=tuple(a + b for a, b in zip(self.at, offset, strict=True)))
+
+
+def grid(name, finish, rows, *, row_first, flip=False, repeats=(1, 1), smooth_seams=False):
+    """Split each quad along its top-left to bottom-right diagonal.
+
+    With row_first the first edge advances one row, otherwise one column.
+    A smooth seam matches tangents while keeping distinct UV endpoints.
+    """
+    points = np.array(rows, float)
+    h, w, _ = points.shape
+    down, across = np.gradient(points, axis=(0, 1))
+    if smooth_seams:
+        if np.allclose(points[0], points[-1]):
+            down[0] = down[-1] = points[1] - points[-2]
+        if np.allclose(points[:, 0], points[:, -1]):
+            across[:, 0] = across[:, -1] = points[:, 1] - points[:, -2]
+    normals = np.cross(down, across) if row_first else np.cross(across, down)
+    length = np.linalg.norm(normals, axis=-1, keepdims=True)
+    if np.any(length == 0):
+        raise ValueError(f"{name} has no grid normal. Separate coincident or collinear samples.")
+    normals /= length
+    first, second = (w, 1) if row_first else (1, w)
+    starts = np.arange(h * w).reshape(h, w)[:-1, :-1].reshape(-1, 1)
+    faces = (starts + [0, first, w + 1, 0, w + 1, second]).reshape(-1, 3)
+    if flip:
+        normals, faces = -normals, faces[:, ::-1]
+    uv = np.stack(np.meshgrid(np.linspace(0, repeats[0], w), np.linspace(0, repeats[1], h)), axis=-1)
+    return Part(
+        name, finish, points.reshape(-1, 3), normals.reshape(-1, 3), uv.reshape(-1, 2), faces, (0, 0, 0)
+    )
 
 
 def roundpath(pts, d, n=5):
@@ -84,6 +117,8 @@ def make_part(name, finish, v, n, tex, faces, pos, axis="z", yaw=0):
 
 
 def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, yaw=0, steps=2, *, reverse_uv=False):
+    from mathutils import Vector, geometry
+
     # Explicit rolled edge profiles. The cap is triangulated after cutting.
     if not 0 < b < (hi - lo) * 0.5:
         raise ValueError(f"{name} needs a bevel smaller than half its thickness")
@@ -160,6 +195,8 @@ def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, y
 
 def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smooth=False, yaw=0):
     """Revolve a list of (distance along axis, radius) stations."""
+    from mathutils import Vector
+
     v, n, tex, f = [], [], [], []
     zmin = min(a for a, r in profile)
     length = max(a for a, r in profile) - zmin

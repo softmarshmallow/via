@@ -29,9 +29,16 @@ In [banyan.py](banyan.py), follow `span` from `draw` into `arch` and
 stretches, the suspended roots spread out and the eastern crown follows.
 Watch the small fern at the trunk end of the arch stay in place.
 
+Read `prop` from its local X origin. The column and its attached growth
+move together by 2,000 mm. The fruit cluster at 53% of the span moves
+1,060 mm. Each root in the inner curtain follows its own point on the
+bough. These 167 parts keep their local geometry. The arch, its wrapping
+roots and two crown branches account for 27 actual shape changes.
+
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P banyan.py -- build/banyan-wide --edit
 via pack check build/banyan-wide/pack.toml
+python changes.py build/banyan build/banyan-wide --protect trunk
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- banyan "$PWD/build/banyan" banyan "$PWD/build/banyan-wide"
 BLENDER=blender python -m unittest -v test_gallery.Gallery.test_banyan
 ```

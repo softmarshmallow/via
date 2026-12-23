@@ -12,8 +12,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, tree
-from shapes import Part, disk, pipe, plate, rect, turn
+from fit import geometry, probe, tree
+from shapes import disk, grid, pipe, plate, rect, turn
 
 PAINT = {
     "ruby": ("D61F2B", 0.40, 0.225, None),
@@ -65,24 +65,8 @@ def unit(v):
 
 
 def surface(name, paint, rows, reverse=False):
-    """Skin a grid. Match the tangent at a closed seam before finding the normals."""
-    points = np.array(rows, float)
-    m, n = points.shape[:2]
-    u, v = np.gradient(points, axis=(0, 1))
-    if np.allclose(points[0], points[-1]):
-        u[0] = u[-1] = points[1] - points[-2]
-    if np.allclose(points[:, 0], points[:, -1]):
-        v[:, 0] = v[:, -1] = points[:, 1] - points[:, -2]
-    normals = unit(np.cross(u, v))
-    i = np.arange(m * n).reshape(m, n)[:-1, :-1].reshape(-1, 1)
-    faces = (i + [0, n, n + 1, 0, n + 1, 1]).reshape(-1, 3)
-    if reverse:
-        faces = faces[:, ::-1]
-        normals *= -1
-    uv = np.stack(np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m)), axis=-1)
-    return Part(
-        name, paint, points.reshape(-1, 3), normals.reshape(-1, 3), uv.reshape(-1, 2), faces, (0, 0, 0)
-    )
+    """Skin the coachwork in millimetres. Blend tangents around closed trim."""
+    return grid(name, paint, rows, row_first=True, flip=reverse, smooth_seams=True)
 
 
 def bead(name, paint, path, radius, guide=(0, 1, 0), sides=8):
@@ -724,23 +708,22 @@ def check(model, receipt, closed):
             pad = tree(parts[key + ".socket"])
             foot = tree(parts["roof." + key])
             for dx, dz in [(25, 0), (-25, 0), (0, -25), (0, 25)]:
-                a = pad.ray_cast((x + dx, y + 40, z + dz), (0, -1, 0))[0]
-                b = foot.ray_cast((x + dx, y - 40, z + dz), (0, 1, 0))[0]
-                if a is None or b is None:
+                above = (x + dx, y + 40, z + dz)
+                seat = probe(pad, foot, (x + dx, y - 40, z + dz), above)
+                if seat is None:
                     raise ValueError(f"{key} has no roof bearing. Restore the seat and foot.")
-                support = deck_skin.ray_cast((x + dx, y + 40, z + dz), (0, -1, 0))[0]
+                support = deck_skin.ray_cast(above, (0, -1, 0))[0]
                 if support is None or not y - 24 < support.y < y:
                     raise ValueError(f"{key} needs a socket embedded in the deck.")
-                if max(abs(a.y - y), abs(b.y - y), abs(a.y - b.y)) > 0.01:
-                    raise ValueError(f"{key} roof gap {b.y - a.y:.2f} mm. Remove the lift to seat the top.")
+                if max(abs(seat.first.y - y), abs(seat.second.y - y), abs(seat.gap)) > 0.01:
+                    raise ValueError(f"{key} roof gap {seat.gap:.2f} mm. Remove the lift to seat the top.")
         # The lip intentionally wraps the header. Probe the overlap at three sections.
         header = tree(parts["header"])
         lip = tree(parts["roof.rail1"])
         for u in (-0.75, 0, 0.75):
             x, y, z = screen(u, 1)
-            high = header.ray_cast((x, y + 80, z), (0, -1, 0))[0]
-            low = lip.ray_cast((x, y - 80, z), (0, 1, 0))[0]
-            if high is None or low is None or high.y - low.y < 18:
+            seal = probe(header, lip, (x, y - 80, z), (x, y + 80, z))
+            if seal is None or seal.gap > -18:
                 raise ValueError("Fit the front roof rail over the windscreen header.")
     for side in ("l", "r"):
         arch = tree(parts["return." + side])
@@ -751,14 +734,11 @@ def check(model, receipt, closed):
             wheel = tree(tyre)
             x = 758 if side == "l" else -758
             for a in np.linspace(-1.4, 1.4, 13):
-                direction = (0, cos(a), sin(a))
-                outer = wheel.ray_cast(
-                    (x, HUB + 400 * cos(a), z + 400 * sin(a)), tuple(-u for u in direction)
-                )[0]
-                inner = arch.ray_cast((x, HUB, z), direction)[0]
-                if outer is None or inner is None:
-                    raise ValueError(f"Missing {tag} tyre or arch return.")
-                if (inner - outer).dot(direction) < 25:
+                end = (x, HUB + 400 * cos(a), z + 400 * sin(a))
+                clearance = probe(wheel, arch, (x, HUB, z), end)
+                if clearance is None:
+                    raise ValueError(f"Restore the {tag} tyre and arch return or extend the 400 mm probe.")
+                if clearance.gap < 25:
                     raise ValueError(f"{tag} arch too tight. Increase its radius.")
 
 

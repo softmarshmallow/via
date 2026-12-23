@@ -29,6 +29,8 @@ blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/high --lif
 blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/narrow --lift 133 --narrow
 via pack check build/narrow/pack.toml
 python compare.py build/narrow/pack.toml foot east west grip
+python changes.py build/rush build/high --protect base
+python changes.py build/high build/narrow --protect bow
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- rush "$PWD/build/rush" rush "$PWD/build/high" rush "$PWD/build/narrow"
 BLENDER=blender python -m unittest -v test_gallery.Gallery.test_rush
 ```

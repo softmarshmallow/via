@@ -11,13 +11,14 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, tree
+from fit import geometry, probe, tree
 from shapes import disk, make_part, plate, rect
 
 STAKES = 32
 TOP = 108
 SOCKET = 124
 HINGE = 97
+REST_LIFT = 103
 
 
 @dataclass(frozen=True)
@@ -111,8 +112,8 @@ def weave(level, narrow):
 
 
 def handle(level, lift):
-    def bow(t):
-        return SOCKET * cos(pi * t), HINGE + lift * sin(pi * t), 0
+    def bow(t, rise=lift):
+        return SOCKET * cos(pi * t), HINGE + rise * sin(pi * t), 0
 
     def up(t):
         return cos(pi * t), sin(pi * t), 0
@@ -150,23 +151,23 @@ def handle(level, lift):
         for j in range(17):
             t = 0.38 + j * 0.015
 
-            def cord(q, t=t):
-                return (
-                    Vector(bow(t))
-                    + Vector(up(t)) * (6.05 * cos(q * tau))
-                    + Vector((0, 0, 8.2 * sin(q * tau)))
-                )
+            # Each binding rides its own station. Only the bow and wrap bend.
+            rest = Vector(bow(t, REST_LIFT))
 
-            yield sweep(
+            def cord(q, t=t, rest=rest):
+                return rest + Vector(up(t)) * (6.05 * cos(q * tau)) + Vector((0, 0, 8.2 * sin(q * tau)))
+
+            loop = sweep(
                 f"cord{j}",
                 "reed",
                 cord,
-                lambda q, cord=cord, t=t: cord(q) - Vector(bow(t)),
+                lambda q, cord=cord, rest=rest: cord(q) - rest,
                 0.75,
                 0.75,
                 level.cane,
                 6,
             )
+            yield loop.translated((0, bow(t)[1] - bow(t, REST_LIFT)[1], 0))
 
 
 def check_fit(model, receipt, narrow):
@@ -197,11 +198,10 @@ def check_fit(model, receipt, narrow):
             centre = Vector(mould(k / STAKES, height(j), narrow))
             out = Vector((centre.x, 0, centre.z)).normalized()
             inner, outer = (stake, course) if (j + k) % 2 == 0 else (course, stake)
-            a = inner.ray_cast(centre + out * 12, -out)[0]
-            b = outer.ray_cast(centre - out * 12, out)[0]
-            if a is None or b is None:
+            crossing = probe(inner, outer, centre - out * 12, centre + out * 12)
+            if crossing is None:
                 raise ValueError(f"Missing crossing at row {j}, stake {k}. Check the mould.")
-            gap = (b - a).dot(out)
+            gap = crossing.gap
             if gap < 0:
                 raise ValueError(f"Row {j} crosses stake {k} by {-gap:.3f} mm. Align the course steps.")
             gaps.append(gap)
@@ -228,7 +228,7 @@ def draw(folder, lift, narrow):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--lift", type=int, choices=(103, 133), default=103)
+    parser.add_argument("--lift", type=int, choices=(REST_LIFT, 133), default=REST_LIFT)
     parser.add_argument("--narrow", action="store_true", help="pull in the foot and keep the rim fixed")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     draw(args.folder, args.lift, args.narrow)

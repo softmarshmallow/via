@@ -14,7 +14,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, tree
-from shapes import Part, disk, pipe, plate, rect, turn
+from shapes import disk, grid, pipe, plate, rect, turn
 
 PAINT = {
     "pitch": ("191D22", 0.12, 0.82, None),
@@ -39,25 +39,14 @@ def unit(v):
 
 
 def patch(name, finish, rows, *, flip=False, both=False, repeats=(1, 1)):
-    """Loft a surface. Columns run across a row. Keep separate normals on the back of canvas."""
-    grid = np.array(rows, dtype=float)
-    h, w, _ = grid.shape
-    points = grid.reshape(-1, 3)
-    normals = unit(np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0))).reshape(-1, 3)
-    uv = np.stack(
-        np.meshgrid(np.linspace(0, repeats[0], w), np.linspace(0, repeats[1], h)),
-        axis=-1,
-    ).reshape(-1, 2)
-    starts = np.arange(h * w).reshape(h, w)[:-1, :-1].ravel()
-    faces = (starts[:, None] + [0, 1, w + 1, 0, w + 1, w]).reshape(-1, 3)
-    if flip:
-        normals, faces = -normals, faces[:, ::-1]
+    """Loft in metres. Keep separate normals on the back of canvas."""
+    part = grid(name, finish, rows, row_first=False, flip=flip, repeats=repeats)
     if both:
-        faces = np.vstack((faces, faces[:, ::-1] + len(points)))
-        points = np.vstack((points, points))
-        normals = np.vstack((normals, -normals))
-        uv = np.vstack((uv, uv))
-    return Part(name, finish, points, normals, uv, faces, (0, 0, 0))
+        part.faces = np.vstack((part.faces, part.faces[:, ::-1] + len(part.points)))
+        part.points = np.vstack((part.points, part.points))
+        part.normals = np.vstack((part.normals, -part.normals))
+        part.uv = np.vstack((part.uv, part.uv))
+    return part
 
 
 def spar(name, finish, path, radius, end=None, sides=8):

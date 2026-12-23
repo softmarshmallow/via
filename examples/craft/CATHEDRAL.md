@@ -16,6 +16,7 @@ via pack check build/cathedral/pack.toml
 via pack list build/cathedral/pack.toml
 blender -b --factory-startup --python-exit-code 1 -P cathedral.py -- build/long --edit
 via pack check build/long/pack.toml
+python changes.py build/cathedral build/long --protect west.front.panel0
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cathedral "$PWD/build/cathedral" cathedral "$PWD/build/long"
 BLENDER=blender python -m unittest -v test_gallery.Gallery.test_cathedral
 ```

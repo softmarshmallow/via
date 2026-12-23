@@ -31,6 +31,7 @@ and heading in your scene.
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P ship.py -- build/storm --edit
 via pack check build/storm/pack.toml
+python changes.py build/ship build/storm --protect main.course.lift.1
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- ship "$PWD/build/storm"
 BLENDER=blender python -m unittest -v test_gallery.Gallery.test_ship
 ```
@@ -41,7 +42,9 @@ of the original 8.45 m drop. The corners rise 5.577 m, the sun shrinks
 and the ladder behind the sail comes into view. The test compares the
 named parts in `close.json` before grouping by finish, protects the
 other sails, yards, hull and mounts, and requires byte equality on
-rebuilding the original.
+rebuilding the original. The two yard lifts have `main.course` names too.
+They stay fixed. The [regression](test_construction.py) moves one by
+100 mm to demonstrate why protecting the yard alone would miss a fault.
 
 Try leaving one sheet tied to the old corner. This should fail before
 writing any files.

@@ -125,7 +125,7 @@ def wood(name, path, sides=12, ribs=3, finish="bark", steps=3):
 
 
 def combine(name, finish, pieces):
-    # Fine twigs follow their own bough as one editable spray.
+    # Resolve child offsets in the spray's local frame before carrying the spray.
     offset = 0
     faces = []
     for p in pieces:
@@ -134,7 +134,7 @@ def combine(name, finish, pieces):
     return Part(
         name,
         finish,
-        np.vstack([p.points for p in pieces]),
+        np.vstack([p.points + p.at for p in pieces]),
         np.vstack([p.normals for p in pieces]),
         np.vstack([p.uv for p in pieces]),
         np.vstack(faces),
@@ -142,13 +142,19 @@ def combine(name, finish, pieces):
     )
 
 
-def roots(name, foot, radius, height, count, seed):
+def carried(parts, x_mm):
+    """Move a group on the X axis, keeping each attachment's own offset."""
+    for part in parts:
+        yield part.translated((x_mm, 0, 0))
+
+
+def roots(name, foot, radius, height, count, seed, *, east=False):
     """Winding roots fuse into a column, then diverge again at ground level."""
     rng = Random(seed)
     for i in range(count):
         angle = tau * i / count + rng.uniform(-0.22, 0.22)
         distance = radius * rng.uniform(1.75, 3.19)
-        if foot > 0 and cos(angle) < -0.64:
+        if east and cos(angle) < -0.64:
             distance = min(distance, 1.22)
         if cos(angle) > 0.64:
             distance = min(distance, 1.89)
@@ -168,7 +174,7 @@ def roots(name, foot, radius, height, count, seed):
             phase = angle + y * twist + 0.18 * sin(y * 9 + i)
             x, z = spread * cos(phase), spread * sin(phase)
             # The two outer columns have contrasting lean and growth habits.
-            lean = sin(pi * y) * ((-0.34 if foot > 0 else 0.16) + 0.22 * sin(i + 6 * y))
+            lean = sin(pi * y) * ((-0.34 if east else 0.16) + 0.22 * sin(i + 6 * y))
             path.append((foot + x + lean, y * height, z + 0.13 * sin(i + 7 * y), root_radius * size))
         colour = ("root", "ridge", "bark", "bark")[i % 4]
         yield wood(f"{name}.root{i}", path, 15, 3, colour)
@@ -181,12 +187,13 @@ def roots(name, foot, radius, height, count, seed):
             yield wood(f"{name}.root{i}.vein{k}", trail, 7, 0, "crease" if k == -1 else "lichen", 2)
 
 
-def curtain(name, start, end, count, depth, seed):
-    """Each strand starts inside the parent bough and tapers toward its free tip."""
+def curtain(name, start, end, count, depth, seed, *, spreading=False):
+    """On a stretching bough each strand follows its own attachment along X."""
     rng = Random(seed)
     for n in range(count):
         u = rng.random()
         x, y, z = np.array(start) + (np.array(end) - start) * u
+        origin = x if spreading else 0
         drop = depth * rng.uniform(0.28, 1.0) * (0.82 + 0.18 * cos(4 * pi * u))
         size = rng.uniform(0.022, 0.060)
         path = []
@@ -194,19 +201,20 @@ def curtain(name, start, end, count, depth, seed):
             t = i / 6
             path.append(
                 (
-                    x + 0.13 * sin(6 * t + n) * min(1, t * 3) + 0.18 * t * cos(n),
+                    x - origin + 0.13 * sin(6 * t + n) * min(1, t * 3) + 0.18 * t * cos(n),
                     y - drop * t,
                     z + (0.11 * sin(n) + 0.05 * sin(t * 6 + n)) * min(1, t * 3),
                     size * (1 - 0.91 * t),
                 )
             )
-        yield wood(f"{name}.cord{n}", path, 7, 0, "fibre" if n % 2 else "root", 2)
+        strands = [wood(f"{name}.cord{n}", path, 7, 0, "fibre" if n % 2 else "root", 2)]
         if n % 3 == 0:
             trail = [
                 (x + 0.064 * sin(j * 2.5), y, z + 0.06 * cos(j * 2.5), r * 0.62)
                 for j, (x, y, z, r) in enumerate(path)
             ]
-            yield wood(f"{name}.trace{n}", trail, 5, 0, "strand", 2)
+            strands.append(wood(f"{name}.trace{n}", trail, 5, 0, "strand", 2))
+        yield from carried(strands, origin * 1000)
 
 
 def pendant(name, path):
@@ -381,13 +389,16 @@ def heart():
 
 
 def arch(span, obstruct):
+    spring = (0.26, 4.69, 0.13)
+    crest = (span * 0.54, 5.16, -0.28)
+    crop_fraction = 0.53
     yield wood(
         "east.arch",
         [
             (-1.65, 3.49, 0, 0.63),
             (-0.87, 4.24, 0.14, 0.59),
-            (0.26, 4.69, 0.13, 0.5),
-            (span * 0.54, 5.16, -0.28, 0.41),
+            (*spring, 0.5),
+            (*crest, 0.41),
             (span - 0.68, 4.77, -0.08, 0.37),
             (span, 4.56, 0, 0.38),
             (span + 0.7, 4.78, 0.13, 0.27),
@@ -397,27 +408,13 @@ def arch(span, obstruct):
         7,
         steps=4,
     )
-    yield wood(
-        "east.prop",
-        [
-            (span, 0, 0, 0.61),
-            (span + 0.07, 0.37, -0.07, 0.5),
-            (span - 0.13, 1.20, 0.02, 0.38),
-            (span + 0.02, 2.66, 0.03, 0.29),
-            (span - 0.18, 3.61, 0.02, 0.34),
-            (span, 4.56, 0, 0.47),
-        ],
-        32,
-        8,
-    )
-    yield from roots("east", span, 0.46, 4.56, 11, 60)
     yield from pendant(
         "east",
         [
             (-1.42, 3.63, 0.55, 0.18),
             (-0.89, 4.10, 0.61, 0.17),
             (0.21, 4.54, 0.63, 0.145),
-            (span * 0.53, 5.31, 0.08, 0.13),
+            (span * crop_fraction, 5.31, 0.08, 0.13),
             (span - 0.44, 4.92, 0.36, 0.15),
             (span - 0.14, 4.35, 0.39, 0.14),
             (span - 0.47, 3.35, 0.28, 0.13),
@@ -425,18 +422,6 @@ def arch(span, obstruct):
             (span - 0.57, 1.56, 0.44, 0.15),
             (span - 0.37, 0.65, 0.31, 0.21),
             (span - 0.85, 0, 0.48, 0.07),
-        ],
-    )
-    yield from pendant(
-        "east.fork",
-        [
-            (span - 0.37, 5.69, 1.34, 0.089),
-            (span - 0.16, 5.3, 1.01, 0.14),
-            (span + 0.07, 4.88, 0.44, 0.148),
-            (span + 0.19, 4.17, 0.36, 0.184),
-            (span + 0.071, 3.53, 0.17, 0.127),
-            (span - 0.17, 2.94, 0.34, 0.104),
-            (span - 0.05, 2.18, 0.12, 0.067),
         ],
     )
     yield from pendant(
@@ -450,19 +435,10 @@ def arch(span, obstruct):
             (span - 0.05, 3.1, -0.06, 0.082),
         ],
     )
-    yield from curtain("east.fore", (span - 0.18, 5.48, 0.98), (span - 0.7, 6.1, 2.05), 9, 2.13, 36)
-    yield from rosette("east.perch", (span - 0.4, 4.95, 0.24), 0.88, 75)
-    yield from rosette("east.brow", (0.26, 4.99, 0.23), 0.78, 72)
-    yield from fruit("east.harvest", (span - 0.15, 5.4, 1.07), 79)
-    yield from fruit("east.crop", (span * 0.53, 5.25, 0.14), 72)
-    yield from rosette("east.knee", (span + 0.04, 1.14, 0.39), 0.66, 33)
-    yield from rosette("east.toe", (span - 0.41, 0.42, 0.39), 0.65, 30)
-    yield from rosette("east.ankle", (span + 0.3, 0.64, 0.26), 0.49, 73)
-    yield from curtain("east.tassel", (span + 0.7, 4.78, 0.13), (span + 1.4, 5.3, 0.19), 18, 3.61, 49)
-    yield from curtain("east.outer", (span, 4.56, 0), (span + 0.7, 4.78, 0.13), 14, 3.98, 33)
-    yield from curtain(
-        "east.inner", (0.26, 4.69, 0.13), (span * 0.54, 5.16, -0.28), 16, 4 if obstruct else 2.15, 20
-    )
+    yield from carried(prop(), span * 1000)
+    yield from rosette("east.brow", (spring[0], 4.99, 0.23), 0.78, 72)
+    yield from carried(fruit("east.crop", (0, 5.25, 0.14), 72), span * 1000 * crop_fraction)
+    yield from curtain("east.inner", spring, crest, 16, 4 if obstruct else 2.15, 20, spreading=True)
 
 
 def blades(name, finish, leaves, narrow=1):
@@ -657,22 +633,60 @@ def canopy(span):
             (span, 7.89, -0.47, 0.08),
         ],
     )
+
+
+def prop():
+    """Draw the supporting column and everything it carries at local X = 0."""
+    yield wood(
+        "east.prop",
+        [
+            (0, 0, 0, 0.61),
+            (0.07, 0.37, -0.07, 0.5),
+            (-0.13, 1.20, 0.02, 0.38),
+            (0.02, 2.66, 0.03, 0.29),
+            (-0.18, 3.61, 0.02, 0.34),
+            (0, 4.56, 0, 0.47),
+        ],
+        32,
+        8,
+    )
+    yield from roots("east", 0, 0.46, 4.56, 11, 60, east=True)
+    yield from pendant(
+        "east.fork",
+        [
+            (-0.37, 5.69, 1.34, 0.089),
+            (-0.16, 5.3, 1.01, 0.14),
+            (0.07, 4.88, 0.44, 0.148),
+            (0.19, 4.17, 0.36, 0.184),
+            (0.071, 3.53, 0.17, 0.127),
+            (-0.17, 2.94, 0.34, 0.104),
+            (-0.05, 2.18, 0.12, 0.067),
+        ],
+    )
+    yield from curtain("east.fore", (-0.18, 5.48, 0.98), (-0.7, 6.1, 2.05), 9, 2.13, 36)
+    yield from rosette("east.perch", (-0.4, 4.95, 0.24), 0.88, 75)
+    yield from fruit("east.harvest", (-0.15, 5.4, 1.07), 79)
+    yield from rosette("east.knee", (0.04, 1.14, 0.39), 0.66, 33)
+    yield from rosette("east.toe", (-0.41, 0.42, 0.39), 0.65, 30)
+    yield from rosette("east.ankle", (0.3, 0.64, 0.26), 0.49, 73)
+    yield from curtain("east.tassel", (0.7, 4.78, 0.13), (1.4, 5.3, 0.19), 18, 3.61, 49)
+    yield from curtain("east.outer", (0, 4.56, 0), (0.7, 4.78, 0.13), 14, 3.98, 33)
     yield from crown(
         "east.fan",
         [
-            (span + 0.61, 4.73, 0.08, 0.24),
-            (span + 1.46, 5.32, 0.17, 0.17),
-            (span + 1.61, 5.71, -0.41, 0.14),
-            (span + 2.18, 5.94, -0.32, 0.07),
+            (0.61, 4.73, 0.08, 0.24),
+            (1.46, 5.32, 0.17, 0.17),
+            (1.61, 5.71, -0.41, 0.14),
+            (2.18, 5.94, -0.32, 0.07),
         ],
     )
     yield from crown(
         "east.fore",
         [
-            (span - 0.47, 4.76, -0.08, 0.28),
-            (span - 0.18, 5.48, 0.98, 0.22),
-            (span - 0.7, 6.1, 2.05, 0.16),
-            (span - 0.14, 6.36, 2.89, 0.09),
+            (-0.47, 4.76, -0.08, 0.28),
+            (-0.18, 5.48, 0.98, 0.22),
+            (-0.7, 6.1, 2.05, 0.16),
+            (-0.14, 6.36, 2.89, 0.09),
         ],
     )
 

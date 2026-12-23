@@ -1,16 +1,25 @@
 """Export the companion drawings from scratch with the optional Blender executable."""
 
 import filecmp
-import json
 import os
 import subprocess
 import tempfile
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
+import changes
 import compare
 
 HERE = Path(__file__).resolve().parent
+
+
+def storm_edit(before, after):
+    # The cut includes the applique and lashings, but not the spar or its supports.
+    cut = ("cloth", "sheet.", "leech.", "hem", "seam", "lashing", "border", "sun", "ray")
+    permitted = tuple("main.course." + family for family in cut)
+    fixed = [name for name in before["parts"] if not name.startswith(permitted)]
+    return changes.compare(before, after, protected=fixed)
 
 
 @unittest.skipUnless(os.environ.get("BLENDER"), "Set BLENDER to replay the drawings")
@@ -53,10 +62,6 @@ class Gallery(unittest.TestCase):
         for name in sorted(files):
             self.assertTrue(filecmp.cmp(first / name, restored / name, shallow=False), name)
 
-    @staticmethod
-    def parts(folder):
-        return json.loads((folder / "close.json").read_text())["parts"]
-
     def test_meridian(self):
         base = self.draw("meridian", "base")
         self.draw("meridian", "unsupported", "--radius", "172", rejection="lower washer")
@@ -64,14 +69,15 @@ class Gallery(unittest.TestCase):
         for folder in (base, wide):
             points = compare.measure(folder, "close.glb", ["axis", "eye"])
             self.assertEqual(points, {"axis": (0, 18, 0), "eye": (58, -35, -180)})
-        before = self.parts(base)
-        after = self.parts(wide)
-        self.assertEqual(before.keys(), after.keys())
-        for key in before:
-            if key.startswith(("grip.", "scope.", "saddle.", "pivot.")):
-                self.assertEqual(before[key], after[key], key)
-        for key in ("limb.web", "limb.dial", "rib.-30", "index.arm", "index.shoe"):
-            self.assertNotEqual(before[key], after[key], key)
+        before, after = changes.load(base), changes.load(wide)
+        fixed = [k for k in before["parts"] if k.startswith(("grip.", "scope.", "saddle.", "pivot."))]
+        diff = changes.compare(before, after, protected=fixed)
+        self.assertEqual(before["parts"].keys(), after["parts"].keys())
+        self.assertEqual(diff["mounts"], {})
+        for key in ("limb.web", "limb.dial", "rib.-30", "index.arm"):
+            self.assertTrue(diff["parts"][key]["reshaped"], key)
+        for key in ("index.clamp", "index.shoe", "index.fork.1", "index.vermilion"):
+            self.assertEqual(set(diff["parts"][key]), {"moved_mm"}, key)
         self.unchanged(base, self.draw("meridian", "restore"))
 
     def test_rush(self):
@@ -85,31 +91,34 @@ class Gallery(unittest.TestCase):
                 {"foot": (0, 0, 0), "east": (-124, 0, 97), "west": (124, 0, 97), "grip": (0, 0, height)},
             )
         for level in ("close", "play", "far"):
-            before = json.loads((base / (level + ".json")).read_text())["parts"]
-            after = json.loads((high / (level + ".json")).read_text())["parts"]
-            self.assertEqual(before.keys(), after.keys())
-            flare = json.loads((narrow / (level + ".json")).read_text())["parts"]
-            self.assertEqual(after.keys(), flare.keys())
-            fixed = {k for k in after if after[k] == flare[k]}
-            protected = {"hoop108", "bow", "wrap", "end1", "end-1", "end1.rivet", "end-1.rivet"}
-            self.assertEqual(fixed, protected | {k for k in after if k.startswith("cord")})
-            expected = {"bow", "wrap"}
-            if level == "close":
-                expected.update(f"cord{j}" for j in range(17))
-            self.assertEqual({k for k in before if before[k] != after[k]}, expected)
+            before, raised, flare = [changes.load(folder, level) for folder in (base, high, narrow)]
+            self.assertEqual(before["parts"].keys(), raised["parts"].keys())
+            self.assertEqual(raised["parts"].keys(), flare["parts"].keys())
+            fixed = {"hoop108", "bow", "wrap", "end1", "end-1", "end1.rivet", "end-1.rivet"}
+            cords = {f"cord{j}" for j in range(17)} if level == "close" else set()
+            changed = changes.compare(raised, flare, protected=fixed | cords)
+            self.assertEqual(set(raised["parts"]) - changed["parts"].keys(), fixed | cords)
+            diff = changes.compare(before, raised)
+            self.assertEqual(diff["mounts"], {"grip": {"moved_mm": [0, 30, 0]}})
+            self.assertEqual(set(diff["parts"]), {"bow", "wrap"} | cords)
+            for key in cords:
+                self.assertEqual(set(diff["parts"][key]), {"moved_mm"}, key)
         self.unchanged(base, self.draw("rush", "restore"))
 
     def test_cathedral(self):
         base = self.draw("cathedral", "base")
         long = self.draw("cathedral", "long", "--edit")
-        old, new = self.parts(base), self.parts(long)
-        self.assertTrue(old.keys() < new.keys())
-        for name, part in old.items():
-            if name.startswith(("west.", "nave.")):
-                self.assertEqual(new[name], part, name)
-            elif name.startswith("east."):
-                x, y, z = part["at_mm"]
-                self.assertEqual(new[name], dict(part, at_mm=[x, y, z - 12000]), name)
+        old, new = changes.load(base), changes.load(long)
+        fixed = [name for name in old["parts"] if name.startswith(("west.", "nave."))]
+        diff = changes.compare(old, new, protected=fixed)
+        self.assertEqual(diff["mounts"], {"crossing": {"moved_mm": [0, 0, -12000]}})
+        self.assertTrue(old["parts"].keys() < new["parts"].keys())
+        for name in new["parts"]:
+            if name.startswith("east.") or name == "paving.ashlar":
+                self.assertEqual(diff["parts"][name], {"moved_mm": [0, 0, -12000]}, name)
+            if name not in old["parts"]:
+                self.assertTrue(name.startswith(("nave.5.", "nave.6.")), name)
+                self.assertEqual(diff["parts"][name], {"added": True})
         for folder, z in [(base, -42000), (long, -54000)]:
             marks = compare.measure(folder, "close.glb", ["door", "crossing"])
             self.assertEqual(marks, {"door": (0, 0, 0), "crossing": (0, z, 0)})
@@ -119,9 +128,14 @@ class Gallery(unittest.TestCase):
     def test_tourer(self):
         base = self.draw("tourer", "open")
         closed = self.draw("tourer", "closed", "--edit")
-        before, after = self.parts(base), self.parts(closed)
-        self.assertEqual(before, {k: v for k, v in after.items() if not k.startswith("roof.")})
-        self.assertIn("roof.crown", after)
+        before, after = changes.load(base), changes.load(closed)
+        diff = changes.compare(before, after, protected=before["parts"])
+        self.assertEqual(diff["mounts"], {})
+        self.assertIn("roof.crown", diff["parts"])
+        self.assertTrue(
+            all(k.startswith("roof.") and v == {"added": True} for k, v in diff["parts"].items())
+        )
+        self.assertTrue(any(before["triangles"][k] != after["triangles"][k] for k in before["parts"]))
         expected = {
             "front": (0, 1320, 346),
             "rear": (0, -1270, 346),
@@ -139,14 +153,32 @@ class Gallery(unittest.TestCase):
         for folder, x in [(base, 3700), (wide, 5700)]:
             marks = compare.measure(folder, "close.glb", ["origin", "prop"])
             self.assertEqual(marks, {"origin": (0, 0, 0), "prop": (-x, 0, 0)})
-        before, after = self.parts(base), self.parts(wide)
-        self.assertEqual(before.keys(), after.keys())
-        changed = {key for key in before if before[key] != after[key]}
+        before, after = changes.load(base), changes.load(wide)
+        self.assertEqual(before["parts"].keys(), after["parts"].keys())
+        diff = changes.compare(before, after)
+        self.assertEqual(diff["mounts"], {"prop": {"moved_mm": [2000, 0, 0]}})
         # The fern above the spring of the arch stays on the trunk side.
-        moving = {k for k in before if k.startswith("east.") and not k.startswith("east.brow.")}
-        self.assertTrue({"east.arch", "east.prop", "east.inner.cord0", "east.fore.green"} <= changed)
-        self.assertTrue({"trunk", "west.arm", "east.brow.fern"} <= before.keys())
-        self.assertEqual(changed, moving)
+        east = {k for k in before["parts"] if k.startswith("east.") and not k.startswith("east.brow.")}
+        self.assertEqual(set(diff["parts"]), east)
+        self.assertTrue({"trunk", "west.arm", "east.brow.fern"} <= before["parts"].keys())
+        for name, edit in diff["parts"].items():
+            if name.startswith(("east.arch", "east.rear", "east.spire", "east.fold", "east.brace")):
+                self.assertTrue(edit["reshaped"], name)
+            elif name.startswith("east.inner."):
+                self.assertEqual(set(edit), {"moved_mm"})
+                dx, dy, dz = edit["moved_mm"]
+                self.assertTrue(0 < dx < 1080 and dy == dz == 0)
+            else:
+                dx = 1060 if name.startswith("east.crop.") else 2000
+                self.assertEqual(edit, {"moved_mm": [dx, 0, 0]}, name)
+        if find_spec("numpy"):
+            from fit import geometry, integer_mm
+
+            # The supplied mesh passes its own checks. A coarser query can still lose faces.
+            for folder, record in [(base, before), (wide, after)]:
+                with self.assertRaisesRegex(ValueError, "triangle .*integer mm"):
+                    for name, faces in geometry((folder / "close.glb").read_bytes(), record):
+                        integer_mm(name, faces)
         self.draw("banyan", "blocked", "--obstruct", rejection="blocks the passage")
         self.unchanged(base, self.draw("banyan", "restore"))
 
@@ -156,13 +188,14 @@ class Gallery(unittest.TestCase):
         expected = {"keel": (0, 0, 0), "main": (1000, 0, 29000), "bow": (-22200, 0, 8800)}
         for folder in (base, storm):
             self.assertEqual(compare.measure(folder, "close.glb", expected), expected)
-        before, after = self.parts(base), self.parts(storm)
-        self.assertEqual(before.keys(), after.keys())
-        changes = {k for k in before if before[k] != after[k]}
-        self.assertTrue({"main.course.cloth", "main.course.sheet.1", "main.course.sheet.-1"} <= changes)
-        self.assertTrue(all(k.startswith("main.course.") for k in changes), changes)
-        self.assertIn("main.course.yard", before)
-        self.assertNotIn("main.course.yard", changes)
+        before, after = changes.load(base), changes.load(storm)
+        self.assertEqual(before["parts"].keys(), after["parts"].keys())
+        diff = storm_edit(before, after)
+        self.assertEqual(diff["mounts"], {})
+        self.assertTrue(
+            {"main.course.cloth", "main.course.sheet.1", "main.course.sheet.-1"} <= diff["parts"].keys()
+        )
+        self.assertTrue(all(edit.get("reshaped") for edit in diff["parts"].values()))
         self.draw(
             "ship", "broken", "--edit", "--miss-sheet", rejection="main.course.sheet.1 misses its corner"
         )

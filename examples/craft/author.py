@@ -27,13 +27,13 @@ def draw(folder, reach, grip):
 
 
 def break_fit():
-    # Both deliberately broken assemblies keep the same socket marker.
-    for fault in ("arm clearance", "grip.socket"):
+    # All three failures keep the same socket marker.
+    for fault, shift in (("arm clearance", -18), ("Unknown arm clearance", 100), ("grip.socket", 0)):
         parts, mounts = mill(LEVELS[0])
         for i, part in enumerate(parts):
-            if fault == "arm clearance" and part.name == "arm":
+            if shift and part.name == "arm":
                 x = part.points[:, 0]
-                part.points[(x > 30) & (x < 84), 1] -= 18
+                part.points[(x > 30) & (x < 84), 1] += shift
             if fault == "grip.socket" and part.name == fault:
                 parts[i] = pipe(fault, "honey", mounts["socket"], -6, 0, 10, 3, axis="down")
         model, receipt = encode(parts, mounts, "close")

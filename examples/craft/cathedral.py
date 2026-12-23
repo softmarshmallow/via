@@ -15,7 +15,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, tree
+from fit import geometry, probe, tree
 from shapes import Part, plate, turn
 
 PITCH = 6
@@ -658,17 +658,20 @@ def assemble(count):
             -0.74 + layer * 0.18,
             5.36 - layer * 0.8,
         )
+    # The transept steps travel with its doorways. The long plinth stretches.
+    steps = Elevation("paving", (0, 0, centre))
     for hand in (-1, 1):
         for layer in range(4):
-            floor.block(
+            steps.block(
                 STONE,
                 hand * (24 + 1.62),
                 -0.92 + layer * 0.18,
-                centre,
+                0,
                 5.3 - layer * 0.8,
                 -0.74 + layer * 0.18,
                 16.8 - layer * 0.61,
             )
+    yield from steps.parts()
     floor.block("shadow", 0, -0.92, (centre - 18) * 0.5, 31.89, -0.30, 19.7 - centre)
     floor.block("shadow", 0, -0.93, centre, 51.1, -0.316, 16.5)
     floor.block("course", 0, -0.31, (centre - 18) * 0.5, 29.5, 0, 18 - centre)
@@ -697,12 +700,13 @@ def inspect(model, receipt, count):
             pier = tree(parts[name + ".ashlar"])
             bridge = tree(parts[name + ".arch.ashlar"])
             for height in (16250, 21050):
-                for y, start, sign in [(height - 330, 6000, 1), (height - 6870, 15800, -1)]:
-                    arch = bridge.ray_cast((side * start, y, line * 1000), (side * sign, 0, 0))[0]
-                    face = pier.ray_cast((side * 10000, y, line * 1000), (-side * sign, 0, 0))[0]
-                    if arch is None or face is None:
+                for y, start in [(height - 330, 6000), (height - 6870, 15800)]:
+                    seat = probe(
+                        pier, bridge, (side * start, y, line * 1000), (side * 10000, y, line * 1000)
+                    )
+                    if seat is None:
                         raise ValueError(f"{name} missing stone at {y} mm. Restore the landing.")
-                    depth = side * sign * (face.x - arch.x)
+                    depth = -seat.gap
                     if not 200 <= depth <= 800:
                         raise ValueError(
                             f"{name} seat {depth:.1f} mm at {y} mm. Reseat arch 200 to 800 mm into pier."
