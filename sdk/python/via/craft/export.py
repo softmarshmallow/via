@@ -245,7 +245,9 @@ def write_pack(folder, asset, copies):
     folder.mkdir(parents=True, exist_ok=True)
     for name, (model, receipt) in copies.items():
         (folder / (name + ".glb")).write_bytes(model)
-        (folder / (name + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
+        (folder / (name + ".json")).write_text(
+            json.dumps(receipt, indent=2) + "\n", encoding="utf-8", newline="\n")
     files = [level + ".glb" for level in details if level in copies]
     detail = f"detail = {json.dumps(files)}\n" if files else ""
-    (folder / "pack.toml").write_text(f'[asset.{asset}]\nfile = "close.glb"\n{detail}pivot = "origin"\n')
+    (folder / "pack.toml").write_text(
+        f'[asset.{asset}]\nfile = "close.glb"\n{detail}pivot = "origin"\n', encoding="utf-8", newline="\n")

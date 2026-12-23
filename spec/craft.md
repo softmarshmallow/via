@@ -95,7 +95,10 @@ from `close` and any of `play`, `far` to encoded pairs. Validate every pair
 and level before writing. Bind only those copies in that order with the
 origin pivot. The maker owns the differences between levels. Use a fresh
 folder for each build. Old files do not become detail levels by discovery.
-This operation gives no crash recovery guarantee.
+Write the TOML and JSON as UTF-8 with LF line endings on every system.
+This operation gives no crash recovery guarantee. To switch a finished group at
+once, stage it with [`appearance.delivery`](../docs/sdk-workflow.md#select-a-complete-delivery)
+or a host of your own.
 
 `verify(model, record)` checks the pair in memory and returns the glTF
 document and binary payload offset. `load(folder, level="close")` checks

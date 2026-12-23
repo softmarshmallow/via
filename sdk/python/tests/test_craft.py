@@ -140,3 +140,8 @@ class Craft(unittest.TestCase):
         self.assertEqual(list(report["same"]["groups"][0]["owners"]), ["cap", "cover"])
         self.assertEqual(report["opposed"]["pairs"], 0)
         self.assertEqual(report["sha256"], pair[1]["sha256"])
+
+    def test_pack_text_has_the_same_bytes_on_every_system(self):
+        craft.write_pack(self.dest, "panel", {"close": draw(42), "far": draw(42, "far")})
+        for name in ("pack.toml", "close.json", "far.json"):
+            self.assertNotIn(b"\r", (self.dest / name).read_bytes(), name)

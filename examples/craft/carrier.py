@@ -53,7 +53,8 @@ def grip(parent_mm, seat_mm, trim, missing):
 def write(folder, lift=0, missing=False):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "pack.toml").write_text(
-        '[asset.carrier]\nfile="close.glb"\ndetail=["play.glb","far.glb"]\npivot="origin"\n'
+        '[asset.carrier]\nfile="close.glb"\ndetail=["play.glb","far.glb"]\npivot="origin"\n',
+        encoding="utf-8", newline="\n",
     )
     (folder / "close.glb").write_bytes(grip(0, 200, True, False))
     (folder / "play.glb").write_bytes(grip(100 + lift, 100, False, missing))
