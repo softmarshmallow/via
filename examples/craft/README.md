@@ -190,11 +190,12 @@ blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/rush
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cinder "$PWD/build/cinder" meridian "$PWD/build/meridian" rush "$PWD/build/rush"
 ```
 
-Each output folder now contains a 960 × 840 `close.webp` and a separately
-rendered 320 × 280 `close-card.webp`. Compare these at actual size. Only
-the three full-size views belong in [previews](previews), named after
-the drawing. Different graphics drivers can change the pixels. The
-viewer also renders available detail copies at the same framing.
+Each output folder contains a 960 × 840 `close.webp` and a separately
+rendered 320 × 280 `close-card.webp`. Review both at actual size. Keep
+both in [previews](previews) under the drawing name, for example
+[`cinder.webp`](previews/cinder.webp) and [`cinder-card.webp`](previews/cinder-card.webp).
+Different graphics drivers can change the pixels. The viewer also renders
+available detail copies at the same framing.
 
 To use a pack, keep the exported folder together. The counter world in
 the first example shows the two references to change. Set `pack` to the
