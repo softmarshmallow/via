@@ -1,7 +1,7 @@
 # Reviewing a construction edit
 
-This is the contract of the offline [Craft drawings](README.md). It
-uses the ordinary [asset contract](../../spec/assets.md). A maker supplies
+These [Craft drawings](README.md) exercise the [offline Python API](../../spec/craft.md)
+and the ordinary [asset contract](../../spec/assets.md). A maker supplies
 the part names, frames, attachments and permitted changes. A world still
 sees an asset and its measured facts. Other assets need no Craft records.
 
@@ -121,7 +121,7 @@ axis least parallel to the first tangent. It rejects a collapsed cross
 product or successive seam directions a quarter turn or more apart.
 That automatic choice can change when the first tangent changes. For
 a moving frame, rotate an explicit `start` with the path. The projected
-direction also has limits. [section_sides](shapes.py) needs unit tangents
+direction also has limits. [section_sides](../../sdk/python/via/craft/shapes.py) needs unit tangents
 (squared length within 1e−12 of one). A remaining direction of length
 at most the square root of double precision epsilon is unusable. The
 same bound on the sum of adjacent unit directions detects a reversal.
@@ -131,7 +131,7 @@ back far enough to turn a side triangle inward needs another bend
 sample or a different section. This local check cannot detect crossings
 between distant spans or guarantee clearance around the run.
 
-For joint checks in Blender, construct one [Joints](fit.py) per delivered
+For joint checks in Blender, construct one [Joints](../../sdk/python/via/craft/fit.py) per delivered
 copy. The checker reuses a member's triangle tree within that copy.
 Here is one sample from the [excavator](excavator.py) in drawing axes.
 
@@ -159,7 +159,7 @@ the part and the discrepancy. Undo regenerates the original files.
 ## Try the comparison
 
 Run from `examples/craft` with Blender on PATH. The [comparison](changes.py)
-itself needs only Python. Use two directories to keep both exports.
+uses Python and NumPy. Use two directories to keep both exports.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P author.py -- build/run --verify
@@ -268,7 +268,7 @@ asset and pack already express the handoff. Remove the local record and
 a static batch loses its members. Remove the protected set and an
 unrelated rope can move under the sail's name. A shared probe keeps the
 sign and missing-hit rules consistent, while the drawing decides where
-the test applies (R18, R81). The [grid](shapes.py) shares indexing across
+the test applies (R18, R81). The [grid](../../sdk/python/via/craft/shapes.py) shares indexing across
 two surfaces. Seam treatment, back faces, stock dimensions, motion and
 runtime display stay with the maker or engine.
 
@@ -281,7 +281,7 @@ fastener by its centre alone left its slot behind. The door needs two
 turns about different axes. Without the shared frame, every drawing
 would have to compose these turns for origins, points and normals, and
 a protected fitting turning in place would still lack its own signal.
-Keep the arithmetic in the drawings' shared helper. The ordinary asset
+Keep the arithmetic in [Craft](../../spec/craft.md#2-parts-and-frames). The ordinary asset
 already crosses the compiler boundary. The author still specifies the
 pivot, the rigid members, any deformation and the acceptable clearances.
 No inference about a supplied mesh or continuous motion follows.
@@ -402,7 +402,7 @@ for the limits of exact tests on rounded coordinates.
 By [doctrine §4](../../docs/doctrine.md#4-how-a-challenge-is-ruled),
 these second edits warrant reproducible examples. Ordinary
 [assets](../../spec/assets.md) already carry the result. Construction
-records serve these drawings only. The game chooses interaction, collision
+records belong to offline editing. The game chooses interaction, collision
 geometry, simulation, visibility and when to change detail. No pack
 reader needs to reproduce an author's fitting test.
 
@@ -524,7 +524,7 @@ on the rounded model. Examine the joint in the drawing before deciding
 whether either part should yield. Compare the names across edits.
 Changing the tessellation can change both counts and triangle numbers.
 
-The [controls](test_surfaces.py) exercise the example adapter. Without
+The [controls](test_surfaces.py) exercise the Craft inspection. Without
 it each drawing would need to bind owners to grouped geometry, guard
 the unit conversion and collect results. A screw on the [guitar](GUITAR.md)
 shared space with a pearl ray. Inspecting the named pair led the maker

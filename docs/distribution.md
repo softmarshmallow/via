@@ -89,6 +89,15 @@ a Ford edit, trust checks and both workers. The verifier collects all six artifa
 checks filenames, wheel metadata, executable permissions and engine revisions,
 and compares the tracked runtime and SDK files to the checkout byte for byte.
 
+The wheel includes [Craft](../spec/craft.md). Only the wheel carries its
+editable drawings. The inventory in [package.py](../tools/dist/package.py)
+selects the Python files, original finish images, counter, viewer and
+[instructions](../examples/craft/USAGE.md). Previews and generated models
+stay outside the wheel. Blender and Godot remain optional external tools.
+The smoke test copies the installed drawings, runs the SDK panel through
+the installed pack reader and exercises the mount and surface checks
+without Blender. Use the drawing guide for the full Blender suite.
+
 The wheel smoke test also runs the Bellport and surface review Python
 tests in isolated copies. This includes spatial edits, Saffron Passage
 and the slipway. Use the example guides for actual builds and Godot walks.

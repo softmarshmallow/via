@@ -60,6 +60,20 @@ class PackageTest(unittest.TestCase):
             self.assertEqual((root / exporter).read_bytes(), (package.ROOT / exporter).read_bytes())
             self.assertFalse((root / "engines/gltf/test_linear_spans.py").exists())
 
+    def test_craft_drawings_are_wheel_only(self):
+        before = dict(package.runtime_inputs())
+        wheel = dict(package.runtime_inputs(wheel=True))
+        self.assertFalse(any(k.startswith("examples/craft/") for k in before))
+        self.assertEqual({k: wheel[k] for k in before}, before)
+        extra = set(wheel) - set(before)
+        self.assertTrue({"examples/craft/author.py", "examples/craft/counter.toml",
+                         "examples/craft/finishes/cinder.png", "examples/craft/test_craft.py",
+                         "examples/craft/viewer/project.godot", "examples/craft/viewer/preview.gd",
+                         "examples/craft/viewer/capture.gd"} <= extra)
+        for name in extra:
+            self.assertRegex(name, r"^examples/craft/([^/]+\.py|finishes/[^/]+\.png|USAGE\.md|"
+                                   r"counter\.toml|viewer/(project\.godot|capture\.gd|preview\.gd))$")
+
     def test_exporter_must_be_inside_the_installation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -86,6 +100,13 @@ class PackageTest(unittest.TestCase):
                 wheel.writestr(name, b"wrong script")
                 with self.assertRaisesRegex(ValueError, name):
                     build_wheel.verify_inputs(wheel, inputs)
+
+    def test_wheel_rejects_unlisted_drawing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(Path(tmp) / "test.whl", "w") as wheel:
+                wheel.writestr("via/_runtime/examples/craft/draft.py", b"")
+                with self.assertRaisesRegex(ValueError, "draft.py"):
+                    build_wheel.verify_inputs(wheel, {})
 
     def test_runtime_member_selection(self):
         for member in ("bin/python3.12", "python.exe", "lib/python3.12/site.py", "Lib/site.py"):

@@ -20,6 +20,7 @@ on:
       - tools/packgen/packgen.py
       - tools/conformance/via_conformance/gltf_check.py
       - examples/ford/**
+      - examples/craft/**
       - examples/bellport/**/*.py
       - examples/surface-review/*.py
       - examples/court/**

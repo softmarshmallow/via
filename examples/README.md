@@ -15,7 +15,9 @@ Quay's sloping crossroads and Townland's market.
 ## Author a standalone prop
 
 Twenty-four optional [Craft drawings](craft/README.md) build standalone models outside
-the compiler. Open the GLBs directly or use their ordinary Via packs.
+the compiler. [Copy the drawings from a development wheel](craft/USAGE.md) or
+[start with a blank panel](../spec/craft.md#1-one-drawing). Open the GLBs
+directly or use their ordinary Via packs.
 
 | [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
 | --- | --- | --- |

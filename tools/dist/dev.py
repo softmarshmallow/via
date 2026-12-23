@@ -29,10 +29,11 @@ def fingerprint(data):
 def select(new, requested):
     for name in requested:
         p = Path(name)
+        regular = (name.startswith(tuple(root + "/" for root in (*SDK, *package.RUNTIME_PATHS)))
+                   and p.suffix in SUFFIXES and (not name.startswith("sdk/") or p.suffix == ".py"))
         if (name not in new or p.is_absolute() or p.as_posix() != name
                 or any(part.startswith(".") for part in p.parts)
-                or not name.startswith(tuple(root + "/" for root in (*SDK, *package.RUNTIME_PATHS)))
-                or p.suffix not in SUFFIXES or (name.startswith("sdk/") and p.suffix != ".py")):
+                or not (regular or package.craft_input(name))):
             raise ValueError(f"Ineligible new file {name}. Select only reviewed new SDK or runtime files.")
     omitted = sorted(new.difference(requested))
     if omitted:
@@ -42,7 +43,7 @@ def select(new, requested):
 
 
 def inventory(requested):
-    paths = (*SDK, *package.RUNTIME_PATHS)
+    paths = (*SDK, *package.WHEEL_PATHS)
     tracked = set(package.command("git", "ls-files", "-z", "--", *paths).split("\0"))
     new = set(filter(None, package.command(
         "git", "ls-files", "-z", "--others", "--exclude-standard", "--", *paths).split("\0")))
@@ -119,8 +120,8 @@ def check_sources(sources, installed):
     for name, digest in sources.items():
         if name.startswith(("sdk/python/via/", "sdk/python/viasdk/")):
             expected[name.removeprefix("sdk/python/")] = digest
-        elif name != "examples/ford/README.md" and any(
-                name == p or name.startswith(p + "/") for p in package.RUNTIME_PATHS):
+        elif package.craft_input(name) or (name != "examples/ford/README.md" and any(
+                name == p or name.startswith(p + "/") for p in package.RUNTIME_PATHS)):
             expected["via/_runtime/" + name.replace("engines/godot/", "integrations/godot/")] = digest
     compare(expected, {k: v for k, v in installed.items() if k in expected or
                        not k.startswith("via/_runtime/") or

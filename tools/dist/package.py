@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 import tomllib
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON = "3.12.16"
@@ -183,10 +183,22 @@ def rust_notices(root, target, preamble=()):
 # An explicit list excludes local stores, SDK environments, credentials and fetched models.
 RUNTIME_PATHS = ("LICENSE", "ASSETS.md", "lib", "tools/caverns/author.py", "tools/packgen/packgen.py",
                  "examples/ford", "engines/godot/addons/via_loader", "engines/gltf/export.py")
+# Editable drawings accompany the Python package only. Git's explicit glob
+# mode keeps '*' inside one directory, excluding generated and nested files.
+CRAFT_FILES = ("examples/craft/*.py", "examples/craft/finishes/*.png", "examples/craft/counter.toml",
+               "examples/craft/USAGE.md", "examples/craft/viewer/project.godot",
+               "examples/craft/viewer/capture.gd", "examples/craft/viewer/preview.gd")
+WHEEL_PATHS = RUNTIME_PATHS + tuple(":(glob)" + pattern for pattern in CRAFT_FILES)
 
 
-def runtime_inputs(extra=()):
-    tracked = command("git", "ls-files", "-z", "--", *RUNTIME_PATHS).split("\0")
+def craft_input(name):
+    path = PurePosixPath("/") / name
+    return any(path.match("/" + pattern) for pattern in CRAFT_FILES)
+
+
+def runtime_inputs(extra=(), *, wheel=False):
+    paths = WHEEL_PATHS if wheel else RUNTIME_PATHS
+    tracked = command("git", "ls-files", "-z", "--", *paths).split("\0")
     for item in (*tracked, *extra):
         if not item or item == "examples/ford/README.md":
             continue
@@ -196,8 +208,8 @@ def runtime_inputs(extra=()):
         yield item.replace("engines/godot/", "integrations/godot/"), src
 
 
-def copy_inputs(root, release, windows, extra=()):
-    for name, src in runtime_inputs(extra):
+def copy_inputs(root, release, windows, extra=(), *, wheel=False):
+    for name, src in runtime_inputs(extra, wheel=wheel):
         dest = root / name
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(src, dest)

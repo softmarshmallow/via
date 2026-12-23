@@ -13,8 +13,8 @@ class Fits(unittest.TestCase):
 
         self.faces = {"pin": object(), "bush": object()}
         self.joints = Joints(self.faces, "play")
-        self.tree = self.enterContext(patch("fit.tree"))
-        self.probe = self.enterContext(patch("fit.probe"))
+        self.tree = self.enterContext(patch("via.craft.fit.tree"))
+        self.probe = self.enterContext(patch("via.craft.fit.probe"))
 
     def check(self, gap, target=3, tolerance=0.15, end=(12, 0, 0)):
         self.probe.return_value = None if gap is None else SimpleNamespace(gap=gap)
@@ -103,7 +103,7 @@ class Access(unittest.TestCase):
         }
         self.poses = [Frame(at=(x, 0, 0)) for x in (3, 2, 3)]
         self.pairs = [("b", "other"), ("a", "low"), ("b", "high")]
-        self.build = self.enterContext(patch("fit.tree"))
+        self.build = self.enterContext(patch("via.craft.fit.tree"))
 
         def index(triangles):
             x = triangles[0, 0, 0]

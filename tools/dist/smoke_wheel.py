@@ -41,6 +41,7 @@ assert reply["id"] == 1 and reply["result"]["protocol"] == via.PROTOCOL, reply
 assert reply["result"]["sdk"] == {"name": "via-step", "version": sys.argv[2]}, reply
 assert via.runtime_path() == Path(via.__file__).resolve().parent / "_runtime"
 assert via.runtime_path().resolve().is_relative_to(prefix), via.runtime_path()
+assert "via.craft" not in sys.modules and "bpy" not in sys.modules
 for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boundary"):
     library = via.library(name)
     assert via.library(name) is library
@@ -48,6 +49,18 @@ for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boun
 exporter = via.runtime_path() / "engines/gltf/export.py"
 assert any(f.locate() == exporter for f in files("libvia")), f"Missing from libvia RECORD: {exporter}"
 print(json.dumps([via.__version__, str(via.runtime_path())]))
+"""
+
+CRAFT_CHECK = """\
+import os
+from pathlib import Path
+import sys
+import unittest
+
+from via import craft
+assert Path(craft.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+os.environ["VIA_BIN"] = sys.argv.pop(1)
+unittest.main(module=None)
 """
 
 
@@ -95,6 +108,14 @@ def smoke_wheel(wheel, work):
     print(output, flush=True)
     count = re.search(r"Ran (\d+) tests", output)
     require(count and int(count[1]) >= 40, "Incomplete SDK suite")
+    # Exercise the editable copy from this wheel, including the installed CLI.
+    drawings = shutil.copytree(bundle / "examples/craft", work / "craft")
+    output = run(python, "-IB", "-c", CRAFT_CHECK, script("via"), "discover", "-v", "-s", drawings)
+    print(output, flush=True)
+    for case in ("test_parent_lift_and_undo", "test_command_selects_one_copy"):
+        # The CLI can print diagnostics between the test name and the result.
+        ran = any(line.startswith(case + " (") and " ... skipped" not in line for line in output.splitlines())
+        require(ran, f"Missing installed Craft case {case}")
     # These examples bind the installed libraries. Keep the checkout and
     # other examples off their import path, including in worker processes.
     for example, modules in (("bellport", ("test_spatial", "test_passage")),

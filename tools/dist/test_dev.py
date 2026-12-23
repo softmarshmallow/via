@@ -30,6 +30,20 @@ class DevelopmentTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dev.select({name}, [name])
 
+    def test_craft_wheel_inputs(self):
+        files = {"examples/craft/rail.py", "examples/craft/finishes/oak.png",
+                 "examples/craft/USAGE.md", "examples/craft/viewer/project.godot"}
+        self.assertEqual(dev.select(files, files), sorted(files))
+        for path in ("readme.md", "build/extra.py", "viewer/notes.gd", "previews/card.webp"):
+            name = "examples/craft/" + path
+            with self.assertRaisesRegex(ValueError, "Ineligible"):
+                dev.select({name}, [name])
+        sources = {key: "digest" for key in files}
+        installed = {"via/_runtime/" + name: digest for name, digest in sources.items()}
+        dev.check_sources(sources, installed)
+        with self.assertRaisesRegex(ValueError, "rail.py"):
+            dev.check_sources(sources, {**installed, "via/_runtime/examples/craft/rail.py": "old"})
+
     def test_worker_bytes_match_host(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

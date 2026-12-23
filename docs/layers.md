@@ -28,8 +28,9 @@ Three rules hold between them.
 The first two layers are the domain's and are kept in the ledger. The last three are ours and
 are kept in the folders named.
 
-[Via Craft](charter.md#via-craft) (R86) works outside the world build. Its reference
-drawings can use the review libraries and export an [ordinary pack](../spec/assets.md).
+[Via Craft](charter.md#via-craft) (R86) works outside the world build. The [Python SDK](../spec/craft.md)
+provides construction, edit comparison and optional inspection of static copies.
+The reference drawings set the design, bind finishes and export an [ordinary pack](../spec/assets.md).
 The compiler reads the pack and its assets independently of the authoring tools.
 This offline authoring layer adds no ring, world document layer or build step.
 
@@ -85,7 +86,7 @@ source cites it most (counted 2026-11-18).
 | `crates/via-model` | mechanisms | model | The eleven nouns: fields, features, kinds, authority, rules, surfaces, identity, composition |
 | `crates/via-proto` | mechanisms | door | The step protocol |
 | `crates/via-step` | mechanisms | door | A step's side of the protocol, for a program written in Rust |
-| `sdk/python` | mechanisms | door | The SDK: a step's side of the protocol in Python |
+| `sdk/python` | mechanisms | door | Python step protocol, host tools and optional offline Craft API |
 | `crates/via-cli` | mechanisms | command | The `via` program |
 | `lib/land` | concepts | library | The ground and what is levelled into it |
 | `lib/terrain` | concepts | library | The land settled under a few stated facts |
@@ -99,7 +100,7 @@ source cites it most (counted 2026-11-18).
 | `lib/map` | concepts | library | What a game reads from the world that changes no field |
 | `lib/review` | concepts | library | Where a build is judged from, measures beside the eye and overlap of final draw faces |
 | `lib/packs` | worlds | world | The starter and primitive packs: imported assets with their facts |
-| `examples` | worlds | world | Worlds and authoring examples. [Craft](../examples/craft/README.md) keeps its reference drawings, finishes, export and fitting checks here. The asset contract stays in the format. |
+| `examples` | worlds | world | Worlds and authoring examples. [Craft](../examples/craft/README.md) keeps its reference drawings, finishes and object-specific fit checks here. The asset contract stays in the format. |
 | `spec/vocabulary.md` | mechanisms | contract | The eleven nouns and every key; read mostly by `via-doc` |
 | `spec/numbers.md` | mechanisms | contract | Numbers; read mostly by `via-num` |
 | `spec/diagnostics.md` | mechanisms | contract | Diagnostics; read mostly by `via-cli` and `via-diag` |
@@ -122,6 +123,7 @@ source cites it most (counted 2026-11-18).
 | `spec/derived.md` | mechanisms | contract | Derived results; read mostly by `via-cli` and `via-model` |
 | `spec/composition.md` | mechanisms | contract | Composition; read mostly by `via-model` |
 | `spec/assets.md` | mechanisms | contract | Assets and packs; read mostly by `via-model` |
+| `spec/craft.md` | concepts | contract | Offline construction, edit comparison and delivery through ordinary packs |
 | `spec/build.md` | mechanisms | contract | The build directory; read mostly by `via-cli` and `via-model` |
 | `spec/protocol.md` | mechanisms | contract | The step protocol; read mostly by `via-cli` |
 | `spec/conformance.md` | - | proof | What a conformance case is |

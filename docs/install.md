@@ -86,6 +86,12 @@ directory. The console commands locate these files automatically.
 | [Static glTF exporter](#export-a-static-glb) (since 1.0.0a1) | `engines/gltf/export.py` |
 | [Godot reader](../engines/godot/README.md) | `integrations/godot/addons/via_loader/` |
 
+[Development wheels](distribution.md#local-wheel-development) from this checkout
+also contain the [offline Craft SDK](../spec/craft.md) and editable drawings
+under `examples/craft/`. Run `python -c "import via.craft; print(via.craft.__file__)"`
+before following the [drawing guide](../examples/craft/USAGE.md). The published
+1.0.0a2 wheel predates Craft. Local builds may have that same version number.
+
 To install the reader in a Godot project, copy the entire `via_loader` directory into the
 project's `addons/` directory. Keep that copy under version control. For package upgrades,
 test the new version in a separate environment before switching projects that reference

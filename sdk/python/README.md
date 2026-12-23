@@ -38,6 +38,26 @@ including exception and class identities. `python -m via` runs the compiler.
 `python -m viasdk` launches a step. The compiler supplies the matching SDK and uses
 the wheel's Python environment unless you explicitly configure another interpreter.
 
+## Author an object offline
+
+Development wheels with `via.craft` can make a static object independently
+of a world. The published 1.0.0a2 wheel predates this module. Check the
+installed files, especially when testing a same-version local build.
+
+```python
+from via import craft
+
+rows = [[(0, y, 0), (30, y, 0)] for y in (0, 6)]
+arm = craft.grid("arm", "plain", rows, row_first=False)
+copy = craft.encode([arm], {"tip": (30, 0, 0)})
+craft.write_pack("build/arm", "arm", {"close": copy})
+```
+
+Check the result with `via pack check build/arm/pack.toml`. For the editable
+drawings and optional Blender launcher, open
+`via.runtime_path() / "examples/craft/USAGE.md"`. Ordinary pack users
+need no authoring tools or construction records.
+
 ## Build from Python
 
 Use `from via import host` to build and check worlds from an installed

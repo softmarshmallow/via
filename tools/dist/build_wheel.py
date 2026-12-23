@@ -31,6 +31,9 @@ def verify_inputs(wheel, inputs):
     entries = set(names)
     if len(names) != len(entries):
         raise ValueError(f"Duplicate entries in {wheel.filename}")
+    for name in entries - inputs.keys():
+        if name.startswith("via/_runtime/examples/craft/"):
+            raise ValueError(f"Unexpected {name} in {wheel.filename}")
     for name, source in inputs.items():
         if name not in entries or wheel.read(name) != source.read_bytes():
             raise ValueError(f"Missing or modified {name} in {wheel.filename}")
@@ -41,7 +44,7 @@ def verify(folder, version, commit, targets, *, sdk_extra=(), runtime_extra=(), 
     if {p.name for p in folder.iterdir() if not p.name.startswith(".")} != expected.keys():
         raise ValueError(f"Expected exactly {sorted(expected)} in {folder}")
     root = "via/_runtime/"
-    inputs = {root + name: src for name, src in package.runtime_inputs(runtime_extra)}
+    inputs = {root + name: src for name, src in package.runtime_inputs(runtime_extra, wheel=True)}
     tracked = package.command("git", "ls-files", "-z", "--", "sdk/python/via", "sdk/python/viasdk")
     for item in (*tracked.split("\0"), *sdk_extra):
         if item:
@@ -60,7 +63,9 @@ def verify(folder, version, commit, targets, *, sdk_extra=(), runtime_extra=(), 
                 info = wheel.getinfo(root + "bin/" + exe + (".exe" if system == "windows" else ""))
                 if not info.file_size or (system != "windows" and not (info.external_attr >> 16) & 0o111):
                     raise ValueError(f"Expected executable {exe} in {filename}")
+            wheel.getinfo("via/craft/__init__.py")
             for name in ("LICENSE", "ASSETS.md", "THIRD_PARTY_NOTICES", "notices/COPYRIGHT-library.html",
+                         "examples/craft/USAGE.md", "examples/craft/viewer/project.godot",
                          "lib/packs/primitive.toml", "examples/ford/world.toml", "tools/caverns/author.py",
                          "tools/packgen/packgen.py", "integrations/godot/addons/via_loader/loader.gd",
                          "engines/gltf/export.py"):
@@ -108,7 +113,7 @@ def build(folder, version, commit, *, sdk_extra=(), runtime_extra=(), local=None
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original, dest)
         root = source / "via/_runtime"
-        package.copy_inputs(root, release, system == "windows", runtime_extra)
+        package.copy_inputs(root, release, system == "windows", runtime_extra, wheel=True)
         package.rust_notices(root, target)
         (root / "via-distribution.json").write_text(
             json.dumps(manifest(system, arch, commit, local), sort_keys=True) + "\n",

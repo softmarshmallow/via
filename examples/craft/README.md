@@ -7,9 +7,11 @@ lives in [mill.py](mill.py). The [pack](../../spec/assets.md) takes three
 ordinary GLBs. You can use the same contract for independently made models.
 
 [Via Craft](../../docs/charter.md#via-craft) is Via's optional offline authoring layer.
-Run these reference drawings from the checkout. Their Python helpers and construction
-records are local to the examples. The installed Via package supplies the compiler and
-review libraries.
+Use the checkout below or [copy these drawings from a wheel](USAGE.md).
+The [Python SDK](../../spec/craft.md) supplies the shapes, frames, static export
+and inspection. The drawings choose dimensions, finishes and fit requirements.
+Start with the [plain Python panel](../../spec/craft.md#1-one-drawing) to make
+an object without Blender or this gallery.
 
 Start here for replaceable parts. Then try [Meridian Arc 17](MERIDIAN.md)
 for a precision fit or [Rush](RUSH.md) for a woven form. For larger models
@@ -67,7 +69,7 @@ yield plate("case", "wood", rect(0, 59, 129, 94, 5), -63, 63, 2, steps=roll)
 ```
 
 1. Add the drawer in front and turn the punched grilles to face each side.
-   In [shapes.py](shapes.py), `plate` accepts a boundary and separate holes.
+   In [shapes.py](../../sdk/python/via/craft/shapes.py), `plate` accepts a boundary and separate holes.
    Keep their bevels clear of each other. These drawings use simple contours.
 2. Follow the hopper wall down and back up in `hopper`. Each station of
    `turn` is a distance along the axis and a radius, in mm. The drawing
@@ -153,9 +155,9 @@ rays, strength, arbitrary imports and moving clearances unverified.
 
 ### Inspect competing draw surfaces
 
-After making the mill, run these commands with Python 3.12, NumPy and
-the [installed libvia wheel](../../docs/install.md) that supplies
-`via.library("review.surfaces")` (tested with 1.0.0a2).
+After making the mill, use a [development wheel](../../docs/distribution.md#local-wheel-development)
+containing both `via.craft` and `via.library("review.surfaces")`.
+The published 1.0.0a2 wheel has the review library alone.
 
 ```sh
 python surfaces.py build/mill
@@ -219,8 +221,10 @@ maker supplies. Ordinary functions and the existing measurements suffice.
 The maker owns shape, protected joints and simplifications. Via carries
 pack facts and changes to them (R30, R75). A meeting of instance mounts
 (R76) answers a different question from bearing on finished faces (R81).
-The engine owns motion and display. These local scripts add no SDK,
-mandatory pack checks, compiler concepts or requirements on other makers.
+The engine owns motion and display. [Challenge 156](../../docs/challenges.md)
+shares the arithmetic and the construction record through `via.craft`.
+The mill's bearing decision stays in [fit.py](fit.py). A supplied model
+can enter the same pack with no drawing or record.
 
 
 ## Reproduce the gallery
