@@ -71,7 +71,10 @@ the tabs with a 0.45 ± 0.02 mm gap at each of three probes.
 Insert along −Z by 8 mm in 2 mm steps. Turn counterclockwise in 5° steps
 to lock. At these 14 poses, Blender's triangle trees test the lugs and
 throat against tabs, seat and shoulder, plus the lever against the
-release. Checking only the final fit loses the blocked turn. The maker
+release. Keep the [ordered results](CONSTRUCTION.md#which-part-hits-first)
+through the last pose so the failure can also tell you whether the
+three endpoints clear the button. Checking only the final fit loses
+the blocked turn. The maker
 chooses the path, opposing members and allowed contact. Existing frames,
 gap checks and triangle trees suffice here. A pack check alone gives no
 path evidence. These samples can miss a crossing between steps, complete

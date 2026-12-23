@@ -77,6 +77,21 @@ above the floor. The seated blade clears it by 6 mm, but the lowered
 blade crosses `load.brace` during entry. Omit `--jam` to bring the
 stop back to 43 mm. Missing required geometry makes the fit unknown.
 
+## Which stop needs attention first?
+
+Try two raised stops on the same pallet. Run the failures separately.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/both --jam --stop
+blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/late --stop
+```
+
+The first command should report the right blade at −750 mm. Lower
+that brace by dropping `--jam`. The left blade now reaches `load.stop`
+at −350 mm. Remove `--stop` to finish the repair. Testing the entire
+left path before the right used to report the later hit first. Both
+blades now advance together in [travel order](CONSTRUCTION.md#which-part-hits-first).
+
 ## Follow the transfer
 
 ```sh

@@ -103,8 +103,53 @@ class Construction(unittest.TestCase):
         self.assertGreater(triangles[0, 1, 0], 0.099)
         with self.assertRaisesRegex(ValueError, "foot.*triangle 0.*mm"):
             integer_mm("foot", triangles)
-        with self.assertRaisesRegex(ValueError, "foot.*triangle 0"):
+        with self.assertRaisesRegex(ValueError, "foot triangle 0 has no area in GLB float32 metres"):
             self.draw(replace(near, at=(1e8, 0, 0)))
+
+    def test_placed_winding_after_rounding(self):
+        import numpy as np
+        from fit import geometry
+        from shapes import Frame
+
+        def strip(rise, at):
+            part = replace(
+                self.foot,
+                name="trim",
+                points=np.array([[0, 0, 0], [5, 0, 0], [2, rise, 0]], float),
+            )
+            return next(Frame.turn("z", 55, at).carry([part]))
+
+        # Rounding creates the same nonzero face from a narrow tip and a straight edge.
+        far = (55000, 20000, 0)
+        for rise, problem in [(0.001, "reversed"), (0, "unknown")]:
+            with (
+                self.subTest(rise=rise),
+                self.assertRaisesRegex(ValueError, f"trim triangle 0.*{problem}.*GLB float32.*refit"),
+            ):
+                self.draw(self.foot, strip(rise, far))
+        for part in (strip(0.001, (0, 0, 0)), strip(0.01, far)):
+            a, b, c = dict(geometry(*self.draw(part)))["trim"][0]
+            self.assertGreater(np.cross(b - a, c - a)[2], 0)
+
+    def test_placed_backs_and_custom_shading(self):
+        import numpy as np
+        from fit import geometry
+        from shapes import Frame
+
+        # A deliberate back shares the front's shading normals.
+        panel = replace(self.foot, faces=np.array([[0, 1, 2], [2, 1, 0]]))
+        (turned,) = Frame.turn("x", 180).carry([panel])
+        front, back = dict(geometry(*self.draw(turned)))["foot"]
+        np.testing.assert_array_equal(back, front[::-1])
+        self.assertLess(np.cross(front[1] - front[0], front[2] - front[0])[2], 0)
+
+    def test_nonfinite_face(self):
+        import numpy as np
+
+        points = self.foot.points.copy()
+        points[1, 0] = np.nan
+        with self.assertRaisesRegex(ValueError, "foot triangle 0 has non-finite positions"):
+            self.draw(replace(self.foot, points=points))
 
     def test_storm_edit_protects_the_lift(self):
         from export import encode

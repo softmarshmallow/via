@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from export import encode, write_pack
-from fit import geometry, probe, tree
+from fit import crossings, geometry, probe, tree
 from shapes import Frame, disk, inset, pipe, plate, rect
 
 PAINT = {
@@ -18,6 +18,7 @@ PAINT = {
     "amber": ("FFA327", 0.20, 0.26, None, 0.86),
 }
 HINGES = (310, 1150, 2070)
+SWING = 58
 
 
 def surround(name, finish, outline, width, lo, hi, bevel):
@@ -127,11 +128,50 @@ def handle(side, hand):
     yield disk(side + "tip", "brass", tip(hand), -21, 21, 21, 4)
 
 
-def inspect(model, receipt, feet):
+def stand(x):
+    """A floor sign on the approach side of the entrance."""
+    at = (x, 0, 345)
+    yield disk("stand.foot", "iron", at, -36, 0, 134, 10, "down")
+    yield disk("stand.socket", "brass", at, -112, -36, 42, 6, "down")
+    yield disk("stand.post", "bronze", at, -1040, -112, 21, 3, "down")
+    outline = rect(x, 1110, 324, 182, 32)
+    yield plate("stand.board", "pine", outline, 322, 368, 5)
+    yield surround("stand.rim", "brass", inset(outline, 10), 7, 368, 372, 1)
+    for i in (-1, 0, 1):
+        yield plate(
+            f"stand.mark{i}", "honey", rect(0, 0, 28, 28), 368, 374, 2, pos=(x + i * 65, 1110, 0), yaw=45
+        )
+
+
+def swing_path(triangles, owners, side, pivot, opened):
+    # Turn the exported leaf around its own pin. The opposite leaf stays as drawn.
+    hand, other = (-1, "right.") if side == "left" else (1, "left.")
+    angles = range(0, SWING + 1, 2) if opened else [0]
+    poses = []
+    for angle in angles:
+        turn = Frame.turn("y", hand * (angle - angles[-1]))
+        offset = tuple(a - b for a, b in zip(pivot, turn.point(pivot), strict=True))
+        poses.append(Frame(turn.rotation, offset))
+    # Select by the original owners, even if a delivered surface is missing.
+    moving = [k for k in owners if k.startswith(side + ".")]
+    fixed = ["frame.sill"] + [k for k in owners if k.startswith((other, "stand."))]
+    pairs = [(part, obstacle) for part in moving for obstacle in fixed]
+    hits = list(crossings(triangles, "close", pairs=pairs, poses=poses))
+    if hits:
+        first = hits[0]
+        ends = "blocked" if any(h.pose in (0, len(poses) - 1) for h in hits) else "clear"
+        raise ValueError(
+            f"{side} swing at {angles[first.pose]} deg. {first.moving} crosses {first.fixed}. "
+            f"Endpoints {ends}. Move the stand or refit the leaf."
+        )
+
+
+def inspect(model, receipt, feet, opened):
     triangles = dict(geometry(model, receipt))
     gaps = []
     for side in ["left", "right"]:
         x, _, z = receipt["mounts"][side + "_pin"]["at_mm"]
+        swing_path(triangles, receipt["parts"], side, (x, 0, z), opened[side])
         # The centre of the symmetric end button stays at its marker through both turns.
         tip = triangles[side + ".handle.tip"].reshape(-1, 3)
         centre = (tip.max(axis=0) + tip.min(axis=0)) / 2
@@ -161,13 +201,16 @@ def inspect(model, receipt, feet):
 
 def draw(args):
     parts = list(portal())
+    if args.stand is not None:
+        parts.extend(stand(args.stand))
     mounts = {}
     feet = {}
-    for hand, side, swing in [(1, "left", args.edit), (-1, "right", args.right)]:
+    opened = {"left": args.edit, "right": args.right}
+    for hand, side in [(1, "left"), (-1, "right")]:
         name = side + "."
         # hand * X points from each hinge line towards the meeting edges.
         pivot = (-hand * 902, 0, 45)
-        leaf = Frame.turn("y", -hand * 58 if swing else 0, at=pivot)
+        leaf = Frame.turn("y", -hand * SWING if opened[side] else 0, at=pivot)
         moving = list(joinery(name, hand, args.swap and side == "left"))
         for i in range(len(HINGES)):
             fixed, joint = hinge(name, hand, i, args.misfit and side == "left" and i == 1)
@@ -187,7 +230,7 @@ def draw(args):
         mounts[side + "_spindle"] = leaf.point(spindle)
         mounts[side + "_grip"] = leaf.point(lever.point(tip(hand)))
     model, receipt = encode(parts, mounts, "close", palette=PAINT)
-    inspect(model, receipt, feet)
+    inspect(model, receipt, feet, opened)
     write_pack(args.folder, "door", {"close": (model, receipt)})
     print(len(parts), "parts", sum(len(p.faces) for p in parts), "triangles", receipt["sha256"])
 
@@ -200,4 +243,5 @@ if __name__ == "__main__":
     parser.add_argument("--right", action="store_true", help="swing the right leaf")
     parser.add_argument("--swap", action="store_true", help="ventilate the left panel")
     parser.add_argument("--misfit", action="store_true", help="offset the middle left knuckle")
+    parser.add_argument("--stand", type=int, metavar="X", help="place a sign at X mm from the centre")
     draw(parser.parse_args(sys.argv[sys.argv.index("--") + 1 :]))

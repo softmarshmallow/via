@@ -374,15 +374,12 @@ poses both clear the button. Removing the intermediate tests accepts
 both bad edits. Checking every pair indiscriminately would also reject
 deliberate contact. A missing lug or brace leaves the answer unknown.
 
-**What is still manual?** Each maker writes the list of member pairs,
-the pose sequence and the failure message naming the first crossing.
-Both drawings can reuse [frames](shapes.py), [joint samples and triangle
-trees](fit.py). A shared loop would remove two small searches. It would
-still need the maker to distinguish a channel from a bearing, a seated
-gap from travel clearance and an absent part from an empty passage.
-The samples can miss full containment and collisions between poses.
-A further case with the same input and reporting needs would be worth
-testing before sharing the search.
+**What is still manual?** Each maker chooses the member pairs, the
+pose sequence and the repair. Only the maker can distinguish a channel
+from a bearing, a seated gap from travel clearance and an absent part
+from an empty passage. The original two searches agreed for a single
+obstruction. A [second stop](#which-part-hits-first) exposed the cost
+of writing them separately.
 
 The [stair](test_escape.py) already has another answer. Use
 `review.geometry` for a prescribed strip and support line through static
@@ -408,3 +405,95 @@ these second edits warrant reproducible examples. Ordinary
 records serve these drawings only. The game chooses interaction, collision
 geometry, simulation, visibility and when to change detail. No pack
 reader needs to reproduce an author's fitting test.
+
+## Ordered access and export checks
+
+[Challenge 151](../../docs/challenges.md) concerns this example's own
+drawings and writer. The [asset format](../../spec/assets.md) stays
+independent of these checks.
+
+### Which part hits first?
+
+In [fit.py](fit.py), give `crossings` one copy's named triangles in
+mm, its level, moving and fixed name pairs, and a nonempty ordered
+sequence of [frames](shapes.py). Each frame moves the same rigid group
+from its supplied pose. These are absolute poses, never accumulated
+deltas. Frame zero means the first pose in the sequence.
+
+For example, let a right blade meet its brace at −750 mm and a left
+blade meet a stop at −350 mm. Approach from −1,100 mm in 50 mm steps.
+Report the right blade first at index 7, even with the left blade
+listed first. Yield each crossing pair once per pose, in pose order
+then by moving and fixed name. A repeated pose is a separate sample.
+The caller may stop on the first result or retain later evidence.
+
+Require the poses, pairs and every named surface before reporting a
+result. An empty selection or missing evidence leaves access unknown.
+Keep intentional contact out of the crossing pairs and check it with
+separate samples. A result describes triangle intersections at the
+supplied poses only. A clear sample can miss containment or a collision
+between samples.
+
+The [camera](camera.py) keeps later results to check whether the
+endpoints also fail. The [forklift](forklift.py) needs only the first
+pair. Both use the same order. Without it, testing one whole blade
+before the next put the second obstruction first. One index per fixed
+part and one per moving part at each sample serve all its pairs.
+
+On the [double doors](DOOR.md#a-stand-in-the-swing), the same search
+turns the leaf about an off-centre pin. A sign catches either handle
+at 16° with clear endpoints. The drawing supplies the extra translation
+that keeps the pin still, the angle spacing, and which leaf is fixed.
+Neither the search nor the pack needs to know what a hinge is.
+See the [order controls](test_fit.py), [two stops](test_forklift.py)
+and [mirrored signs](test_door.py).
+
+### Preserve a face through export
+
+The [writer](export.py) must preserve a drawing's face direction after
+placing and grouping its parts. Compare geometric area vectors in the
+same axes. Rotate the local triangle before adding its origin and
+compare with the actual float32 positions in the GLB. Keep the
+zero-area check. A negative dot product signals reversal. Zero or
+nonfinite evidence leaves the direction unknown. Reject either with
+the owner, local triangle and a repair. Preserve deliberate backs.
+Shading normals and a camera view cannot decide winding.
+
+Try (0, 0, 0), (5, 0, 0), (2, 0.001, 0) mm in a part turned 55° about Z
+at (55000, 20000, 0) mm. Its signed double area changes from +0.005
+to about −0.00203 mm². Move it nearer the origin or give the last point
+a 0.01 mm rise. Both repairs retain the orientation.
+
+An area check alone missed this. Without the [writer check](test_construction.py)
+each maker would have to retain a reference direction until readback.
+Keep the [lens inscription test](test_camera.py) too. It knows which
+way the lettering must face even if the source itself is wrong.
+
+### What a surface count means
+
+An optional trial used [surface review](../surface-review/README.md)
+on one close export of each of the twenty drawings. Read the GLB and
+its [paired records](changes.py) through `fit.geometry`. Give each
+`review.surfaces.Face` the member name and triangle number within
+that member in this build. Keep the whole copy in one frame.
+
+Rounding from the delivered positions directly to integer micrometres
+introduces up to half a micrometre per axis. Allow 1 µm per face for
+that rounding alone. Check that conversion preserves area and direction.
+The step between adjacent float32 values already reaches about 122 µm
+near the far end of the shipyard. A finer reporting grid cannot recover
+lost detail.
+
+With zero additional proximity allowance the trial found 25,584
+same-facing triangle pairs across ten drawings. The cathedral alone
+accounted for 20,125. Opposed pairs were counted separately. A known
+fault on the truck at deposit gave 108 same-facing pairs before refitting
+and zero after. These are unresolved candidates on the rounded grid.
+Many can refer to the same two members. Neither an overlap nor a zero
+count settles what a player sees.
+
+Keep this inspection optional. The [review library](../../lib/review/surfaces.py)
+already measures the patches. A mandatory pass would need to infer
+exposure and ownership from geometry alone. The maker decides which
+boundaries are shared and the host supplies rendering evidence
+([R81 and R83](../../docs/doctrine.md)).

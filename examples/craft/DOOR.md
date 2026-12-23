@@ -73,5 +73,31 @@ Omit `--misfit` to centre the bore. This drawing checks the
   marker within 0.001 mm. A differently shaped tip needs its own datum.
 
 A missed surface leaves the measurement unknown and stops export.
-These tests sample individual poses. They leave the full swing path,
-mechanical strength and passage for a player unverified.
+These pin and sill measurements apply to the displayed pose.
+
+## A stand in the swing
+
+Check each requested swing against the other leaf in its displayed pose,
+the sill and an optional freestanding sign. Keep the handles attached.
+Use the actual grouped triangles, rotating about the fixed hinge pin in
+2° steps from closed to 58°. No request to swing means check just the
+displayed pose. The handle angle stays fixed throughout each test.
+
+Add `--stand -300` to put the sign 300 mm left of centre. The closed
+door and the fully opened leaf both clear it. Add `--edit` to test
+the intervening angles. The first crossing is the inlay on the left
+handle against the board at 16°. With the same
+stand, opening only the right leaf must succeed. Mirror both choices
+to check the other hand, or move the stand outside the sweep with
+`--stand -1200` and open both leaves. Omit the stand to undo.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P door.py -- build/parked --stand -300
+# Expected to fail before writing the pack.
+blender -b --factory-startup --python-exit-code 1 -P door.py -- build/blocked --stand -300 --edit
+blender -b --factory-startup --python-exit-code 1 -P door.py -- build/clear --stand -1200 --edit --right
+```
+
+These are [ordered samples](CONSTRUCTION.md#which-part-hits-first)
+of one moving group at a time. They cannot establish clearance between
+samples, simultaneous motion, structural strength or travel by a player.

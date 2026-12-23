@@ -88,3 +88,60 @@ class Fits(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "tolerance"):
             self.check(3, tolerance=-1)
         self.probe.assert_not_called()
+
+
+@unittest.skipUnless(find_spec("numpy"), "NumPy is needed for the mesh controls")
+class Access(unittest.TestCase):
+    def setUp(self):
+        import numpy as np
+        from shapes import Frame
+
+        # Stand in for Blender's surface test. Only coincident origins count here.
+        self.faces = {
+            name: np.array([[[x, 0, 0], [x, 1, 0], [x, 0, 1]]], float)
+            for name, x in [("a", 0), ("b", 1), ("low", 3), ("high", 4), ("other", 4)]
+        }
+        self.poses = [Frame(at=(x, 0, 0)) for x in (3, 2, 3)]
+        self.pairs = [("b", "other"), ("a", "low"), ("b", "high")]
+        self.build = self.enterContext(patch("fit.tree"))
+
+        def index(triangles):
+            x = triangles[0, 0, 0]
+            return SimpleNamespace(x=x, overlap=lambda other: x == other.x)
+
+        self.build.side_effect = index
+
+    def test_all_pairs_in_travel_order(self):
+        from fit import crossings
+
+        expected = [(i, a, b) for i in (0, 2) for a, b in sorted(self.pairs)]
+        for pairs in (self.pairs, list(reversed(self.pairs))):
+            self.build.reset_mock()
+            hits = list(crossings(self.faces, "play", pairs=pairs, poses=self.poses))
+            self.assertEqual(hits, expected)
+            self.assertEqual(self.build.call_count, 3 + 2 * 3)
+        self.assertEqual(self.faces["a"][0, 0, 0], 0)
+
+    def test_unknown_is_not_clear(self):
+        from fit import crossings
+
+        for pairs, poses, reason in [
+            ([], self.poses, "pairs"),
+            (self.pairs, [], "poses"),
+            (self.pairs + [("b", "missing")], self.poses, "missing"),
+            (self.pairs + [("low", "other")], self.poses, "low"),
+        ]:
+            with self.subTest(reason), self.assertRaisesRegex(ValueError, "play.*unknown.*" + reason):
+                next(crossings(self.faces, "play", pairs=pairs, poses=poses))
+        with self.assertRaisesRegex(TypeError, "play.*unknown.*pose 3"):
+            next(crossings(self.faces, "play", pairs=self.pairs, poses=[*self.poses, None]))
+        self.build.assert_not_called()
+
+    def test_missing_obstacle_on_the_door(self):
+        from door import swing_path
+
+        names = ["left.rails", "stand.board", "frame.sill"]
+        pieces = {name: self.faces["a"] for name in names if name != "stand.board"}
+        with self.assertRaisesRegex(ValueError, "close access unknown.*stand.board"):
+            swing_path(pieces, names, "left", (-902, 0, 45), True)
+        self.build.assert_not_called()

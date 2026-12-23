@@ -58,6 +58,47 @@ def tree(triangles):
     return BVHTree.FromPolygons(points.tolist(), faces.tolist(), all_triangles=True)
 
 
+Crossing = namedtuple("Crossing", "pose moving fixed")
+
+
+def crossings(faces, level, *, pairs, poses):
+    """Yield intersecting named pairs at each absolute rigid pose, in travel order."""
+    from shapes import Frame
+
+    where = f"{level} access unknown."
+    if not isinstance(poses, (list, tuple)) or not poses:
+        raise ValueError(f"{where} Give an ordered list of poses.")
+    for i, pose in enumerate(poses):
+        if not isinstance(pose, Frame):
+            raise TypeError(f"{where} Supply a rigid frame at pose {i}.")
+
+    # Require the complete selection even when the caller only asks for the first hit.
+    targets = {}
+    fixed = set()
+    for moving, partner in sorted(set(pairs)):
+        targets.setdefault(moving, []).append(partner)
+        fixed.add(partner)
+    if not targets:
+        raise ValueError(f"{where} Name the moving and fixed pairs.")
+    for name in sorted(fixed | targets.keys()):
+        if name in targets and name in fixed:
+            raise ValueError(f"{where} Choose one role for {name}.")
+        triangles = faces.get(name)
+        if triangles is None or not len(triangles) or not np.isfinite(triangles).all():
+            raise ValueError(f"{where} Restore the triangles of {name}.")
+
+    obstacles = {name: tree(faces[name]) for name in sorted(fixed)}
+    for i, pose in enumerate(poses):
+        for moving, partners in targets.items():
+            triangles = faces[moving]
+            if pose.rotation is not None:
+                triangles = triangles @ np.asarray(pose.rotation).T
+            placed = tree(triangles + pose.at)
+            for partner in partners:
+                if placed.overlap(obstacles[partner]):
+                    yield Crossing(i, moving, partner)
+
+
 _Sample = namedtuple("_Sample", "first second gap")
 
 

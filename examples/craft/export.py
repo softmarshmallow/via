@@ -20,6 +20,28 @@ def fingerprint(*arrays):
     return result.hexdigest()
 
 
+def check_winding(part, rotation, vertices):
+    """Compare oriented double areas in placed axes, in square millimetres."""
+    # Translation cancels from the source edges. Shading normals can be custom.
+    a, b, c = part.points[part.faces].astype(float).transpose(1, 0, 2)
+    source = np.cross(b - a, c - a)
+    if rotation is not None:
+        source = source @ np.asarray(rotation).T
+    delivered = vertices[part.faces].astype(float)
+    a, b, c = delivered.transpose(1, 0, 2)
+    result = np.cross(b - a, c - a) * 1e6
+    alignment = np.sum(source * result, axis=1)
+    failed = ~np.isfinite(alignment) | (alignment <= 0)
+    if failed.any():
+        check_area(part.name, delivered, "GLB float32 metres")
+        i = int(np.argmax(failed))
+        issue = "reversed" if np.isfinite(alignment[i]) and alignment[i] < 0 else "unknown"
+        raise ValueError(
+            f"{part.name} triangle {i} winding {issue} in GLB float32 metres. "
+            "Move the part nearer the origin or refit the triangle."
+        )
+
+
 def encode(parts, mounts, level, *, palette=None):
     groups = {}
     records = {}
@@ -118,8 +140,10 @@ def encode(parts, mounts, level, *, palette=None):
                 local, directions = local @ axes, directions @ axes
             vertices = np.asarray((local + part.at) * 0.001, "<f4")
             if not np.isfinite(vertices).all():
-                raise ValueError(f"{part.name} has non-finite positions. Check the frame and units.")
-            check_area(part.name, vertices[part.faces].astype(float), "GLB float32 metres")
+                bad = ~np.isfinite(vertices[part.faces]).all(axis=(1, 2))
+                where = f" triangle {np.argmax(bad)}" if bad.any() else ""
+                raise ValueError(f"{part.name}{where} has non-finite positions. Check the frame and units.")
+            check_winding(part, rotation, vertices)
             points.append(vertices)
             normals.append(directions)
             uv.append(part.uv)

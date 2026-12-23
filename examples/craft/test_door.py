@@ -51,3 +51,25 @@ class Door(DrawingCase):
         )
         self.draw("door", "off", "--edit", "--misfit", rejection="left.knuckle1 clearance -1.18 mm")
         self.unchanged(base, self.draw("door", "restore"))
+
+    def test_stand_in_swing(self):
+        base = self.draw("door", "closed")
+        for side, x, swing, other in [
+            ("left", "-300", "--edit", "--right"),
+            ("right", "300", "--right", "--edit"),
+        ]:
+            parked = self.draw("door", side, "--stand", x)
+            opened = self.draw("door", side + "-other", "--stand", x, other)
+            keep = [k for k in changes.load(parked)["parts"] if k.startswith(("stand.", side + "."))]
+            self.assertIn("stand.post", keep)
+            changes.compare(changes.load(parked), changes.load(opened), protected=keep)
+            self.draw(
+                "door",
+                side + "-hit",
+                "--stand",
+                x,
+                swing,
+                rejection=f"{side} swing at 16 deg. {side}.handle.inset crosses stand.board. Endpoints clear.",
+            )
+        self.draw("door", "clear", "--edit", "--right", "--press", "--swap", "--stand", "-1200")
+        self.unchanged(base, self.draw("door", "restored"))

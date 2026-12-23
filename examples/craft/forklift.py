@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from changes import load as read_copy
 from export import encode, write_pack
-from fit import Joints, geometry, probe, tree
+from fit import Joints, crossings, geometry, probe, tree
 from shapes import Frame, disk, pipe, plate, rect, roundpath, spar, turn
 
 PAINT = {
@@ -376,7 +376,7 @@ def carriage(d, spread, shift):
             yield box(k + ".stripe", "orange", (-4, 546, z), 30, 41, 2 * half + 6)
 
 
-def pallet(d, steel, drums, jam):
+def pallet(d, steel, drums, jam, stop):
     # Three stringers, two entry tunnels and five separate deck boards.
     for i, z in enumerate([-486, 0, 486]):
         yield box(f"load.stringer{i}", "enamel" if steel else "oak", (500, 76, z), 1000, 104, 105, 8)
@@ -385,6 +385,9 @@ def pallet(d, steel, drums, jam):
     # Replace the lower stop on one skid without moving its deck or marker.
     height = 56 if jam else 19
     yield box("load.brace", "stock", (106, 24 + height / 2, 243), 49, height, 378, 4)
+    if stop:
+        # A raised stop on the middle runner, 400 mm beyond the first brace.
+        yield box("load.stop", "stock", (506, 52, -243), 49, 56, 378, 4)
     for j in range(5):
         x = 100 + 200 * j
         yield box(f"load.deck{j}", "rim" if steel else "pine", (x, SEAT + 15, 0), 190, 30, 1100, 4)
@@ -507,10 +510,9 @@ def transfer(head, load, level):
             raise ValueError(f"{level} entry unknown. Restore {name}.")
     parts = {k: v + [LOAD, 0, 0] for k, v in load.items()}
     parts.update((k, v + [HEEL, SEAT, 0]) for k, v in head.items())
-    obstacles = {k: tree(v) for k, v in parts.items() if k in load}
     at_seat = Joints(parts, level)
-    for side in ("left", "right"):
-        key = f"head.{side}.blade"
+    blades = ("head.left.blade", "head.right.blade")
+    for key in blades:
         if key not in parts:
             raise ValueError(f"{level} entry unknown. Restore {key}.")
         blade = parts[key]
@@ -526,24 +528,26 @@ def transfer(head, load, level):
                 tolerance=0.02,
                 remedy="Restore the blade and deck bearing.",
             )
-        if side == "right":
+        if key == "head.right.blade":
             x = LOAD + 106
-            brace = probe(obstacles["load.brace"], tree(blade), (x, 30, z), (x, 102, z))
+            brace = probe(tree(parts["load.brace"]), tree(blade), (x, 30, z), (x, 102, z))
             if brace is None:
                 raise ValueError(f"{level} gap unknown. Restore load.brace under the right blade.")
             if brace.gap <= 0:
                 raise ValueError(f"{level} load.brace gap {brace.gap:.2f} mm. Lower the stop.")
             print(level, f"seated brace clearance {brace.gap:.2f} mm")
-        # The blade is lower during entry than when it bears on the deck.
-        for advance in range(-1100, 1, 50):
-            moving = tree(blade + [advance, INSERT - SEAT, 0])
-            for name, obstacle in obstacles.items():
-                if moving.overlap(obstacle):
-                    raise ValueError(
-                        f"{level} entry at {advance} mm. {key} crosses {name} despite seated contact. "
-                        "Lower the brace or refit the entry tunnel."
-                    )
-    print(level, "four bearing samples and 23 entry poses clear")
+
+    # Lower both blades before advancing. The first repair depends on travel order.
+    advances = range(-1100, 1, 50)
+    poses = [Frame(at=(x, INSERT - SEAT, 0)) for x in advances]
+    pairs = [(blade, name) for blade in blades for name in load]
+    hit = next(crossings(parts, level, pairs=pairs, poses=poses), None)
+    if hit:
+        raise ValueError(
+            f"{level} entry at {advances[hit.pose]} mm. {hit.moving} crosses {hit.fixed} despite seated contact. "
+            "Lower the obstruction or refit the entry tunnel."
+        )
+    print(level, f"four bearing samples and {len(poses)} entry poses clear")
 
 
 def inspect_pose(args, model, receipt):
@@ -590,7 +594,7 @@ def draw(args, level, d):
     spread = 345 if args.edit else 270
     advance, height, angle, run, bottom = POSES[args.pose]
     shoes = list(carriage(d, spread, args.swap))
-    goods = list(pallet(d, args.steel, args.drums, args.jam))
+    goods = list(pallet(d, args.steel, args.drums, args.jam, args.stop))
     if args.part == "pallet":
         return goods, {"seat": (0, SEAT, 0)}
     if args.part == "carriage":
@@ -622,6 +626,7 @@ def main():
     parser.add_argument("--steel", action="store_true", help="use the steel skid")
     parser.add_argument("--drums", action="store_true", help="load drums in place of chests")
     parser.add_argument("--jam", action="store_true", help="leave the entry brace raised")
+    parser.add_argument("--stop", action="store_true", help="block the left tunnel at the middle runner")
     parser.add_argument("--drop", action="store_true", help="lower the rear rack beam at deposit")
     parser.add_argument(
         "--check-load", type=Path, help="check a separate pallet against the given carriage folder"
@@ -629,6 +634,8 @@ def main():
     parser.add_argument("--part", choices=["carriage", "pallet", "rack"])
     parser.add_argument("--pose", choices=POSES, default="carry")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    if args.stop and args.part not in (None, "pallet"):
+        parser.error("The stop belongs to the pallet. Include the load.")
     if args.drop and (args.part or args.pose != "deposit"):
         parser.error("Use --drop with a complete --pose deposit drawing.")
     if args.check_load:
@@ -640,6 +647,7 @@ def main():
             or args.steel
             or args.drums
             or args.jam
+            or args.stop
         ):
             parser.error("Use CARRIAGE --check-load PALLET alone. Rebuild edits first.")
         for level in ("close", "play", "far"):

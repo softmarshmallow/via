@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import Joints, geometry, tree
+from fit import Joints, crossings, geometry
 from shapes import Frame, Part, disk, pipe, plate, rect, roundpath, turn
 
 # Millimetres. The lens is drawn in its own seat frame.
@@ -667,27 +667,22 @@ def lock_path(faces, level):
         )
     lugs = [f"lens.lug{i}" for i in range(3)]
     tabs = [f"body.tab{i}" for i in range(3)]
-    for key in ("body.shoulder", "body.release", "lens.lever", "lens.throat"):
-        if key not in faces:
-            raise ValueError(f"{level} fit unknown. Restore {key}.")
     # Check only the declared opposing surfaces. Deliberate flange contact is separate.
-    fixed = {k: tree(faces[k]) for k in tabs + ["body.seat", "body.shoulder", "body.release"]}
+    pairs = [
+        (key, partner) for key in lugs + ["lens.throat"] for partner in tabs + ["body.seat", "body.shoulder"]
+    ]
+    pairs.append(("lens.lever", "body.release"))
     steps = [(-45, z) for z in (8, 6, 4, 2, 0)] + [(a, 0) for a in range(-40, 1, 5)]
-    hits = []
-    for angle, travel in steps:
-        rotation = Frame.turn("z", angle).rotation
-        for key in lugs + ["lens.throat", "lens.lever"]:
-            moved = faces[key]
-            if rotation is not None:
-                moved = moved @ np.array(rotation).T
-            probe = tree(moved + [0, 0, travel])
-            targets = ["body.release"] if key == "lens.lever" else tabs + ["body.seat", "body.shoulder"]
-            for partner in targets:
-                if probe.overlap(fixed[partner]):
-                    hits.append(((angle, travel), key, partner))
+    poses = [Frame.turn("z", angle, (0, 0, travel)) for angle, travel in steps]
+    hits = list(crossings(faces, level, pairs=pairs, poses=poses))
     if hits:
-        pose, part, partner = hits[0]
-        ends = "clear" if not any(hit[0] in [steps[0], (-45, 0), steps[-1]] for hit in hits) else "blocked"
+        first, part, partner = hits[0]
+        pose = steps[first]
+        ends = (
+            "clear"
+            if not any(steps[hit.pose] in [steps[0], (-45, 0), steps[-1]] for hit in hits)
+            else "blocked"
+        )
         raise ValueError(
             f"{level} {part} crosses {partner} at {pose[0]} deg, {pose[1]} mm forward. "
             f"Entry, seated start and lock {ends}. Shorten the release or refit the lugs."

@@ -12,7 +12,8 @@ try the [cathedral](CATHEDRAL.md), [tourer](TOURER.md), [banyan](BANYAN.md)
 or [sailing ship](SHIP.md). To change a form or pose, choose the
 [sea hunter](LEVIATHAN.md), [ceremonial coat](REGALIA.md),
 [orbital shipyard](SHIPYARD.md) or [locomotive](LOCOMOTIVE.md).
-Swing a [double door](DOOR.md) and press its lever in the moving leaf.
+Swing a [double door](DOOR.md), press its lever and check for
+[a sign in the swing](DOOR.md#a-stand-in-the-swing).
 For [three detail levels](CONSTRUCTION.md#refit-at-three-distances), refit
 an [excavator](EXCAVATOR.md), [corner shop](STOREFRONT.md),
 [tool kit](POWERKIT.md) or [pump station](PUMP.md).
@@ -20,7 +21,8 @@ To check [access](CONSTRUCTION.md#can-it-get-there), turn a [lens](CAMERA.md),
 extend a [fire escape](ESCAPE.md), open an [apartment wall](INTERIOR.md)
 or lift a [pallet](FORKLIFT.md).
 [Review a construction edit](CONSTRUCTION.md) or try the
-[bend, joint and export checks](CONSTRUCTION.md#sections-and-joint-checks).
+[bend and joint checks](CONSTRUCTION.md#sections-and-joint-checks)
+and [ordered access and export checks](CONSTRUCTION.md#ordered-access-and-export-checks).
 The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
 a separate diagnostic fixture.
 

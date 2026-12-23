@@ -88,3 +88,10 @@ class Marlin(DrawingCase):
 
         with self.assertRaisesRegex(ValueError, "unknown.*load.brace"):
             transfer({}, {}, "close")
+
+    def test_first_obstruction(self):
+        right = "entry at -750 mm. head.right.blade crosses load.brace"
+        left = "entry at -350 mm. head.left.blade crosses load.stop"
+        self.draw("forklift", "late", "--stop", rejection=left)
+        self.draw("forklift", "early", "--jam", rejection=right)
+        self.draw("forklift", "both", "--stop", "--jam", rejection=right)
