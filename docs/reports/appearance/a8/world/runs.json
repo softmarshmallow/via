@@ -1,0 +1,436 @@
+{
+  "engine": "via 0.1.0",
+  "cli_sha256": "70a78e35896ca80996a350008643731cef50bf0b74cf61ad56e98b50b7901e53",
+  "python": "3.9.6",
+  "numpy": "2.0.2",
+  "pillow": "11.3.0",
+  "compass_texels": 25448,
+  "geometry": "d471455c820fb296c4e2f8cf5d4edeeef0c7a18fddbfebcd21d0b1ff60217c55",
+  "elapsed_s": 2.34,
+  "states": {
+    "base": {
+      "input": "e022de87c0b287ac78ca76ccc83d45095cde2177a167bf71429cca24068c2732",
+      "resolved_mm": {
+        "left": [
+          -390,
+          2500
+        ],
+        "row#middle": [
+          -390,
+          2500
+        ]
+      },
+      "prior_spill_left": true,
+      "changed_from_base": [
+        0,
+        0,
+        0
+      ],
+      "changed_from_previous": [
+        0,
+        0,
+        0
+      ],
+      "rgb": [
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 194,
+      "slots": {
+        "candidate": "bb43915a32fe9725366605e55bd5b75c154c27cbdd318fbc7d3cc631992298cf",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 1,
+        "glb_bytes": 376312,
+        "ms": 131
+      },
+      "script": {
+        "candidate": "e022de87c0b287ac78ca76ccc83d45095cde2177a167bf71429cca24068c2732",
+        "ids": [
+          "stock",
+          "stock",
+          "stock"
+        ],
+        "asset_ids": 1,
+        "files": 1,
+        "glb_bytes": 376312,
+        "ms": 66
+      }
+    },
+    "slide": {
+      "input": "0d59cd12c4b5db3106639703309c200228df072934295462d2c45c9748388611",
+      "resolved_mm": {
+        "left": [
+          130,
+          2500
+        ],
+        "row#middle": [
+          -390,
+          2500
+        ]
+      },
+      "prior_spill_left": true,
+      "changed_from_base": [
+        280288,
+        0,
+        0
+      ],
+      "changed_from_previous": [
+        280288,
+        0,
+        0
+      ],
+      "rgb": [
+        "54584ddde17947c5704653f3b0b12f442ff9eb856efea19735f3a36e99065786",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "399b64a7e3e59c9e662a5d895d382dcf69de5cacd3c99153e152a537e2fc3bb2",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 140,
+      "slots": {
+        "candidate": "7f8e8982399ee5c7a4bc4009ee4007ef966b774dcf26367765e6f844a94064f2",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 2,
+        "glb_bytes": 755016,
+        "ms": 100
+      },
+      "script": {
+        "candidate": "0cca0d79bc7965a39768d21fc6b884d75f7138cec98c043d579b7ea619b5d960",
+        "ids": [
+          "changed",
+          "stock",
+          "stock"
+        ],
+        "asset_ids": 2,
+        "files": 2,
+        "glb_bytes": 755016,
+        "ms": 90
+      }
+    },
+    "raise": {
+      "input": "44848330832ee6097cd8927db74ae3ce7704bcc84dd75565c0fd34435561e40d",
+      "resolved_mm": {
+        "left": [
+          130,
+          3750
+        ],
+        "row#middle": [
+          -390,
+          2500
+        ]
+      },
+      "prior_spill_left": true,
+      "changed_from_base": [
+        316136,
+        0,
+        0
+      ],
+      "changed_from_previous": [
+        57114,
+        0,
+        0
+      ],
+      "rgb": [
+        "2ba996256395e121da1273be835fa13382e1697faea77748e3f012f69f7dd48e",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "ae2de410ecf0ef199413ffa54539ee63f71b182f32ff534517e0a53c2cc01584",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 142,
+      "slots": {
+        "candidate": "5d60c4411f33adc99677a8a6ccd3e3714b37e481b739b2d403ccd6cf86258f77",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 2,
+        "glb_bytes": 768052,
+        "ms": 90
+      },
+      "script": {
+        "candidate": "1cb8940b5dbe9024aabe818a13a897c21f1eb673abbbac669f91f2619b8fd6a8",
+        "ids": [
+          "changed",
+          "stock",
+          "stock"
+        ],
+        "asset_ids": 2,
+        "files": 2,
+        "glb_bytes": 768052,
+        "ms": 103
+      }
+    },
+    "erase": {
+      "input": "44848330832ee6097cd8927db74ae3ce7704bcc84dd75565c0fd34435561e40d",
+      "resolved_mm": {
+        "left": [
+          130,
+          3750
+        ],
+        "row#middle": [
+          -390,
+          2500
+        ]
+      },
+      "prior_spill_left": false,
+      "changed_from_base": [
+        316136,
+        0,
+        0
+      ],
+      "changed_from_previous": [
+        31156,
+        0,
+        0
+      ],
+      "rgb": [
+        "60876e25d473969bcdc2369afc6743e574efca8d0584ae5107bf15c60621e2cb",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "da7fbcf87ed87dfc74af00d24454d16376616af20684872dbe7c48e44bea4adc",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 121,
+      "slots": {
+        "candidate": "3e6ec2d963a60e596d896974e89a64b8bfa88ab294d8c3464200502992e31740",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 2,
+        "glb_bytes": 765608,
+        "ms": 98
+      },
+      "script": {
+        "candidate": "91fe4bb879d5b898ac1ab0e662bfee5dc6c7ece528ecebc610409e4086e80df8",
+        "ids": [
+          "changed",
+          "stock",
+          "stock"
+        ],
+        "asset_ids": 2,
+        "files": 2,
+        "glb_bytes": 765608,
+        "ms": 83
+      }
+    },
+    "undo": {
+      "input": "e022de87c0b287ac78ca76ccc83d45095cde2177a167bf71429cca24068c2732",
+      "resolved_mm": {
+        "left": [
+          -390,
+          2500
+        ],
+        "row#middle": [
+          -390,
+          2500
+        ]
+      },
+      "prior_spill_left": true,
+      "changed_from_base": [
+        0,
+        0,
+        0
+      ],
+      "changed_from_previous": [
+        316136,
+        0,
+        0
+      ],
+      "rgb": [
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 124,
+      "slots": {
+        "candidate": "bb43915a32fe9725366605e55bd5b75c154c27cbdd318fbc7d3cc631992298cf",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 1,
+        "glb_bytes": 376312,
+        "ms": 80
+      },
+      "script": {
+        "candidate": "e022de87c0b287ac78ca76ccc83d45095cde2177a167bf71429cca24068c2732",
+        "ids": [
+          "stock",
+          "stock",
+          "stock"
+        ],
+        "asset_ids": 1,
+        "files": 1,
+        "glb_bytes": 376312,
+        "ms": 69
+      }
+    },
+    "generated": {
+      "input": "ca8a0d0d1ab785195b84d9050eda86f8910ddb1784f15b9da7955a37933bd7be",
+      "resolved_mm": {
+        "left": [
+          -390,
+          2500
+        ],
+        "row#middle": [
+          130,
+          2500
+        ]
+      },
+      "prior_spill_left": true,
+      "changed_from_base": [
+        0,
+        280288,
+        0
+      ],
+      "changed_from_previous": [
+        0,
+        280288,
+        0
+      ],
+      "rgb": [
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "54584ddde17947c5704653f3b0b12f442ff9eb856efea19735f3a36e99065786",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "399b64a7e3e59c9e662a5d895d382dcf69de5cacd3c99153e152a537e2fc3bb2",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 130,
+      "slots": {
+        "candidate": "12fd36286cea3ab49a892c1a4375a84b5346c809c1ad805ccd4be57a0ba6ba21",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 2,
+        "glb_bytes": 755016,
+        "ms": 99
+      },
+      "script": {
+        "candidate": "86be6ba0fe64fc9f6db57805958b6f6d851f5e897179c07ba8c7e99a1b59a62f",
+        "ids": [
+          "stock",
+          "changed",
+          "stock"
+        ],
+        "asset_ids": 2,
+        "files": 2,
+        "glb_bytes": 755016,
+        "ms": 121
+      }
+    },
+    "restore": {
+      "input": "e022de87c0b287ac78ca76ccc83d45095cde2177a167bf71429cca24068c2732",
+      "resolved_mm": {
+        "left": [
+          -390,
+          2500
+        ],
+        "row#middle": [
+          -390,
+          2500
+        ]
+      },
+      "prior_spill_left": true,
+      "changed_from_base": [
+        0,
+        0,
+        0
+      ],
+      "changed_from_previous": [
+        0,
+        280288,
+        0
+      ],
+      "rgb": [
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f",
+        "c1361c3cf84bfba8c5093927fbbd2ffa50567053ec8a259aa852e1a15fc1902f"
+      ],
+      "models": [
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5",
+        "11b9fea18fecec34da3be4e539eec4190a1d6371d9e841be5dbf23f06c6725a5"
+      ],
+      "ms_source_plus_prep": 125,
+      "slots": {
+        "candidate": "bb43915a32fe9725366605e55bd5b75c154c27cbdd318fbc7d3cc631992298cf",
+        "ids": [
+          "west_pad",
+          "east_pad",
+          "stock"
+        ],
+        "asset_ids": 3,
+        "files": 1,
+        "glb_bytes": 376312,
+        "ms": 78
+      },
+      "script": {
+        "candidate": "e022de87c0b287ac78ca76ccc83d45095cde2177a167bf71429cca24068c2732",
+        "ids": [
+          "stock",
+          "stock",
+          "stock"
+        ],
+        "asset_ids": 1,
+        "files": 1,
+        "glb_bytes": 376312,
+        "ms": 65
+      }
+    }
+  },
+  "controls": {
+    "missing": "missing blocker for left",
+    "drift": {
+      "candidate": "84374470c63812ae9a38bbbdfc89fc6acd52560983222bf8e0f84c692b89230e",
+      "changed": [
+        "left"
+      ],
+      "new_gap_mm": 2520
+    },
+    "no_reassignment": "shared/slide/input"
+  }
+}

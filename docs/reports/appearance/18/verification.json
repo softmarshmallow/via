@@ -1,0 +1,135 @@
+{
+  "wheels": {
+    "before": "53642f258b4ee43c3cf71b70410432d73bff25772c9a6a5be7d75e3f756f625c",
+    "after": "aac682e4f3301417acd42e53f547bc7bcbe39d67a0e1b8bfeb3ad3f6684b27b8"
+  },
+  "added": [
+    "via/_runtime/lib/appearance/_rows.py"
+  ],
+  "removed": [],
+  "changed": [
+    "libvia-1.0.0a2.dist-info/RECORD",
+    "via/_runtime/lib/appearance/geometry.py",
+    "via/_runtime/lib/appearance/sampling.py",
+    "via/_runtime/lib/appearance/test_sampling.py",
+    "via/_runtime/lib/appearance/test_transfer.py",
+    "via/_runtime/lib/appearance/transfer.py",
+    "via/_runtime/via-distribution.json"
+  ],
+  "reference": {
+    "unchanged_vectors": 70,
+    "unchanged_fixture_digests": 4,
+    "tests_before": 120,
+    "tests_after": 126
+  },
+  "direct_calls_in_border_handoff": {
+    "before": {
+      "original_coordinates": 76800,
+      "boundary_distance": 76800,
+      "directional_visibility": 76800
+    },
+    "after": {
+      "original_coordinates": 1,
+      "boundary_distance": 1,
+      "directional_visibility": 1
+    }
+  },
+  "differential": {
+    "seed": 76486,
+    "input_grids": 240,
+    "cells": 25562,
+    "files": 1355,
+    "held_or_invalid": [
+      {
+        "outcome": "unresolved",
+        "reason": "missing_covers"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "nonpositive_normal_component"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "negative_weight"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "zero_total_weight"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "invalid_covers"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "ambiguous_piece"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "outside_encoding_range"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "outside_encoding_range"
+      },
+      {
+        "outcome": "unresolved",
+        "reason": "open_line_has_no_inside"
+      },
+      {
+        "outcome": "hold",
+        "reason": "exact_boundary_requires_geometry"
+      }
+    ],
+    "sha256": "d199d6f9335b324bd7e87cb7891b7ee1be53dfbed276a1b69f0e749c03179222"
+  },
+  "two_cut_timber": {
+    "median_seconds": {
+      "before": 6.1886806670809165,
+      "after": 0.21837727050296962
+    },
+    "warmup_seconds": {
+      "before": 6.1562959579750896,
+      "after": 0.21937754191458225
+    },
+    "runs_seconds": [
+      {
+        "after": 0.21890716697089374,
+        "before": 6.181001916993409
+      },
+      {
+        "before": 6.151891457848251,
+        "after": 0.21242733299732208
+      },
+      {
+        "after": 0.21808949997648597,
+        "before": 6.2752140001393855
+      },
+      {
+        "before": 6.1963594171684235,
+        "after": 0.21866504102945328
+      }
+    ],
+    "sha256": {
+      "1x/README.txt": "e14857dfcbea846a01fa84dddad1940c85ef78e44d79d885196f17a6e54e21bb",
+      "1x/distance.png": "0324f1596e2694b141f86b3565ecf0ee32fd4aaa7b9f6a26385f281c38ebb67f",
+      "1x/end-a.png": "02d9c430a300e9bf0c61e1f64da09ff2da77282723334e9a8ec272264850fa64",
+      "1x/end-b.png": "3b00366e267a65c3015467732266e033fc065b834c0c9699bd2894883dfb0c5a",
+      "1x/handoff.json": "277bc0d3519576b2f109db96d0e905b8cca1fd8e932534935cf4101806a55ff8",
+      "1x/samples.csv": "a8a84c0478d6c287294e672ddf267731096be4209f6e512f05537376c41a39af",
+      "1x/visibility.png": "ce2e9ae422982cdcb8e9a87e802c443ad30bd1b500db3c04b02aa277987bf535",
+      "2x/README.txt": "f38faabfce2fe635ba7285b133b2bed37b25e7162aba531865c9d8057e7ccd33",
+      "2x/distance.png": "dfb45fb6e06557889b05dc892cb3493a0f9e5afd3e5d11a62b0afb06f9abec1c",
+      "2x/end-a.png": "d03a3e063e16f0652ad3e1107c3a4dbb74ee9f8f3f68a8e30c2ec650915be4e9",
+      "2x/end-b.png": "472aba84d7cd7a45dc1e9daff61359207a96f6680c64787cccc838c61472486b",
+      "2x/handoff.json": "b0d5f71faaebe178e92cf424db4b33648acb9d2fd4e66a4dde741d1d02cf6279",
+      "2x/samples.csv": "b6fc40b863340f0449363708f876b1f4fab7b49dbbc0896a8852d0bd6c390592",
+      "2x/visibility.png": "47b33d2b6b346ff4727a9cb92d655815620a1c728d1a74960b4540f7aa81c1f4"
+    }
+  },
+  "observations": {
+    "game_builds": 10,
+    "verified_frame_pairs": 15,
+    "different_frames": 0
+  }
+}

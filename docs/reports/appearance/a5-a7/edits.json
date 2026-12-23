@@ -1,0 +1,347 @@
+{
+  "sequence": [
+    {
+      "mode": "drawing",
+      "step": "installed",
+      "active": "A",
+      "centre": 42,
+      "former": null,
+      "sha256": "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e",
+      "ms": 87.26,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "move_before",
+      "active": "A",
+      "centre": 120,
+      "former": null,
+      "sha256": "16de8520a094ecb00ff887bab49cc7715cc695e99ef3d883c755e82e8502de7e",
+      "ms": 78.42,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "move_after",
+      "active": "A",
+      "centre": 120,
+      "former": "A",
+      "sha256": "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3",
+      "ms": 79.02,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "replace",
+      "active": "B",
+      "centre": 120,
+      "former": "A",
+      "sha256": "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8",
+      "ms": 80.36,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "revise_prior",
+      "active": "B",
+      "centre": 120,
+      "former": "B",
+      "sha256": "fc74c21b0625b463499190c250bcfc9fa27e51baf399b978ebfa604f3a46bbf3",
+      "ms": 81.09,
+      "changed_rgb_px": 28757,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "undo_prior",
+      "active": "B",
+      "centre": 120,
+      "former": "A",
+      "sha256": "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8",
+      "ms": 79.89,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "undo_replace",
+      "active": "A",
+      "centre": 120,
+      "former": "A",
+      "sha256": "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3",
+      "ms": 81.09,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "drawing",
+      "step": "restore",
+      "active": "A",
+      "centre": 42,
+      "former": null,
+      "sha256": "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e",
+      "ms": 83.28,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "installed",
+      "active": "A",
+      "centre": 42,
+      "former": null,
+      "sha256": "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e",
+      "ms": 79.28,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "move_before",
+      "active": "A",
+      "centre": 120,
+      "former": null,
+      "sha256": "16de8520a094ecb00ff887bab49cc7715cc695e99ef3d883c755e82e8502de7e",
+      "ms": 78.15,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "move_after",
+      "active": "A",
+      "centre": 120,
+      "former": "A",
+      "sha256": "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3",
+      "ms": 81.62,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "replace",
+      "active": "B",
+      "centre": 120,
+      "former": "A",
+      "sha256": "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8",
+      "ms": 81.46,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "revise_prior",
+      "active": "B",
+      "centre": 120,
+      "former": "B",
+      "sha256": "fc74c21b0625b463499190c250bcfc9fa27e51baf399b978ebfa604f3a46bbf3",
+      "ms": 83.49,
+      "changed_rgb_px": 28757,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "undo_prior",
+      "active": "B",
+      "centre": 120,
+      "former": "A",
+      "sha256": "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8",
+      "ms": 84.62,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "undo_replace",
+      "active": "A",
+      "centre": 120,
+      "former": "A",
+      "sha256": "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3",
+      "ms": 82.57,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "project",
+      "step": "restore",
+      "active": "A",
+      "centre": 42,
+      "former": null,
+      "sha256": "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e",
+      "ms": 81.05,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "installed",
+      "active": "A",
+      "centre": 42,
+      "former": null,
+      "sha256": "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e",
+      "ms": 80.07,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "move_before",
+      "active": "A",
+      "centre": 120,
+      "former": null,
+      "sha256": "16de8520a094ecb00ff887bab49cc7715cc695e99ef3d883c755e82e8502de7e",
+      "ms": 80.84,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "move_after",
+      "active": "A",
+      "centre": 120,
+      "former": "A",
+      "sha256": "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3",
+      "ms": 82.05,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "replace",
+      "active": "B",
+      "centre": 120,
+      "former": "A",
+      "sha256": "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8",
+      "ms": 82.36,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "revise_prior",
+      "active": "B",
+      "centre": 120,
+      "former": "B",
+      "sha256": "fc74c21b0625b463499190c250bcfc9fa27e51baf399b978ebfa604f3a46bbf3",
+      "ms": 83.52,
+      "changed_rgb_px": 28757,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "undo_prior",
+      "active": "B",
+      "centre": 120,
+      "former": "A",
+      "sha256": "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8",
+      "ms": 82.65,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "undo_replace",
+      "active": "A",
+      "centre": 120,
+      "former": "A",
+      "sha256": "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3",
+      "ms": 83.77,
+      "changed_rgb_px": 32245,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    },
+    {
+      "mode": "decal",
+      "step": "restore",
+      "active": "A",
+      "centre": 42,
+      "former": null,
+      "sha256": "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e",
+      "ms": 81.05,
+      "changed_rgb_px": 0,
+      "outside_crop": 0,
+      "scratch_changes": 0
+    }
+  ],
+  "pixels": {
+    "A": 26441,
+    "B": 23273
+  },
+  "mask_difference_px": 3168,
+  "final_rgb_difference_px": 6044,
+  "component_ms_101": {
+    "png_read": {
+      "median": 0.08491699999999999,
+      "minimum": 0.075709,
+      "maximum": 0.125
+    },
+    "project_selection": {
+      "median": 0.042165999999999995,
+      "minimum": 0.038042,
+      "maximum": 0.043125
+    },
+    "redraw_png": {
+      "median": 0.131541,
+      "minimum": 0.12875,
+      "maximum": 0.16308399999999998
+    },
+    "mesh_read_and_select": {
+      "median": 0.124167,
+      "minimum": 0.11554099999999999,
+      "maximum": 0.13624999999999998
+    },
+    "drawing": {
+      "median": 0.007333999999999999,
+      "minimum": 0.0062499999999999995,
+      "maximum": 0.009417
+    },
+    "shade_mask": {
+      "median": 2.5375829999999997,
+      "minimum": 2.332833,
+      "maximum": 2.8693329999999997
+    }
+  },
+  "export_ms_7": {
+    "decal": {
+      "median": 83.30575000000007,
+      "minimum": 82.62433300000005,
+      "maximum": 83.94883300000001
+    },
+    "project": {
+      "median": 82.74900000000062,
+      "minimum": 81.0349170000002,
+      "maximum": 83.45191600000047
+    },
+    "drawing": {
+      "median": 83.0497079999999,
+      "minimum": 81.82495800000034,
+      "maximum": 84.41804199999936
+    }
+  }
+}

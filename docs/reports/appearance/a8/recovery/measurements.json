@@ -1,0 +1,820 @@
+{
+  "via": "via 0.1.0",
+  "via_sha256": "70a78e35896ca80996a350008643731cef50bf0b74cf61ad56e98b50b7901e53",
+  "checkout": "38d641573f8ff3dce339303d694cade07ad3f774",
+  "python": "3.9.6",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "numpy": "2.0.2",
+  "pillow": "11.3.0",
+  "script_sha256": "121dcfbaf27fcb54948a6ca21833b8c5d69a3e44f07d0c76ac160e38d4891229",
+  "inputs_sha256": {
+    "paint.png": "02cc7765c2322df4c7edb57c89de88978bf54a4d62a4fa297ac63aa5529ef9b5",
+    "seat.png": "bbcc5c998642c8c7631b2452258fab1ff64ea976658bf2900a00f60af92bfd21",
+    "supplied.png": "2d83692e29e22b8e44a5ade27702083400eab063dfca37c8a74a582a49bae55a"
+  },
+  "grant": [
+    "B",
+    "hatch",
+    "former plate",
+    "missing",
+    "distant"
+  ],
+  "checked_retained_files": 61,
+  "checked_retained_GLBs": 28,
+  "cases": [
+    {
+      "revision": "first",
+      "source": "B",
+      "candidate_x_mm": [],
+      "action": "review",
+      "expected": "neither",
+      "exit": 2,
+      "subprocess_ms": 154.91,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "hold.json",
+        "preview.png"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "9183ef5d35d3f4a300f2838823e63cf5b250f22d615e656ee18f5709c398da33",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        }
+      },
+      "report": {
+        "revision": "first",
+        "source": "B",
+        "part": "hatch",
+        "mark": "former plate",
+        "relationship": "missing location on replacement panel",
+        "locations_mm": [],
+        "preview": "preview.png omits the mark",
+        "held_outputs_with_previous_revision": {
+          "close": null,
+          "distant": null
+        },
+        "approved_omission": [],
+        "dependent_pack": "held",
+        "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+      }
+    },
+    {
+      "revision": "start",
+      "source": "A",
+      "candidate_x_mm": [
+        18
+      ],
+      "action": "keep",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 157.27,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "aad233ff9ffb2937d21469a045a32960bf56611de665029acaa2a58dc7ffb722",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 4324,
+          "sha256": "532db0696fcf22d3273d99f5e217e664f50085f87983147449b8bfd7749a42dc",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            400,
+            200
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3460,
+          "sha256": "7c1782ac5f02758f66798914352a259d6f6d1238b80fc8f38a953be72aae8185",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "offcut",
+      "source": "A",
+      "candidate_x_mm": [
+        18
+      ],
+      "action": "crop",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 167.37,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "627f29ef42a40668b5cdafe924d59306143d930b4111ecc079fd6efbf5838327",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 3100,
+          "sha256": "48cdb3a3b891a852ed6869eaa6a0fd9cbb4b05d5d530de055c34d15716da065b",
+          "mesh_sha256": "e928af3151f865ac7625cf87cf3130fa6d6991112d9dcdd0aba2afc5af2042f7",
+          "RGB_size": [
+            400,
+            136
+          ]
+        },
+        "distant.glb": {
+          "bytes": 2696,
+          "sha256": "4cf31b79851f68e95ca13ddea2bd1c49631c1e4cceb1c5b9be9a3025fd1b6bff",
+          "mesh_sha256": "e928af3151f865ac7625cf87cf3130fa6d6991112d9dcdd0aba2afc5af2042f7",
+          "RGB_size": [
+            200,
+            68
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "edge",
+      "source": "A",
+      "candidate_x_mm": [
+        18
+      ],
+      "action": "follow",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 158.46,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "b6cc22a4398b08129da629ad224cba05af9c357393ccebc12f6939e5aaf6b107",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 3092,
+          "sha256": "ff5099aca4a2d944d56a199c586833580ebe02abdaa77757be096dd49f91edae",
+          "mesh_sha256": "e928af3151f865ac7625cf87cf3130fa6d6991112d9dcdd0aba2afc5af2042f7",
+          "RGB_size": [
+            400,
+            136
+          ]
+        },
+        "distant.glb": {
+          "bytes": 2672,
+          "sha256": "96a24fee121baccb3c2e63ed2eb36d93fa00626397b5c77f41cf40d82f974fe3",
+          "mesh_sha256": "e928af3151f865ac7625cf87cf3130fa6d6991112d9dcdd0aba2afc5af2042f7",
+          "RGB_size": [
+            200,
+            68
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "restore",
+      "source": "A",
+      "candidate_x_mm": [
+        18
+      ],
+      "action": "keep",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 162.72,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "30acc56da4edc24a559fa211afd85452f90c3041b6abcd476781754bf3e0a6bc",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 4324,
+          "sha256": "532db0696fcf22d3273d99f5e217e664f50085f87983147449b8bfd7749a42dc",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            400,
+            200
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3460,
+          "sha256": "7c1782ac5f02758f66798914352a259d6f6d1238b80fc8f38a953be72aae8185",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "missing",
+      "source": "B",
+      "candidate_x_mm": [],
+      "action": "review",
+      "expected": "neither",
+      "exit": 2,
+      "subprocess_ms": 162.98,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "hold.json",
+        "preview.png"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "5fce2a04cf54998a846e7fc7e6a0e3686a7619cad2cb4cdb22f542b73250db17",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        }
+      },
+      "report": {
+        "revision": "missing",
+        "source": "B",
+        "part": "hatch",
+        "mark": "former plate",
+        "relationship": "missing location on replacement panel",
+        "locations_mm": [],
+        "preview": "preview.png omits the mark",
+        "held_outputs_with_previous_revision": {
+          "close": "restore",
+          "distant": "restore"
+        },
+        "approved_omission": [],
+        "dependent_pack": "held",
+        "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+      }
+    },
+    {
+      "revision": "retry",
+      "source": "B",
+      "candidate_x_mm": [],
+      "action": "review",
+      "expected": "neither",
+      "exit": 2,
+      "subprocess_ms": 164.72,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "hold.json",
+        "preview.png"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "32cc3b928b5df620852e4512a5f074a4f39ed8cc9489bb02c2a20558dfce950a",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        }
+      },
+      "report": {
+        "revision": "retry",
+        "source": "B",
+        "part": "hatch",
+        "mark": "former plate",
+        "relationship": "missing location on replacement panel",
+        "locations_mm": [],
+        "preview": "preview.png omits the mark",
+        "held_outputs_with_previous_revision": {
+          "close": "restore",
+          "distant": "restore"
+        },
+        "approved_omission": [],
+        "dependent_pack": "held",
+        "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+      }
+    },
+    {
+      "revision": "permit",
+      "source": "B",
+      "candidate_x_mm": [],
+      "action": "grant",
+      "expected": "distant",
+      "exit": 2,
+      "subprocess_ms": 162.76,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "distant.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "distant.glb",
+        "distant.toml",
+        "hold.json",
+        "preview.png"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "e8d58d03c5a231a8eed988cebe6337f903dcfeb15cb3861879215f65deaa3c63",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3060,
+          "sha256": "e97af68535d753e4d10ad55a3d301d8923af4b6c44ea026c632ce5b327b76d8d",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": {
+        "revision": "permit",
+        "source": "B",
+        "part": "hatch",
+        "mark": "former plate",
+        "relationship": "missing location on replacement panel",
+        "locations_mm": [],
+        "preview": "preview.png omits the mark",
+        "held_outputs_with_previous_revision": {
+          "close": "restore"
+        },
+        "approved_omission": [
+          "distant"
+        ],
+        "dependent_pack": "held",
+        "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+      }
+    },
+    {
+      "revision": "ambiguous",
+      "source": "B",
+      "candidate_x_mm": [
+        18,
+        118
+      ],
+      "action": "grant",
+      "expected": "neither",
+      "exit": 2,
+      "subprocess_ms": 163.69,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "hold.json",
+        "preview.png"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "e844831dcad8fe107b9ae4c141bb4251613d537ec696ab6d1925157019edbe4c",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        }
+      },
+      "report": {
+        "revision": "ambiguous",
+        "source": "B",
+        "part": "hatch",
+        "mark": "former plate",
+        "relationship": "ambiguous location on replacement panel",
+        "locations_mm": [
+          18,
+          118
+        ],
+        "preview": "preview.png omits the mark",
+        "held_outputs_with_previous_revision": {
+          "close": "restore",
+          "distant": "permit"
+        },
+        "approved_omission": [],
+        "dependent_pack": "held",
+        "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+      }
+    },
+    {
+      "revision": "other",
+      "source": "C",
+      "candidate_x_mm": [],
+      "action": "grant",
+      "expected": "neither",
+      "exit": 2,
+      "subprocess_ms": 166.61,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "hold.json",
+        "preview.png"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "18cf4164fd93c35736b51e88f6b8a0b9bc66483be14ee4ee39b264604dc4bfc7",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        }
+      },
+      "report": {
+        "revision": "other",
+        "source": "C",
+        "part": "hatch",
+        "mark": "former plate",
+        "relationship": "missing location on replacement panel",
+        "locations_mm": [],
+        "preview": "preview.png omits the mark",
+        "held_outputs_with_previous_revision": {
+          "close": "restore",
+          "distant": "permit"
+        },
+        "approved_omission": [],
+        "dependent_pack": "held",
+        "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+      }
+    },
+    {
+      "revision": "remap",
+      "source": "B",
+      "candidate_x_mm": [
+        118
+      ],
+      "action": "keep",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 165.64,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "fd5647f0f02ce23fdcfd53b50a48a24d3226e2be30bac30a49f0262fc94326ad",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 4380,
+          "sha256": "d57d181195cfd5f2d2b28bcf4808a6cbdf079f0cf1b34a75e3bf64686de4448f",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            400,
+            200
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3460,
+          "sha256": "ac6c798a6f6013a670233a16a8aa357dbbf44f897733569f07ee78ab0734b2c8",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "mask",
+      "source": "B",
+      "candidate_x_mm": [],
+      "action": "supply",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 162.22,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "05c6f10b80a504b77e5131a57053bc37d11001b61af4739eb83f9cc7e052d18c",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 4380,
+          "sha256": "d57d181195cfd5f2d2b28bcf4808a6cbdf079f0cf1b34a75e3bf64686de4448f",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            400,
+            200
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3460,
+          "sha256": "ac6c798a6f6013a670233a16a8aa357dbbf44f897733569f07ee78ab0734b2c8",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "remove",
+      "source": "B",
+      "candidate_x_mm": [],
+      "action": "remove",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 158.95,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "29cbd5b8985f737b1a2bf2f5921008678609dde618b2a05d052c5720289b6b4b",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 3712,
+          "sha256": "da1260f883abf8778e7998ba40241e606d6cef6ef1a79a05ca5aefee71e5c17e",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            400,
+            200
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3060,
+          "sha256": "e97af68535d753e4d10ad55a3d301d8923af4b6c44ea026c632ce5b327b76d8d",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": null
+    },
+    {
+      "revision": "undo",
+      "source": "A",
+      "candidate_x_mm": [
+        18
+      ],
+      "action": "keep",
+      "expected": "pair",
+      "exit": 0,
+      "subprocess_ms": 161.21,
+      "packs": {
+        "badge.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        },
+        "pair.toml": {
+          "exit": 0,
+          "message": "0 errors, 0 warnings, 2 infos"
+        }
+      },
+      "selected_files": [
+        "badge.glb",
+        "badge.toml",
+        "close.glb",
+        "distant.glb",
+        "pair.toml"
+      ],
+      "images": {
+        "badge.glb": {
+          "bytes": 1620,
+          "sha256": "655311bab6097ba088ff4c2d75074747487bebfd91a31916b5e68e286a401ed4",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            32,
+            16
+          ]
+        },
+        "close.glb": {
+          "bytes": 4324,
+          "sha256": "532db0696fcf22d3273d99f5e217e664f50085f87983147449b8bfd7749a42dc",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            400,
+            200
+          ]
+        },
+        "distant.glb": {
+          "bytes": 3460,
+          "sha256": "7c1782ac5f02758f66798914352a259d6f6d1238b80fc8f38a953be72aae8185",
+          "mesh_sha256": "83c02670a3c9e3f1b7cc400329be20c0b58c9a3464b4a4214bd2fd680f4d7723",
+          "RGB_size": [
+            200,
+            100
+          ]
+        }
+      },
+      "report": null
+    }
+  ],
+  "controls": {
+    "changed_RGB_pixels": {
+      "fixed_crop": 0,
+      "new_edge": 0,
+      "crop_versus_edge": 2400,
+      "stretch_versus_crop": 47926,
+      "stale_versus_remap": 12780,
+      "omitted_versus_remap": 6390,
+      "omitted_versus_delete": 0,
+      "supplied_mask_versus_remap": 0
+    },
+    "stale_pack": {
+      "exit": 0,
+      "message": "0 errors, 0 warnings, 2 infos"
+    },
+    "missing_close": {
+      "exit": 1,
+      "message": "error[pack.missing_file] asset.hatch.file: the file `close.glb` is not found: no `close.glb` in `./`\n  --> pack:pair.toml:2:1\n  hint: names visible here include `distant.glb`, `pair.toml`\n1 errors, 0 warnings, 1 infos"
+    },
+    "old_close_with_permitted_distant": {
+      "exit": 0,
+      "message": "0 errors, 0 warnings, 2 infos"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "affected": [
+    "close",
+    "far",
+    "pair",
+    "scene"
+  ],
+  "current": [
+    "far",
+    "badge"
+  ],
+  "detail": "missing_correspondence",
+  "earlier": "505e1c25352f769e2ed75c4c4b985591c64af8afdfd7062a3e1c6ec5cee024b3",
+  "errors": {},
+  "held": [
+    "close",
+    "pair",
+    "scene"
+  ],
+  "inputs": {
+    "close": [
+      1008,
+      168
+    ],
+    "deep": "e8c8a1ee01807f221c37ccb2529703686bfe55e32b185067ec78baefdd1bc8a0",
+    "edit": {
+      "columns": [
+        0,
+        300
+      ],
+      "pending": "755dcbe9c80dd40974c152f844b408086e37910018fb5ff2929b1c8852760c65"
+    },
+    "ends": "d4c79a769f9f99b65b11f4b8706a3caefde2a5de55ad13b77bc1b4bdd53401c7",
+    "far": [
+      504,
+      84
+    ],
+    "geometry": "a834db67df461858b511c402a71eaf8aac5a8c2f2ac02893de3e7caad31679e2",
+    "part": "rail",
+    "pillow": "13.0.0",
+    "recipe": "rail-replacement-1",
+    "sampling": "nearest",
+    "shallow": "cfc6436a3aa426d20d135e40160ca958f85d56a392e73b28145e270a4d8bae9f",
+    "stock": "B",
+    "top": "#973F2D",
+    "undercoat": "#E5C996",
+    "via": "1.0.0a2",
+    "wood": "5192d2d7fc546d8a67deddfdf05117ae57370c2a97aa3888e247b787b05e31fe"
+  },
+  "job": "incomplete",
+  "matches": 0,
+  "omissions": [
+    "5e4a4bfe6ab25f6eed58093ce7217bc9737b7c53adc3eed872eba6c1ca80a24a/long_scratch/missing/far"
+  ],
+  "outcome": "unresolved",
+  "part": "rail",
+  "permission": {
+    "action": "omit",
+    "output": "far",
+    "reason": "missing",
+    "relationship": "long_scratch",
+    "source": "5e4a4bfe6ab25f6eed58093ce7217bc9737b7c53adc3eed872eba6c1ca80a24a"
+  },
+  "preview": {
+    "labelled": true,
+    "omitted": [
+      "long_scratch"
+    ]
+  },
+  "reason": "missing",
+  "relationship": "long_scratch",
+  "remedy": "locate_or_remove",
+  "source": "5e4a4bfe6ab25f6eed58093ce7217bc9737b7c53adc3eed872eba6c1ca80a24a",
+  "status": {
+    "badge": "verified",
+    "close": "missing",
+    "far": "authorised_omission",
+    "pair": "dependency",
+    "scene": "dependency"
+  }
+}

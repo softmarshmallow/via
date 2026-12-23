@@ -1,0 +1,205 @@
+{
+  "changed": {
+    "metal": 0,
+    "plate": 0,
+    "wood": 51076
+  },
+  "control_note": "Initial ordinary candidate used bicubic. Matched candidate and the installed reader use Lanczos.",
+  "game_command_seconds": {
+    "appearance": 0.13426849991083145,
+    "bicubic": 0.15116958413273096,
+    "ordinary": 0.13880291697569191,
+    "original": 0.19877208303660154
+  },
+  "human_review": null,
+  "initial_command_seconds": {
+    "appearance/make-01.json": 4.1485960418358445,
+    "appearance/read-01.json": 0.17571404203772545,
+    "ordinary/make-01.json": 1.2693224579561502,
+    "ordinary/recheck-01.json": 0.14940987480804324
+  },
+  "input_fingerprint": "044f6bacce92691671bbb7b529a91f9119870d49b9c793647a8b6ca1d3b08aaf",
+  "inputs": {
+    "ash.png": "5192d2d7fc546d8a67deddfdf05117ae57370c2a97aa3888e247b787b05e31fe",
+    "enamel.png": "94539f0f1da9dfee32c26839fcb87d8d1605d3e938a39de4500545b58465e785",
+    "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+    "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+    "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381",
+    "walnut.png": "1f2be7da37d5b9db8ef77017fd09784bf349569da141375a8edeb5b8baf1735f",
+    "world.toml": "e2ed0597e76a3b27182744a95c55d0b7f061aeb3f4ff5615172f74deb416336e"
+  },
+  "ordinary_to_appearance": {
+    "close": 0,
+    "glancing": 0,
+    "play": 0
+  },
+  "original_to_ash": {
+    "close": 164650,
+    "glancing": 111210,
+    "play": 15759
+  },
+  "renderer": {
+    "device": "Apple M4 Pro",
+    "godot": "4.7.2-stable (official)",
+    "renderer": "gl_compatibility"
+  },
+  "resampling_control": {
+    "game_changes": {
+      "close": 110957,
+      "glancing": 73777,
+      "play": 10687
+    },
+    "max_channel_difference": 6,
+    "texture_changes": 36543
+  },
+  "results": {
+    "appearance": {
+      "bytes": 73296,
+      "colour": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+      "frames": {
+        "close": "3ca3eb7a02a29e6a7e42545a9e9a96c850c0a63044cf6ea14ff4e21f992e53ef",
+        "glancing": "ac87b56b600d33b7198a4d01e06cba0b5852807334acb4b5377b9b2980cfd433",
+        "play": "9a9902669465eef4fd877fbc43a70c478e2a5973a9a3ebab4878ae377fa6d3bb"
+      },
+      "images": [
+        "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+        "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+      ]
+    },
+    "bicubic": {
+      "bytes": 70291,
+      "colour": "10fd126e0ae7241fe8e56193bf126d6019ba5e81fcd985495911667affdbfe9d",
+      "frames": {
+        "close": "4bbace400eaa7854533c3349d0e4a424344347a77e8524ea5d9f67e87c9986a3",
+        "glancing": "91c7050b57554bc8e4d9b4b3960577973556a33e24f66c9a8a5f9c009f17f405",
+        "play": "528ca65f180b9575f17bbf2113a7af10197ee2014118a9c0b81ad518436e8d56"
+      },
+      "images": [
+        "22f548132fb64fa6b268342739f925943977d158e04ae6b431af28ba12cce8e5",
+        "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+      ]
+    },
+    "ordinary": {
+      "bytes": 73296,
+      "colour": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+      "frames": {
+        "close": "3ca3eb7a02a29e6a7e42545a9e9a96c850c0a63044cf6ea14ff4e21f992e53ef",
+        "glancing": "ac87b56b600d33b7198a4d01e06cba0b5852807334acb4b5377b9b2980cfd433",
+        "play": "9a9902669465eef4fd877fbc43a70c478e2a5973a9a3ebab4878ae377fa6d3bb"
+      },
+      "images": [
+        "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+        "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+      ]
+    },
+    "original": {
+      "bytes": 83020,
+      "colour": "94539f0f1da9dfee32c26839fcb87d8d1605d3e938a39de4500545b58465e785",
+      "frames": {
+        "close": "7add8060fcfe7d3169a4ee98b97dc74b2dc1d4a5cd2b2b8ff6211b3cfba9dc19",
+        "glancing": "125a3ea23659d7f3591f31f1af26f2c392402a68e9dcd95c2462f9a258996e89",
+        "play": "2d684cda2ef06c57618f95847c1bd779e6349cd89eb1f610dd2ebea30a6c7573"
+      },
+      "images": [
+        "bff2ca73a3c4e878ec07645763e4ed0ab14cdee28651fc00068221a629b0f5e6",
+        "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+      ]
+    }
+  },
+  "timing_seconds": {
+    "commands": [
+      {
+        "elapsed": [
+          0.14600379182957113
+        ],
+        "round": 0,
+        "route": "ordinary",
+        "total": 0.14600379182957113
+      },
+      {
+        "elapsed": [
+          3.954721749993041,
+          0.16887129191309214
+        ],
+        "round": 0,
+        "route": "appearance",
+        "total": 4.123593041906133
+      },
+      {
+        "elapsed": [
+          3.9674034998752177,
+          0.16771237505599856
+        ],
+        "round": 1,
+        "route": "appearance",
+        "total": 4.135115874931216
+      },
+      {
+        "elapsed": [
+          0.14183166692964733
+        ],
+        "round": 1,
+        "route": "ordinary",
+        "total": 0.14183166692964733
+      },
+      {
+        "elapsed": [
+          0.1405690829269588
+        ],
+        "round": 2,
+        "route": "ordinary",
+        "total": 0.1405690829269588
+      },
+      {
+        "elapsed": [
+          3.9564639998134226,
+          0.16659383289515972
+        ],
+        "round": 2,
+        "route": "appearance",
+        "total": 4.123057832708582
+      },
+      {
+        "elapsed": [
+          3.959405417088419,
+          0.17241354193538427
+        ],
+        "round": 3,
+        "route": "appearance",
+        "total": 4.1318189590238035
+      },
+      {
+        "elapsed": [
+          0.1478871249128133
+        ],
+        "round": 3,
+        "route": "ordinary",
+        "total": 0.1478871249128133
+      },
+      {
+        "elapsed": [
+          0.1505033748690039
+        ],
+        "round": 4,
+        "route": "ordinary",
+        "total": 0.1505033748690039
+      },
+      {
+        "elapsed": [
+          3.972069957992062,
+          0.16927141696214676
+        ],
+        "round": 4,
+        "route": "appearance",
+        "total": 4.141341374954209
+      }
+    ],
+    "median": {
+      "appearance": 4.13346741697751,
+      "ordinary": 0.14485939592123032
+    },
+    "warmup": 0
+  },
+  "transfer_bytes": 3050547,
+  "wheel_sha256": "5ebed8095d0ac48fa0bd50acede3ecbeeed107d3e93c96778ade4cd80a3a94ba"
+}

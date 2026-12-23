@@ -1,0 +1,115 @@
+{
+  "hashes": {
+    "flat": {
+      "NORMAL": "86bd3b93e71f6dba42f3830e835b7240fd5be999c012b1a0fb865c90e98c8fcc",
+      "POSITION": "16c2e83f0277473a1dd64776176466ed07a182b8afa608c3ab03cc27bc8dd496"
+    },
+    "plain": {
+      "NORMAL": "86bd3b93e71f6dba42f3830e835b7240fd5be999c012b1a0fb865c90e98c8fcc",
+      "POSITION": "16c2e83f0277473a1dd64776176466ed07a182b8afa608c3ab03cc27bc8dd496",
+      "TEXCOORD_0": "25b372784ee124545f762fe21f45d74b5130025decce6226924c6a80acb319f5"
+    },
+    "revise_prior": {
+      "NORMAL": "86bd3b93e71f6dba42f3830e835b7240fd5be999c012b1a0fb865c90e98c8fcc",
+      "POSITION": "16c2e83f0277473a1dd64776176466ed07a182b8afa608c3ab03cc27bc8dd496",
+      "TEXCOORD_0": "25b372784ee124545f762fe21f45d74b5130025decce6226924c6a80acb319f5"
+    },
+    "used": {
+      "NORMAL": "86bd3b93e71f6dba42f3830e835b7240fd5be999c012b1a0fb865c90e98c8fcc",
+      "POSITION": "16c2e83f0277473a1dd64776176466ed07a182b8afa608c3ab03cc27bc8dd496",
+      "TEXCOORD_0": "25b372784ee124545f762fe21f45d74b5130025decce6226924c6a80acb319f5"
+    }
+  },
+  "tests": [
+    [
+      "patch",
+      "installed",
+      "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e"
+    ],
+    [
+      "decal",
+      "installed",
+      "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e"
+    ],
+    [
+      "patch",
+      "move_before",
+      "16de8520a094ecb00ff887bab49cc7715cc695e99ef3d883c755e82e8502de7e"
+    ],
+    [
+      "decal",
+      "move_before",
+      "16de8520a094ecb00ff887bab49cc7715cc695e99ef3d883c755e82e8502de7e"
+    ],
+    [
+      "patch",
+      "move_after",
+      "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3"
+    ],
+    [
+      "decal",
+      "move_after",
+      "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3"
+    ],
+    [
+      "patch",
+      "replace",
+      "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8"
+    ],
+    [
+      "decal",
+      "replace",
+      "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8"
+    ],
+    [
+      "patch",
+      "revise_prior",
+      "fc74c21b0625b463499190c250bcfc9fa27e51baf399b978ebfa604f3a46bbf3"
+    ],
+    [
+      "decal",
+      "revise_prior",
+      "fc74c21b0625b463499190c250bcfc9fa27e51baf399b978ebfa604f3a46bbf3"
+    ],
+    [
+      "patch",
+      "undo_prior",
+      "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8"
+    ],
+    [
+      "decal",
+      "undo_prior",
+      "93ec5197bac7e4d9998761391eeaaebcf71c05f0a828d12998767dcb4c1a99e8"
+    ],
+    [
+      "patch",
+      "undo_replace",
+      "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3"
+    ],
+    [
+      "decal",
+      "undo_replace",
+      "518df8fe4a316fda12b9f49871fa6c522753b84ae158585928d73d7537bf53c3"
+    ],
+    [
+      "patch",
+      "restore",
+      "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e"
+    ],
+    [
+      "decal",
+      "restore",
+      "d7a442521437c03ecfa7727a999bf3924ca8ba55ae1edca3b6c65bcc668cac2e"
+    ],
+    [
+      "patch",
+      "plain",
+      "5ff829750aa41d25289e0aad6d13883daf7384c373d9c5ab2611d5c4eae3a99d"
+    ],
+    [
+      "decal",
+      "plain",
+      "5ff829750aa41d25289e0aad6d13883daf7384c373d9c5ab2611d5c4eae3a99d"
+    ]
+  ]
+}

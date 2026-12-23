@@ -1,0 +1,13 @@
+{
+  "source_sha256": "b9151c9a4f8d20208c78b3d4f58a95a9ef27162b135a9caa8d518f8d5ca8e671",
+  "start_and_undo": "6e0c3b6f81c5e5957429cbe94b538d0ee11e6325ce94ab38dfc82512f096e1fb",
+  "end_rgb": "ad7a7a64d751ddbbe9d68b0f16ccdbe859bfadc5fe5bcb010f13a6d2350a6509",
+  "trim_vs_recipe": 0,
+  "turned_swap_vs_recipe": 0,
+  "trim_vs_resized": 33425,
+  "lost_scratch_texels": 214,
+  "median_ms": {
+    "crop_copy": 0.0088,
+    "resample_layers": 1.8608
+  }
+}

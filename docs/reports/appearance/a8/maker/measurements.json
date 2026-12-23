@@ -1,0 +1,249 @@
+{
+  "versions": {
+    "blender": "5.3.0",
+    "python": "3.9.6",
+    "pillow": "11.3.0",
+    "numpy": "2.0.2"
+  },
+  "source_sha256": {
+    "walnut.png": "b9151c9a4f8d20208c78b3d4f58a95a9ef27162b135a9caa8d518f8d5ca8e671",
+    "ash.png": "5ac11e92278a2004f800b0c0dbdf395a96bbe3e1314c3e4c8a80e6261d4beed8",
+    "supplied.png": "c580e497871e418cb6b2fcfed2e798dc628506a0ed7d104469f441f1c968ecda"
+  },
+  "end_preparation_ms": {
+    "168": 1.982,
+    "150": 1.972,
+    "130": 1.922,
+    "112": 1.965
+  },
+  "observations": {
+    "base": {
+      "length_mm": 168,
+      "turn_deg": 0,
+      "flat_ms": 0.0,
+      "recipe_ms": 13.13,
+      "witness_cream_px": 2389,
+      "stale_end_changed_px": 0,
+      "atlas_crop_delta_px": null,
+      "close_play_changed_px": [
+        0,
+        0
+      ],
+      "close_play_max_rgb": [
+        0,
+        0
+      ]
+    },
+    "tint": {
+      "length_mm": 168,
+      "turn_deg": 0,
+      "flat_ms": 16.415,
+      "recipe_ms": 13.249,
+      "witness_cream_px": 2389,
+      "stale_end_changed_px": 0,
+      "atlas_crop_delta_px": 695128,
+      "close_play_changed_px": [
+        0,
+        0
+      ],
+      "close_play_max_rgb": [
+        0,
+        0
+      ]
+    },
+    "cut1": {
+      "length_mm": 150,
+      "turn_deg": 0,
+      "flat_ms": 0.0,
+      "recipe_ms": 13.482,
+      "witness_cream_px": 1063,
+      "stale_end_changed_px": 84848,
+      "atlas_crop_delta_px": 0,
+      "close_play_changed_px": [
+        0,
+        0
+      ],
+      "close_play_max_rgb": [
+        0,
+        0
+      ],
+      "stale_close_play_changed_px": [
+        3402,
+        287
+      ]
+    },
+    "cut2": {
+      "length_mm": 130,
+      "turn_deg": 0,
+      "flat_ms": 0.0,
+      "recipe_ms": 13.264,
+      "witness_cream_px": 0,
+      "stale_end_changed_px": 84003,
+      "atlas_crop_delta_px": 0,
+      "close_play_changed_px": [
+        1,
+        0
+      ],
+      "close_play_max_rgb": [
+        1,
+        0
+      ],
+      "stale_close_play_changed_px": [
+        3351,
+        271
+      ]
+    },
+    "cut3": {
+      "length_mm": 112,
+      "turn_deg": 0,
+      "flat_ms": 0.0,
+      "recipe_ms": 12.755,
+      "witness_cream_px": 0,
+      "stale_end_changed_px": 84288,
+      "atlas_crop_delta_px": 0,
+      "close_play_changed_px": [
+        0,
+        0
+      ],
+      "close_play_max_rgb": [
+        0,
+        0
+      ],
+      "stale_close_play_changed_px": [
+        3356,
+        288
+      ]
+    },
+    "turn": {
+      "length_mm": 112,
+      "turn_deg": -90,
+      "flat_ms": 0.0,
+      "recipe_ms": 12.925,
+      "witness_cream_px": 0,
+      "stale_end_changed_px": 84288,
+      "atlas_crop_delta_px": 0,
+      "close_play_changed_px": [
+        1,
+        0
+      ],
+      "close_play_max_rgb": [
+        1,
+        0
+      ]
+    },
+    "swap": {
+      "length_mm": 112,
+      "turn_deg": -90,
+      "flat_ms": 22.395,
+      "recipe_ms": 14.296,
+      "witness_cream_px": 0,
+      "stale_end_changed_px": 84288,
+      "atlas_crop_delta_px": 109997,
+      "close_play_changed_px": [
+        1,
+        0
+      ],
+      "close_play_max_rgb": [
+        1,
+        0
+      ]
+    },
+    "undo": {
+      "length_mm": 168,
+      "turn_deg": 0,
+      "flat_ms": 0.0,
+      "recipe_ms": 12.955,
+      "witness_cream_px": 2389,
+      "stale_end_changed_px": 0,
+      "atlas_crop_delta_px": null,
+      "close_play_changed_px": [
+        0,
+        0
+      ],
+      "close_play_max_rgb": [
+        0,
+        0
+      ]
+    }
+  },
+  "geometry": {
+    "base": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        42.0,
+        0.0,
+        0.0
+      ]
+    },
+    "tint": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        42.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cut1": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        42.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cut2": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        42.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cut3": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        42.0,
+        0.0,
+        0.0
+      ]
+    },
+    "turn": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        -0.0,
+        -42.0,
+        0.0
+      ]
+    },
+    "swap": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        -0.0,
+        -42.0,
+        0.0
+      ]
+    },
+    "undo": {
+      "face_count": 280,
+      "end_mm2": 1344.0,
+      "grain_world_mm": [
+        42.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "all_rgb_inputs_identical_across_paths": true,
+  "both_undo_renders_identical": true,
+  "colour_key_collision_changed_px": 256,
+  "fresh_end_changes": 3,
+  "hand_repaints": 0,
+  "note": "Median of 5 warm CPU calls per edit. Excludes encoding, file reads, Blender and artist time. See README."
+}

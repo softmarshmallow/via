@@ -1,0 +1,104 @@
+format = "via-case-1"
+summary = "Old, mixed and updated close and detail models all pass the structural check. Only authoring knows the requested revision."
+milestone = 7
+actions = ["pair", "old", "change_detail", "mixed", "change_close", "updated", "restore_detail", "reverse"]
+
+[copy.scene]
+from = "spec/vectors/appearance/scene"
+to = "."
+
+[copy.old]
+from = "spec/cases/assets/material_file/art/deck.png"
+to = "old.png"
+
+[copy.new]
+from = "spec/cases/assets/material_file/later/deck.png"
+to = "new.png"
+
+[copy.detail]
+from = "spec/vectors/appearance/scene/panel.gltf"
+to = "far.gltf"
+
+[action.pair]
+write = "pack.toml"
+text = """[asset.panel]
+file = "panel.gltf"
+detail = ["far.gltf"]
+"""
+
+[action.old]
+via = ["pack", "check", "pack.toml"]
+exit = 0
+diagnostics = "includes"
+
+[action.old.file.close]
+path = "panel.gltf"
+pointer = "/images/0/uri"
+value = "old.png"
+
+[action.old.file.far]
+path = "far.gltf"
+pointer = "/images/0/uri"
+value = "old.png"
+
+[action.change_detail]
+replace = "far.gltf"
+find = "old.png"
+with = "new.png"
+
+[action.mixed]
+via = ["pack", "check", "pack.toml"]
+exit = 0
+diagnostics = "includes"
+
+[action.mixed.same.close]
+action = "old"
+what = "panel.gltf"
+
+[action.mixed.file.far]
+path = "far.gltf"
+pointer = "/images/0/uri"
+value = "new.png"
+
+[action.change_close]
+replace = "panel.gltf"
+find = "old.png"
+with = "new.png"
+
+[action.updated]
+via = ["build", "world.toml", "--out", "build/pair"]
+exit = 0
+out = "build/pair"
+diagnostics = "includes"
+
+[action.updated.file.detail]
+path = "build/pair/manifest.json"
+pointer = "/assets/panel/files/1/path"
+value = "far.gltf"
+
+[action.updated.file.close]
+path = "panel.gltf"
+pointer = "/images/0/uri"
+value = "new.png"
+
+[action.updated.same.far]
+action = "mixed"
+what = "far.gltf"
+
+[action.restore_detail]
+replace = "far.gltf"
+find = "new.png"
+with = "old.png"
+
+[action.reverse]
+via = ["pack", "check", "pack.toml"]
+exit = 0
+diagnostics = "includes"
+
+[action.reverse.same.close]
+action = "updated"
+what = "panel.gltf"
+
+[action.reverse.same.far]
+action = "old"
+what = "far.gltf"

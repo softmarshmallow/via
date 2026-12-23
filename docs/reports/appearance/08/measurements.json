@@ -1,0 +1,166 @@
+{
+  "1x": {
+    "samples_per_face": 19200,
+    "faces": 2,
+    "max_error": {
+      "stock_x_mm": 0.00019073486328125,
+      "stock_y_mm": 0.001190185546875,
+      "stock_z_mm": 0.00080108642578125,
+      "open_fraction": 7.62939453125e-06,
+      "signed_mm": 0.0007621839218856508,
+      "roughness": 3.7109851837024976e-06,
+      "linear_r": 0.0005001139985250092,
+      "linear_g": 0.00028935314366143605,
+      "linear_b": 0.00010240480867135249
+    },
+    "gap_mm": [
+      2.9999237060546875,
+      2.9999237060546875
+    ],
+    "threshold_mm": 3.71,
+    "bare_intrusions_per_face": 4,
+    "guarded_intrusions_per_face": 0,
+    "extra_satin_mm2_per_face": 335.7256661176916,
+    "probes": {
+      "corner": {
+        "xy_mm": [
+          52.11,
+          32.11
+        ],
+        "direct_mm": 2.98399061660723,
+        "direct_open": 0.75,
+        "read_mm": 3.5355148315429688,
+        "read_open": 0.7499961853027344,
+        "roughness": 0.7300000190734863
+      },
+      "cover_edge": {
+        "xy_mm": [
+          24,
+          42.125
+        ],
+        "direct_mm": 12.125,
+        "direct_open": 0.25,
+        "read_mm": 12.500190734863281,
+        "read_open": 0.5000076293945312,
+        "roughness": 0.4849962890148163
+      },
+      "margin": {
+        "xy_mm": [
+          53,
+          0
+        ],
+        "direct_mm": 3.0,
+        "direct_open": 0.75,
+        "read_mm": 3.5004196166992188,
+        "read_open": 0.7499961853027344,
+        "roughness": 0.7300000190734863
+      },
+      "beyond": {
+        "xy_mm": [
+          53.85,
+          0.18
+        ],
+        "direct_mm": 3.8500000000000014,
+        "direct_open": 0.75,
+        "read_mm": 3.5004196166992188,
+        "read_open": 0.7499961853027344,
+        "roughness": 0.7300000190734863
+      }
+    },
+    "lower_cell_ties": [
+      {
+        "face": "A",
+        "xy_mm": [
+          72.0,
+          44.125
+        ],
+        "chosen_mm": [
+          71.5,
+          44.5
+        ]
+      }
+    ]
+  },
+  "2x": {
+    "samples_per_face": 76800,
+    "faces": 2,
+    "max_error": {
+      "stock_x_mm": 0.00019073486328125,
+      "stock_y_mm": 0.0012054443359375,
+      "stock_z_mm": 0.00086212158203125,
+      "open_fraction": 7.62939453125e-06,
+      "signed_mm": 0.0007642918678634203,
+      "roughness": 3.7109851837024976e-06,
+      "linear_r": 0.000512589402400343,
+      "linear_g": 0.00029656062509073045,
+      "linear_b": 0.00010495581919392483
+    },
+    "gap_mm": [
+      2.9999237060546875,
+      2.9999237060546875
+    ],
+    "threshold_mm": 3.36,
+    "bare_intrusions_per_face": 20,
+    "guarded_intrusions_per_face": 0,
+    "extra_satin_mm2_per_face": 168.72566611769162,
+    "probes": {
+      "corner": {
+        "xy_mm": [
+          52.11,
+          32.11
+        ],
+        "direct_mm": 2.98399061660723,
+        "direct_open": 0.75,
+        "read_mm": 3.181507110595703,
+        "read_open": 0.7499961853027344,
+        "roughness": 0.7300000190734863
+      },
+      "cover_edge": {
+        "xy_mm": [
+          24,
+          42.125
+        ],
+        "direct_mm": 12.125,
+        "direct_open": 0.25,
+        "read_mm": 12.249946594238281,
+        "read_open": 0.5000076293945312,
+        "roughness": 0.4849962890148163
+      },
+      "margin": {
+        "xy_mm": [
+          53,
+          0
+        ],
+        "direct_mm": 3.0,
+        "direct_open": 0.75,
+        "read_mm": 3.250171661376953,
+        "read_open": 0.7499961853027344,
+        "roughness": 0.7300000190734863
+      },
+      "beyond": {
+        "xy_mm": [
+          53.85,
+          0.18
+        ],
+        "direct_mm": 3.8500000000000014,
+        "direct_open": 0.75,
+        "read_mm": 3.7506675720214844,
+        "read_open": 0.7499961853027344,
+        "roughness": 0.3625018894672394
+      }
+    },
+    "lower_cell_ties": [
+      {
+        "face": "A",
+        "xy_mm": [
+          72.0,
+          44.125
+        ],
+        "chosen_mm": [
+          71.75,
+          44.25
+        ]
+      }
+    ]
+  }
+}

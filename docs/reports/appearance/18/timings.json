@@ -1,0 +1,441 @@
+{
+  "python": "3.12.12",
+  "numpy": "2.5.5",
+  "pillow": "13.0.0",
+  "fingerprints": {
+    "before": "5f7ec3696c7e6239c969233da43752c940569e26700c14eb27bc43475be1a2fd",
+    "after": "8c33cbb32eba060f44458527808c12d1d6107200c187d5c3ef41b630c6826b5d"
+  },
+  "edits": {
+    "wood": {
+      "median_seconds": {
+        "ordinary": {
+          "total": 0.151149479,
+          "commands": [
+            0.151149479
+          ]
+        },
+        "before": {
+          "total": 4.2445086875,
+          "commands": [
+            4.0700270204999995,
+            0.17430289599999998
+          ]
+        },
+        "after": {
+          "total": 0.35408825,
+          "commands": [
+            0.179923875,
+            0.1737293335
+          ]
+        }
+      },
+      "sha256": {
+        "ordinary": {
+          "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+          "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+          "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+          "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+        },
+        "transfer": {
+          "README.txt": "8634b04506edda3af3dc0cc5b64df312b09d550ca611f4f71128f4a7f68be7cf",
+          "distance.png": "41c520e319253cb996d9fbb2a7a1ef169652b0d23774ff7ae456294a122ce9f0",
+          "drawing.json": "ff01ea3af78af6ec12826d1703123011381ef011a2f5bf5f261bdd885070afaf",
+          "handoff.json": "4d9f0911c5633a0827dc1847921bc715c21a57e8cc625d446d231ce907256a58",
+          "input.png": "5192d2d7fc546d8a67deddfdf05117ae57370c2a97aa3888e247b787b05e31fe",
+          "panel.png": "898d7777c42e36d68515436bbff2d36aebaeea01dcf674485fd6f878368c8ac9",
+          "samples.csv": "dc99a377dd8a4e43fab9eed4bf7ee3b1b57eac8c6175d2747c6ca656a91c92b3",
+          "visibility.png": "47b33d2b6b346ff4727a9cb92d655815620a1c728d1a74960b4540f7aa81c1f4"
+        },
+        "appearance": {
+          "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+          "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+          "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+          "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+        }
+      },
+      "warmup_seconds": {
+        "ordinary": [
+          0.149402625
+        ],
+        "before": [
+          4.040144625,
+          0.16943025
+        ],
+        "after": [
+          0.174536042,
+          0.172793917
+        ]
+      },
+      "runs_seconds": [
+        {
+          "ordinary": [
+            0.154081542
+          ],
+          "before": [
+            4.034104875,
+            0.169081542
+          ],
+          "after": [
+            0.172417042,
+            0.172165041
+          ]
+        },
+        {
+          "ordinary": [
+            0.151883125
+          ],
+          "after": [
+            0.172279708,
+            0.17349175
+          ],
+          "before": [
+            4.009408542,
+            0.174137667
+          ]
+        },
+        {
+          "before": [
+            4.085671167,
+            0.173421458
+          ],
+          "ordinary": [
+            0.150415833
+          ],
+          "after": [
+            0.186355292,
+            0.170374708
+          ]
+        },
+        {
+          "before": [
+            4.055456625,
+            0.174468125
+          ],
+          "after": [
+            0.177479583,
+            0.173966917
+          ],
+          "ordinary": [
+            0.148698167
+          ]
+        },
+        {
+          "after": [
+            0.182368167,
+            0.175478833
+          ],
+          "ordinary": [
+            0.148747125
+          ],
+          "before": [
+            4.084597416,
+            0.182052792
+          ]
+        },
+        {
+          "after": [
+            0.189952958,
+            0.182996333
+          ],
+          "before": [
+            4.119992833,
+            0.176812875
+          ],
+          "ordinary": [
+            0.152177709
+          ]
+        }
+      ]
+    },
+    "border": {
+      "median_seconds": {
+        "ordinary": {
+          "total": 0.1486863335,
+          "commands": [
+            0.1486863335
+          ]
+        },
+        "before": {
+          "total": 4.287357104,
+          "commands": [
+            4.110148687500001,
+            0.177251937
+          ]
+        },
+        "after": {
+          "total": 0.36865087500000004,
+          "commands": [
+            0.18411877100000001,
+            0.18110489600000002
+          ]
+        }
+      },
+      "sha256": {
+        "ordinary": {
+          "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+          "finish.png": "755fd944ad1d11673a4866a6cb8b6dd04c1af0f016c1ba98bc9650bb5b1067b6",
+          "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+          "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+        },
+        "transfer": {
+          "README.txt": "3dccddaed0fc9e994e52d69425861fcd213087f03ee7f9563eadaae5c06ed2ee",
+          "distance.png": "41c520e319253cb996d9fbb2a7a1ef169652b0d23774ff7ae456294a122ce9f0",
+          "drawing.json": "f15447244ecc0d69f8e07f010b7a9e08ae721617d4cb3814ac7484b1e6aeb81a",
+          "handoff.json": "60626bbbd2fa0a59648fc88c85e9d0a164095268be17b45fb39bae86655d588a",
+          "input.png": "5192d2d7fc546d8a67deddfdf05117ae57370c2a97aa3888e247b787b05e31fe",
+          "panel.png": "898d7777c42e36d68515436bbff2d36aebaeea01dcf674485fd6f878368c8ac9",
+          "samples.csv": "dc99a377dd8a4e43fab9eed4bf7ee3b1b57eac8c6175d2747c6ca656a91c92b3",
+          "visibility.png": "47b33d2b6b346ff4727a9cb92d655815620a1c728d1a74960b4540f7aa81c1f4"
+        },
+        "appearance": {
+          "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+          "finish.png": "362b23e7342896c4cbefddbd3dbf12d01deb8ecd23bf969dc0e8c017791d8976",
+          "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+          "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+        }
+      },
+      "warmup_seconds": {
+        "ordinary": [
+          0.1397765
+        ],
+        "before": [
+          4.281808125,
+          0.171906584
+        ],
+        "after": [
+          0.177180292,
+          0.182165667
+        ]
+      },
+      "runs_seconds": [
+        {
+          "ordinary": [
+            0.156244291
+          ],
+          "before": [
+            4.097147,
+            0.174113583
+          ],
+          "after": [
+            0.201498833,
+            0.179133667
+          ]
+        },
+        {
+          "ordinary": [
+            0.146998667
+          ],
+          "after": [
+            0.181043917,
+            0.18911675
+          ],
+          "before": [
+            4.090134,
+            0.182696875
+          ]
+        },
+        {
+          "before": [
+            4.097667125,
+            0.172086209
+          ],
+          "ordinary": [
+            0.143879833
+          ],
+          "after": [
+            0.192219583,
+            0.187578667
+          ]
+        },
+        {
+          "before": [
+            4.12263025,
+            0.179253083
+          ],
+          "after": [
+            0.184172584,
+            0.177305416
+          ],
+          "ordinary": [
+            0.150374
+          ]
+        },
+        {
+          "after": [
+            0.177286291,
+            0.176764959
+          ],
+          "ordinary": [
+            0.1424865
+          ],
+          "before": [
+            4.19891025,
+            0.192090875
+          ]
+        },
+        {
+          "after": [
+            0.184064958,
+            0.183076125
+          ],
+          "before": [
+            4.331407208,
+            0.175250791
+          ],
+          "ordinary": [
+            0.161157042
+          ]
+        }
+      ]
+    },
+    "undo": {
+      "median_seconds": {
+        "ordinary": {
+          "total": 0.160812583,
+          "commands": [
+            0.160812583
+          ]
+        },
+        "before": {
+          "total": 4.3950763955,
+          "commands": [
+            4.217787979000001,
+            0.1785910835
+          ]
+        },
+        "after": {
+          "total": 0.37901608400000003,
+          "commands": [
+            0.1914146255,
+            0.18641379149999998
+          ]
+        }
+      },
+      "sha256": {
+        "ordinary": {
+          "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+          "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+          "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+          "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+        },
+        "transfer": {
+          "README.txt": "8634b04506edda3af3dc0cc5b64df312b09d550ca611f4f71128f4a7f68be7cf",
+          "distance.png": "41c520e319253cb996d9fbb2a7a1ef169652b0d23774ff7ae456294a122ce9f0",
+          "drawing.json": "ff01ea3af78af6ec12826d1703123011381ef011a2f5bf5f261bdd885070afaf",
+          "handoff.json": "4d9f0911c5633a0827dc1847921bc715c21a57e8cc625d446d231ce907256a58",
+          "input.png": "5192d2d7fc546d8a67deddfdf05117ae57370c2a97aa3888e247b787b05e31fe",
+          "panel.png": "898d7777c42e36d68515436bbff2d36aebaeea01dcf674485fd6f878368c8ac9",
+          "samples.csv": "dc99a377dd8a4e43fab9eed4bf7ee3b1b57eac8c6175d2747c6ca656a91c92b3",
+          "visibility.png": "47b33d2b6b346ff4727a9cb92d655815620a1c728d1a74960b4540f7aa81c1f4"
+        },
+        "appearance": {
+          "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+          "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+          "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+          "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+        }
+      },
+      "warmup_seconds": {
+        "ordinary": [
+          0.181385916
+        ],
+        "before": [
+          4.22618975,
+          0.182360458
+        ],
+        "after": [
+          0.1856565,
+          0.183179
+        ]
+      },
+      "runs_seconds": [
+        {
+          "ordinary": [
+            0.155043167
+          ],
+          "before": [
+            4.190643042,
+            0.179090042
+          ],
+          "after": [
+            0.184145292,
+            0.181302417
+          ]
+        },
+        {
+          "ordinary": [
+            0.164007416
+          ],
+          "after": [
+            0.188727792,
+            0.18584925
+          ],
+          "before": [
+            4.233278041,
+            0.176484708
+          ]
+        },
+        {
+          "before": [
+            4.121644041,
+            0.190948584
+          ],
+          "ordinary": [
+            0.166151
+          ],
+          "after": [
+            0.192647542,
+            0.190785458
+          ]
+        },
+        {
+          "before": [
+            5.2765555,
+            0.192110041
+          ],
+          "after": [
+            0.190181709,
+            0.191760875
+          ],
+          "ordinary": [
+            0.19447075
+          ]
+        },
+        {
+          "after": [
+            0.195102667,
+            0.186978333
+          ],
+          "ordinary": [
+            0.15735925
+          ],
+          "before": [
+            4.637619167,
+            0.176388084
+          ]
+        },
+        {
+          "after": [
+            0.195884375,
+            0.180205209
+          ],
+          "before": [
+            4.202297917,
+            0.178092125
+          ],
+          "ordinary": [
+            0.15761775
+          ]
+        }
+      ]
+    }
+  },
+  "source": {
+    "ash.png": "5192d2d7fc546d8a67deddfdf05117ae57370c2a97aa3888e247b787b05e31fe",
+    "enamel.png": "94539f0f1da9dfee32c26839fcb87d8d1605d3e938a39de4500545b58465e785",
+    "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+    "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+    "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+  }
+}

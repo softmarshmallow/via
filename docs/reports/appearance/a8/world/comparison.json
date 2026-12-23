@@ -1,0 +1,207 @@
+{
+  "shared/base/script": {
+    "pad_resources": 1,
+    "assigned": [
+      "stock",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f",
+    "changed_from_base": [
+      0,
+      0,
+      0
+    ],
+    "changed_from_previous": [
+      0,
+      0,
+      0
+    ]
+  },
+  "shared/base/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f"
+  },
+  "shared/erase/script": {
+    "pad_resources": 2,
+    "assigned": [
+      "changed",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "f779d84efc56bf000106c96051e1bf7e4eb7658672ae67f676623cf258d034fc",
+    "changed_from_base": [
+      65637,
+      0,
+      0
+    ],
+    "changed_from_previous": [
+      6510,
+      0,
+      0
+    ]
+  },
+  "shared/erase/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "f779d84efc56bf000106c96051e1bf7e4eb7658672ae67f676623cf258d034fc"
+  },
+  "shared/generated/script": {
+    "pad_resources": 2,
+    "assigned": [
+      "stock",
+      "changed",
+      "stock"
+    ],
+    "screen_sha256": "31dd2267f77ee67ceae1ff0a2325d2f9e77680270f19cc43cd37adffced4f191",
+    "changed_from_base": [
+      0,
+      57981,
+      0
+    ],
+    "changed_from_previous": [
+      0,
+      57981,
+      0
+    ]
+  },
+  "shared/generated/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "31dd2267f77ee67ceae1ff0a2325d2f9e77680270f19cc43cd37adffced4f191"
+  },
+  "shared/raise/script": {
+    "pad_resources": 2,
+    "assigned": [
+      "changed",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "2befda466c3ba8703dc12369701ff2babb5bf030092d354db51bede9944b8f04",
+    "changed_from_base": [
+      65634,
+      0,
+      0
+    ],
+    "changed_from_previous": [
+      12296,
+      0,
+      0
+    ]
+  },
+  "shared/raise/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "2befda466c3ba8703dc12369701ff2babb5bf030092d354db51bede9944b8f04"
+  },
+  "shared/restore/script": {
+    "pad_resources": 1,
+    "assigned": [
+      "stock",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f",
+    "changed_from_base": [
+      0,
+      0,
+      0
+    ],
+    "changed_from_previous": [
+      0,
+      57981,
+      0
+    ]
+  },
+  "shared/restore/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f"
+  },
+  "shared/slide/input": {
+    "pad_resources": 1,
+    "assigned": [
+      "stock",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f"
+  },
+  "shared/slide/script": {
+    "pad_resources": 2,
+    "assigned": [
+      "changed",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "2207d603da2786e2205c82fac08ba8a57085733626bd67715e42f601036d0f30",
+    "changed_from_base": [
+      57991,
+      0,
+      0
+    ],
+    "changed_from_previous": [
+      57991,
+      0,
+      0
+    ]
+  },
+  "shared/slide/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "2207d603da2786e2205c82fac08ba8a57085733626bd67715e42f601036d0f30"
+  },
+  "shared/undo/script": {
+    "pad_resources": 1,
+    "assigned": [
+      "stock",
+      "stock",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f",
+    "changed_from_base": [
+      0,
+      0,
+      0
+    ],
+    "changed_from_previous": [
+      65637,
+      0,
+      0
+    ]
+  },
+  "shared/undo/slots": {
+    "pad_resources": 3,
+    "assigned": [
+      "west_pad",
+      "east_pad",
+      "stock"
+    ],
+    "screen_sha256": "11bd8cb7be8df21b243ceba53b6cec4c43a4ebae60689841cb9d8a66f1822e1f"
+  }
+}

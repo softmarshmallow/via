@@ -1,0 +1,145 @@
+run,case,reference,candidate,view,rgb_mae,peak,over4,over16,left4,right4,bounds4
+b-c,used,used-direct,used-direct,close,6.35e-05,29,2,2,0,2,"[497, 256, 696, 496]"
+b-c,used,used-direct,used-direct,detail,0.0,0,0,0,0,0,[]
+b-c,used,used-direct,used-direct,play,0.0,0,0,0,0,0,[]
+b,used,used-direct,used-via,close,0.0007509,6,1,0,1,0,"[235, 335, 235, 335]"
+b-c,used,used-via,used-via,close,3.15e-05,29,1,1,0,1,"[696, 496, 696, 496]"
+b,used,used-direct,used-via,detail,0.0019884,36,5,5,1,4,"[183, 111, 772, 371]"
+b-c,used,used-via,used-via,detail,4.83e-05,36,1,1,1,0,"[183, 317, 183, 317]"
+b,used,used-direct,used-via,play,4.45e-05,1,0,0,0,0,[]
+b-c,used,used-via,used-via,play,0.0,0,0,0,0,0,[]
+b,used,used-direct,used-preview,close,24.4169564,247,139340,139318,58907,80433,"[176, 212, 784, 561]"
+b-c,used,used-preview,used-preview,close,0.0,0,0,0,0,0,[]
+b,used,used-direct,used-preview,detail,62.6299599,239,344047,343633,176105,167942,"[0, 0, 943, 463]"
+b-c,used,used-preview,used-preview,detail,0.0,0,0,0,0,0,[]
+b,used,used-direct,used-preview,play,1.6449875,243,9834,9830,4713,5121,"[400, 292, 551, 380]"
+b-c,used,used-preview,used-preview,play,0.0,0,0,0,0,0,[]
+c,used,used-direct,used-via,close,0.0007829,29,2,1,1,1,"[235, 256, 497, 335]"
+c,used,used-direct,used-via,detail,0.0019401,33,4,4,0,4,"[519, 111, 772, 371]"
+c,used,used-direct,used-via,play,4.45e-05,1,0,0,0,0,[]
+c,used,used-direct,used-preview,close,24.4169406,247,139339,139317,58907,80432,"[176, 212, 784, 561]"
+c,used,used-direct,used-preview,detail,62.6299599,239,344047,343633,176105,167942,"[0, 0, 943, 463]"
+c,used,used-direct,used-preview,play,1.6449875,243,9834,9830,4713,5121,"[400, 292, 551, 380]"
+b-c,plain,plain-direct,plain-direct,close,6.35e-05,29,2,2,0,2,"[497, 256, 696, 496]"
+b-c,plain,plain-direct,plain-direct,detail,0.0,0,0,0,0,0,[]
+b-c,plain,plain-direct,plain-direct,play,0.0,0,0,0,0,0,[]
+b,plain,plain-direct,plain-via,close,0.0008263,29,3,2,1,2,"[235, 256, 696, 496]"
+b-c,plain,plain-via,plain-via,close,3.15e-05,29,1,1,0,1,"[696, 496, 696, 496]"
+b,plain,plain-direct,plain-via,detail,0.0019992,36,5,5,1,4,"[183, 111, 772, 371]"
+b-c,plain,plain-via,plain-via,detail,4.83e-05,36,1,1,1,0,"[183, 317, 183, 317]"
+b,plain,plain-direct,plain-via,play,4.29e-05,1,0,0,0,0,[]
+b-c,plain,plain-via,plain-via,play,0.0,0,0,0,0,0,[]
+b,plain,plain-direct,plain-preview,close,23.9201009,231,139340,139318,58907,80433,"[176, 212, 784, 561]"
+b-c,plain,plain-preview,plain-preview,close,0.0001291,53,2,2,0,2,"[497, 256, 696, 496]"
+b,plain,plain-direct,plain-preview,detail,59.4193902,225,344047,343633,176105,167942,"[0, 0, 943, 463]"
+b-c,plain,plain-preview,plain-preview,detail,0.0,0,0,0,0,0,[]
+b,plain,plain-direct,plain-preview,play,1.610312,227,9834,9830,4713,5121,"[400, 292, 551, 380]"
+b-c,plain,plain-preview,plain-preview,play,0.0,0,0,0,0,0,[]
+c,plain,plain-direct,plain-via,close,0.0007943,29,2,1,1,1,"[235, 335, 696, 496]"
+c,plain,plain-direct,plain-via,detail,0.001951,33,4,4,0,4,"[519, 111, 772, 371]"
+c,plain,plain-direct,plain-via,play,4.29e-05,1,0,0,0,0,[]
+c,plain,plain-direct,plain-preview,close,23.9199875,231,139340,139318,58907,80433,"[176, 212, 784, 561]"
+c,plain,plain-direct,plain-preview,detail,59.4193902,225,344047,343633,176105,167942,"[0, 0, 943, 463]"
+c,plain,plain-direct,plain-preview,play,1.610312,227,9834,9830,4713,5121,"[400, 292, 551, 380]"
+b-c,flat,flat-direct,flat-direct,close,0.0,0,0,0,0,0,[]
+b-c,flat,flat-direct,flat-direct,detail,0.0,0,0,0,0,0,[]
+b-c,flat,flat-direct,flat-direct,play,0.0,0,0,0,0,0,[]
+b,flat,flat-direct,flat-via,close,0.0008398,29,2,1,1,1,"[235, 256, 497, 335]"
+b-c,flat,flat-via,flat-via,close,3.2e-05,30,1,1,0,1,"[696, 496, 696, 496]"
+b,flat,flat-direct,flat-via,detail,0.0017068,34,4,4,0,4,"[519, 111, 772, 371]"
+b-c,flat,flat-via,flat-via,detail,4.83e-05,37,1,1,1,0,"[183, 317, 183, 317]"
+b,flat,flat-direct,flat-via,play,3.91e-05,1,0,0,0,0,[]
+b-c,flat,flat-via,flat-via,play,0.0,0,0,0,0,0,[]
+b,flat,flat-direct,flat-preview,close,6.4e-05,30,2,2,0,2,"[497, 256, 696, 496]"
+b-c,flat,flat-preview,flat-preview,close,0.0,0,0,0,0,0,[]
+b,flat,flat-direct,flat-preview,detail,0.0,0,0,0,0,0,[]
+b-c,flat,flat-preview,flat-preview,detail,0.0,0,0,0,0,0,[]
+b,flat,flat-direct,flat-preview,play,0.0,0,0,0,0,0,[]
+b-c,flat,flat-preview,flat-preview,play,0.0,0,0,0,0,0,[]
+c,flat,flat-direct,flat-via,close,0.0008719,30,3,2,1,2,"[235, 256, 696, 496]"
+c,flat,flat-direct,flat-via,detail,0.0017551,37,5,5,1,4,"[183, 111, 772, 371]"
+c,flat,flat-direct,flat-via,play,3.91e-05,1,0,0,0,0,[]
+c,flat,flat-direct,flat-preview,close,6.4e-05,30,2,2,0,2,"[497, 256, 696, 496]"
+c,flat,flat-direct,flat-preview,detail,0.0,0,0,0,0,0,[]
+c,flat,flat-direct,flat-preview,play,0.0,0,0,0,0,0,[]
+b-c,pair,pair-direct,pair-direct,close,0.0,0,0,0,0,0,[]
+b-c,pair,pair-direct,pair-direct,play,0.0,0,0,0,0,0,[]
+b,pair,pair-direct,pair-via,close,0.0001123,1,0,0,0,0,[]
+b-c,pair,pair-via,pair-via,close,0.0,0,0,0,0,0,[]
+b,pair,pair-direct,pair-via,play,6.5e-06,1,0,0,0,0,[]
+b-c,pair,pair-via,pair-via,play,0.0,0,0,0,0,0,[]
+b,pair,pair-direct,pair-preview,close,35.3696967,247,170911,170910,85450,85461,"[38, 212, 921, 428]"
+b-c,pair,pair-preview,pair-preview,close,0.0,0,0,0,0,0,[]
+b,pair,pair-direct,pair-preview,play,2.5395481,247,12297,12297,6148,6149,"[366, 290, 593, 347]"
+b-c,pair,pair-preview,pair-preview,play,0.0,0,0,0,0,0,[]
+c,pair,pair-direct,pair-via,close,0.0001123,1,0,0,0,0,[]
+c,pair,pair-direct,pair-via,play,6.5e-06,1,0,0,0,0,[]
+c,pair,pair-direct,pair-preview,close,35.3696967,247,170911,170910,85450,85461,"[38, 212, 921, 428]"
+c,pair,pair-direct,pair-preview,play,2.5395481,247,12297,12297,6148,6149,"[366, 290, 593, 347]"
+b-c,moved,moved-direct,moved-direct,close,0.0,0,0,0,0,0,[]
+b-c,moved,moved-direct,moved-direct,play,0.0,0,0,0,0,0,[]
+b,moved,moved-direct,moved-via,close,0.0001156,1,0,0,0,0,[]
+b-c,moved,moved-via,moved-via,close,0.0,0,0,0,0,0,[]
+b,moved,moved-direct,moved-via,play,7.6e-06,1,0,0,0,0,[]
+b-c,moved,moved-via,moved-via,play,0.0,0,0,0,0,0,[]
+b,moved,moved-direct,moved-preview,close,35.02074,247,170911,170909,85450,85461,"[38, 212, 921, 428]"
+b-c,moved,moved-preview,moved-preview,close,0.0,0,0,0,0,0,[]
+b,moved,moved-direct,moved-preview,play,2.514554,247,12297,12297,6148,6149,"[366, 290, 593, 347]"
+b-c,moved,moved-preview,moved-preview,play,0.0,0,0,0,0,0,[]
+c,moved,moved-direct,moved-via,close,0.0001156,1,0,0,0,0,[]
+c,moved,moved-direct,moved-via,play,7.6e-06,1,0,0,0,0,[]
+c,moved,moved-direct,moved-preview,close,35.02074,247,170911,170909,85450,85461,"[38, 212, 921, 428]"
+c,moved,moved-direct,moved-preview,play,2.514554,247,12297,12297,6148,6149,"[366, 290, 593, 347]"
+b-c,dry,dry-direct,dry-direct,close,0.0,0,0,0,0,0,[]
+b-c,dry,dry-direct,dry-direct,play,0.0,0,0,0,0,0,[]
+b,dry,dry-direct,dry-via,close,0.0001053,1,0,0,0,0,[]
+b-c,dry,dry-via,dry-via,close,0.0,0,0,0,0,0,[]
+b,dry,dry-direct,dry-via,play,7.6e-06,1,0,0,0,0,[]
+b-c,dry,dry-via,dry-via,play,0.0,0,0,0,0,0,[]
+b,dry,dry-direct,dry-preview,close,24.2679959,248,170911,170907,85450,85461,"[38, 212, 921, 428]"
+b-c,dry,dry-preview,dry-preview,close,0.0,0,0,0,0,0,[]
+b,dry,dry-direct,dry-preview,play,1.7465375,247,12297,12297,6148,6149,"[366, 290, 593, 347]"
+b-c,dry,dry-preview,dry-preview,play,0.0,0,0,0,0,0,[]
+c,dry,dry-direct,dry-via,close,0.0001053,1,0,0,0,0,[]
+c,dry,dry-direct,dry-via,play,7.6e-06,1,0,0,0,0,[]
+c,dry,dry-direct,dry-preview,close,24.2679959,248,170911,170907,85450,85461,"[38, 212, 921, 428]"
+c,dry,dry-direct,dry-preview,play,1.7465375,247,12297,12297,6148,6149,"[366, 290, 593, 347]"
+b-c,outside,outside-direct,outside-direct,close,0.0,0,0,0,0,0,[]
+b-c,outside,outside-direct,outside-direct,play,0.0,0,0,0,0,0,[]
+b,outside,outside-direct,outside-via,close,3.69e-05,7,1,0,1,0,"[158, 354, 158, 354]"
+b-c,outside,outside-via,outside-via,close,0.0,0,0,0,0,0,[]
+b,outside,outside-direct,outside-via,play,1.6e-06,1,0,0,0,0,[]
+b-c,outside,outside-via,outside-via,play,0.0,0,0,0,0,0,[]
+b,outside,outside-direct,outside-preview,close,7.142672,158,173949,173421,94003,79946,"[140, 166, 754, 606]"
+b-c,outside,outside-preview,outside-preview,close,0.0,0,0,0,0,0,[]
+b,outside,outside-direct,outside-preview,play,0.4955865,156,11339,11190,5762,5577,"[398, 277, 557, 382]"
+b-c,outside,outside-preview,outside-preview,play,0.0,0,0,0,0,0,[]
+c,outside,outside-direct,outside-via,close,3.69e-05,7,1,0,1,0,"[158, 354, 158, 354]"
+c,outside,outside-direct,outside-via,play,1.6e-06,1,0,0,0,0,[]
+c,outside,outside-direct,outside-preview,close,7.142672,158,173949,173421,94003,79946,"[140, 166, 754, 606]"
+c,outside,outside-direct,outside-preview,play,0.4955865,156,11339,11190,5762,5577,"[398, 277, 557, 382]"
+b-c,copy,copy-via,copy-via,close,0.0,0,0,0,0,0,[]
+b-c,copy,copy-via,copy-via,play,0.0,0,0,0,0,0,[]
+b-c,split,split-via,split-via,close,0.0,0,0,0,0,0,[]
+b-c,split,split-via,split-via,play,0.0,0,0,0,0,0,[]
+b-c,update,update-via,update-via,close,0.0,0,0,0,0,0,[]
+b-c,update,update-via,update-via,play,0.0,0,0,0,0,0,[]
+b,edit,used-via,plain-via,close,0.4998172,149,4464,4357,295,4169,"[472, 463, 577, 515]"
+b,edit,used-via,plain-via,detail,3.2296105,148,29444,28653,29444,0,"[212, 269, 471, 385]"
+b,edit,used-via,plain-via,play,0.0347597,148,308,297,22,286,"[478, 357, 504, 370]"
+b,edit,used-preview,plain-preview,close,0.0001291,53,2,2,0,2,"[497, 256, 696, 496]"
+b,edit,used-preview,plain-preview,detail,0.0,0,0,0,0,0,[]
+b,edit,used-preview,plain-preview,play,0.0,0,0,0,0,0,[]
+b,edit,flat-via,used-via,close,7.1137218,164,74459,50321,32558,41901,"[177, 213, 784, 560]"
+b,edit,flat-via,used-via,detail,8.5573768,165,128840,59276,84140,44700,"[0, 0, 943, 462]"
+b,edit,flat-via,used-via,play,0.4698861,162,5150,3745,2612,2538,"[400, 292, 551, 379]"
+b,edit,copy-via,split-via,close,7.0326107,174,73515,69185,0,73515,"[503, 212, 921, 428]"
+b,edit,copy-via,split-via,play,0.501359,172,5314,4958,0,5314,"[486, 290, 592, 347]"
+b,edit,split-via,update-via,close,4.2505192,173,50905,48159,50905,0,"[38, 212, 456, 428]"
+b,edit,split-via,update-via,play,0.303539,172,3685,3479,3685,0,"[367, 290, 473, 347]"
+b,edit,pair-direct,split-via,close,0.0005919,16,37,0,0,37,"[500, 212, 508, 438]"
+b,edit,pair-direct,split-via,play,4.99e-05,12,3,0,0,3,"[486, 335, 486, 350]"
+b,edit,moved-direct,update-via,close,0.0005952,16,37,0,0,37,"[500, 212, 508, 438]"
+b,edit,moved-direct,update-via,play,5.1e-05,12,3,0,0,3,"[486, 335, 486, 350]"
+b,edit,pair-via,moved-via,close,4.2505192,173,50905,48159,50905,0,"[38, 212, 456, 428]"
+b,edit,pair-via,moved-via,play,0.303539,172,3685,3479,3685,0,"[367, 290, 473, 347]"

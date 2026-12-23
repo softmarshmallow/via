@@ -1,0 +1,588 @@
+{
+  "actual_commands": {
+    "border": [
+      {
+        "args": [
+          "-IB",
+          "border.py",
+          "matched",
+          "wide"
+        ],
+        "route": "ordinary",
+        "seconds": 0.15018524997867644
+      },
+      {
+        "args": [
+          "-IB",
+          "installed/studio.py",
+          "transfer-02",
+          "--image",
+          "source/ash.png",
+          "--size",
+          "160",
+          "120",
+          "--plate",
+          "100",
+          "60",
+          "--margin",
+          "7",
+          "--density",
+          "2"
+        ],
+        "route": "appearance",
+        "seconds": 4.081439249916002
+      },
+      {
+        "args": [
+          "-IB",
+          "installed/enamel.py",
+          "transfer-02",
+          "wide"
+        ],
+        "route": "appearance",
+        "seconds": 0.1768667500000447
+      }
+    ],
+    "undo": [
+      {
+        "args": [
+          "-IB",
+          "installed/studio.py",
+          "transfer-03",
+          "--image",
+          "source/ash.png",
+          "--size",
+          "160",
+          "120",
+          "--plate",
+          "100",
+          "60",
+          "--margin",
+          "3",
+          "--density",
+          "2"
+        ],
+        "route": "appearance",
+        "seconds": 4.001603457843885
+      },
+      {
+        "args": [
+          "-IB",
+          "installed/enamel.py",
+          "transfer-03",
+          "undo"
+        ],
+        "route": "appearance",
+        "seconds": 0.1759414579719305
+      },
+      {
+        "args": [
+          "-IB",
+          "matched.py",
+          "source",
+          "undo"
+        ],
+        "route": "ordinary",
+        "seconds": 0.1544003749731928
+      }
+    ]
+  },
+  "between_routes": {
+    "count": 8,
+    "grid_cells": [
+      [
+        58,
+        45
+      ],
+      [
+        261,
+        45
+      ],
+      [
+        45,
+        58
+      ],
+      [
+        274,
+        58
+      ],
+      [
+        45,
+        181
+      ],
+      [
+        274,
+        181
+      ],
+      [
+        58,
+        194
+      ],
+      [
+        261,
+        194
+      ]
+    ],
+    "ordinary_to_appearance": {
+      "close": 32,
+      "corner": 110,
+      "detail": 198,
+      "glancing": 10,
+      "play": 4
+    }
+  },
+  "border": {
+    "appearance": {
+      "changed_colour": 0,
+      "changed_metal": 0,
+      "changed_roughness": 5652,
+      "changed_views": {
+        "close": 15658,
+        "corner": 66459,
+        "detail": 87577,
+        "glancing": 9723,
+        "play": 1438
+      },
+      "glossy": 42520,
+      "nearest_gloss_mm": 7.0710678118654755,
+      "violations": 0
+    },
+    "ordinary": {
+      "changed_colour": 0,
+      "changed_metal": 0,
+      "changed_roughness": 5644,
+      "changed_views": {
+        "close": 15626,
+        "corner": 66349,
+        "detail": 87379,
+        "glancing": 9713,
+        "play": 1434
+      },
+      "glossy": 42528,
+      "nearest_gloss_mm": 7.0178344238090995,
+      "violations": 0
+    }
+  },
+  "builds": {
+    "round-02/appearance": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "files": {
+        "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+        "finish.png": "362b23e7342896c4cbefddbd3dbf12d01deb8ecd23bf969dc0e8c017791d8976",
+        "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+        "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+      },
+      "frames": {
+        "close": "c2076b93eca7919f60356a440219419663b88a0de9c84a7ae4e884de1bdf2724",
+        "corner": "4a54b4e895f9df22b0ff7a2edb74f0d53830b6a36f239f4b2c27115ae1e84fc6",
+        "detail": "e6d8ebff05594e29abbb5ed2c954caad5ef3062d667fb75183bcd7778c144b49",
+        "glancing": "28c7a9cbac30d515f906d806261fec8e58be028e000eb529de0a9d5b810ebb67",
+        "play": "aa18133bd8243004c440805e1b8a1570613af45804a6711826382f8702a708a7"
+      },
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "60af903d76ebef6fef23096637ea68d7520c024f038bd7befe8cd588668726b3"
+        ]
+      },
+      "model_and_image_bytes": 73385,
+      "model_triangles": 12,
+      "texture_image_bytes": 460800,
+      "texture_resources": 2
+    },
+    "round-02/ordinary": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "files": {
+        "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+        "finish.png": "755fd944ad1d11673a4866a6cb8b6dd04c1af0f016c1ba98bc9650bb5b1067b6",
+        "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+        "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+      },
+      "frames": {
+        "close": "35029a89212f0131b1d52d53d7e4312667ec7414b5ff12d00a39d4104e689bb9",
+        "corner": "0d6c0fb8c669c3304fac75502366572de2bd0fcea3e4e228a74d6e28087f8a0b",
+        "detail": "36e6aa5a4ae818b9538b94a04413ef11fd70cb97ae9ca2e56c62b7b64529e3b4",
+        "glancing": "40e0858f40492d6137c468f2d35bbbdb1a1dc31aa5ed45ccc3eb26d23f5e9b7a",
+        "play": "e7850255a129d8eda0b9e4042d02b0e56c6cebdace58abcc773e592a9f5de180"
+      },
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "2c1a85b1a556a509c9c0113705ef5684dece29545bd6f614331f743053f909cb"
+        ]
+      },
+      "model_and_image_bytes": 73386,
+      "model_triangles": 12,
+      "texture_image_bytes": 460800,
+      "texture_resources": 2
+    },
+    "round-02/original": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "files": {
+        "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+        "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+        "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+        "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+      },
+      "frames": {
+        "close": "3ca3eb7a02a29e6a7e42545a9e9a96c850c0a63044cf6ea14ff4e21f992e53ef",
+        "corner": "1722c0430efb9224ab7a45e0e5e171339799ada3e0878d940323456ee63a96f3",
+        "detail": "e782b3de2b318b60f5358db82d07ceded2a802ad4df2cc005ce782789c1616df",
+        "glancing": "ac87b56b600d33b7198a4d01e06cba0b5852807334acb4b5377b9b2980cfd433",
+        "play": "9a9902669465eef4fd877fbc43a70c478e2a5973a9a3ebab4878ae377fa6d3bb"
+      },
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      },
+      "model_and_image_bytes": 73296,
+      "model_triangles": 12,
+      "texture_image_bytes": 460800,
+      "texture_resources": 2
+    },
+    "round-03/appearance": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "files": {
+        "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+        "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+        "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+        "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+      },
+      "frames": {
+        "close": "3ca3eb7a02a29e6a7e42545a9e9a96c850c0a63044cf6ea14ff4e21f992e53ef",
+        "corner": "1722c0430efb9224ab7a45e0e5e171339799ada3e0878d940323456ee63a96f3",
+        "detail": "e782b3de2b318b60f5358db82d07ceded2a802ad4df2cc005ce782789c1616df",
+        "glancing": "ac87b56b600d33b7198a4d01e06cba0b5852807334acb4b5377b9b2980cfd433",
+        "play": "9a9902669465eef4fd877fbc43a70c478e2a5973a9a3ebab4878ae377fa6d3bb"
+      },
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      },
+      "model_and_image_bytes": 73296,
+      "model_triangles": 12,
+      "texture_image_bytes": 460800,
+      "texture_resources": 2
+    },
+    "round-03/ordinary": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "files": {
+        "enamel.png": "4a543dce1637ef3f0f94c83fdda18efac9e1c151de0c9b76249d0cad695c3319",
+        "finish.png": "b342e2ca4510b6de603b3978d4d391c49b9d9a02a68183c60d78e1586e4f6608",
+        "pack.toml": "d62fbd0f806b5c0324be9dbbae5f4830494d6e39459f5484ad233b57a9dab416",
+        "studio.gltf": "831fbe566f4eeb54dd94e75ac2c67234f999f2b1f6ccd84b12317078faa95381"
+      },
+      "frames": {
+        "close": "3ca3eb7a02a29e6a7e42545a9e9a96c850c0a63044cf6ea14ff4e21f992e53ef",
+        "corner": "1722c0430efb9224ab7a45e0e5e171339799ada3e0878d940323456ee63a96f3",
+        "detail": "e782b3de2b318b60f5358db82d07ceded2a802ad4df2cc005ce782789c1616df",
+        "glancing": "ac87b56b600d33b7198a4d01e06cba0b5852807334acb4b5377b9b2980cfd433",
+        "play": "9a9902669465eef4fd877fbc43a70c478e2a5973a9a3ebab4878ae377fa6d3bb"
+      },
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      },
+      "model_and_image_bytes": 73296,
+      "model_triangles": 12,
+      "texture_image_bytes": 460800,
+      "texture_resources": 2
+    }
+  },
+  "game_command_seconds": {
+    "border": {
+      "appearance": 0.14649900002405047,
+      "ordinary": 0.1453489998821169,
+      "original": 0.12189337494783103
+    },
+    "undo": {
+      "appearance": 0.12737558293156326,
+      "ordinary": 0.18111625011079013
+    }
+  },
+  "handoff": {
+    "identical_files_on_undo": 8,
+    "unchanged_from_3_to_7_mm": [
+      "distance.png",
+      "input.png",
+      "panel.png",
+      "samples.csv",
+      "visibility.png"
+    ]
+  },
+  "human_visual_review": null,
+  "renderer": {
+    "device": "Apple M4 Pro",
+    "godot": "4.7.2-stable (official)",
+    "renderer": "gl_compatibility"
+  },
+  "start": {
+    "glossy": 48172,
+    "nearest_gloss_mm": 3.1622776601683795,
+    "violations": 0
+  },
+  "time_seconds": {
+    "border": {
+      "commands": [
+        {
+          "elapsed": [
+            0.14410112495534122
+          ],
+          "round": 0,
+          "route": "ordinary",
+          "total": 0.14410112495534122
+        },
+        {
+          "elapsed": [
+            4.005675958003849,
+            0.17193229217082262
+          ],
+          "round": 0,
+          "route": "appearance",
+          "total": 4.177608250174671
+        },
+        {
+          "elapsed": [
+            3.9838238330557942,
+            0.17169895791448653
+          ],
+          "round": 1,
+          "route": "appearance",
+          "total": 4.155522790970281
+        },
+        {
+          "elapsed": [
+            0.1440021248999983
+          ],
+          "round": 1,
+          "route": "ordinary",
+          "total": 0.1440021248999983
+        },
+        {
+          "elapsed": [
+            0.13621120899915695
+          ],
+          "round": 2,
+          "route": "ordinary",
+          "total": 0.13621120899915695
+        },
+        {
+          "elapsed": [
+            4.025569959077984,
+            0.17117749992758036
+          ],
+          "round": 2,
+          "route": "appearance",
+          "total": 4.1967474590055645
+        },
+        {
+          "elapsed": [
+            4.009474625112489,
+            0.17047108407132328
+          ],
+          "round": 3,
+          "route": "appearance",
+          "total": 4.179945709183812
+        },
+        {
+          "elapsed": [
+            0.15062183397822082
+          ],
+          "round": 3,
+          "route": "ordinary",
+          "total": 0.15062183397822082
+        },
+        {
+          "elapsed": [
+            0.1433327910490334
+          ],
+          "round": 4,
+          "route": "ordinary",
+          "total": 0.1433327910490334
+        },
+        {
+          "elapsed": [
+            4.026463041082025,
+            0.16907054092735052
+          ],
+          "round": 4,
+          "route": "appearance",
+          "total": 4.195533582009375
+        }
+      ],
+      "median": {
+        "appearance": 4.187739645596594,
+        "ordinary": 0.14366745797451586
+      },
+      "warmup": 0
+    },
+    "undo": {
+      "commands": [
+        {
+          "elapsed": [
+            3.9868652920704335,
+            0.17385070910677314
+          ],
+          "round": 0,
+          "route": "appearance",
+          "total": 4.160716001177207
+        },
+        {
+          "elapsed": [
+            0.15077945799566805
+          ],
+          "round": 0,
+          "route": "ordinary",
+          "total": 0.15077945799566805
+        },
+        {
+          "elapsed": [
+            0.14972029207274318
+          ],
+          "round": 1,
+          "route": "ordinary",
+          "total": 0.14972029207274318
+        },
+        {
+          "elapsed": [
+            4.001608875114471,
+            0.16927179088816047
+          ],
+          "round": 1,
+          "route": "appearance",
+          "total": 4.170880666002631
+        },
+        {
+          "elapsed": [
+            3.997959375148639,
+            0.1756065001245588
+          ],
+          "round": 2,
+          "route": "appearance",
+          "total": 4.173565875273198
+        },
+        {
+          "elapsed": [
+            0.15183404181152582
+          ],
+          "round": 2,
+          "route": "ordinary",
+          "total": 0.15183404181152582
+        },
+        {
+          "elapsed": [
+            0.1425797080155462
+          ],
+          "round": 3,
+          "route": "ordinary",
+          "total": 0.1425797080155462
+        },
+        {
+          "elapsed": [
+            4.03659962490201,
+            0.17408962501212955
+          ],
+          "round": 3,
+          "route": "appearance",
+          "total": 4.2106892499141395
+        },
+        {
+          "elapsed": [
+            4.033012750092894,
+            0.17377933394163847
+          ],
+          "round": 4,
+          "route": "appearance",
+          "total": 4.206792084034532
+        },
+        {
+          "elapsed": [
+            0.15504358289763331
+          ],
+          "round": 4,
+          "route": "ordinary",
+          "total": 0.15504358289763331
+        }
+      ],
+      "median": {
+        "appearance": 4.190178979653865,
+        "ordinary": 0.1507771669421345
+      },
+      "warmup": 0
+    }
+  },
+  "undo": {
+    "appearance": {
+      "changed_views": {
+        "close": 0,
+        "corner": 0,
+        "detail": 0,
+        "glancing": 0,
+        "play": 0
+      },
+      "glossy": 48172,
+      "matching_asset_files": 4,
+      "nearest_gloss_mm": 3.1622776601683795,
+      "violations": 0
+    },
+    "ordinary": {
+      "changed_views": {
+        "close": 0,
+        "corner": 0,
+        "detail": 0,
+        "glancing": 0,
+        "play": 0
+      },
+      "glossy": 48172,
+      "matching_asset_files": 4,
+      "nearest_gloss_mm": 3.1622776601683795,
+      "violations": 0
+    }
+  }
+}

@@ -1,0 +1,308 @@
+# Appearance §§1–3.1 and the painted rail. Each vector starts afresh.
+# All lengths are mm unless marked otherwise. The original long face runs
+# from (0,0,0) to (252,42,0), +X along grain, +Y up, +Z out. Depth is 18.
+# Four samples/mm, lower-left origin, zero-based indices. Index ranges and
+# mark rectangles are half-open. A cut leaves a geometric face on each
+# retained piece. Unless enabled explicitly, the edge rule is off.
+# When enabled, it includes the inner limit. Empty intervals mean removed.
+# Colours are opaque sRGB. In sample lists, input and output order agree.
+# Sparse marks and flat tile colours below are hand-drawn substitutes for
+# the illustrated artwork. No image decoder or study script is needed.
+
+[vector.rail_trim]
+family = "rail"
+input.length_mm = 252
+input.keep_x_mm = [0, 210]
+input.repeat_mm = 42
+input.phase_at_left_mm = 0
+input.top = "#973F2D"
+input.end = "bare"
+input.scratch_y_mm = [20, 21]
+input.scratch_x_mm = [[9, 11], [209, 211], [233, 234]]
+expected.face_px = [840, 168]
+expected.source_columns = [0, 840]
+expected.repeat_px = 168
+expected.repeats = 5
+expected.last_kept_first_lost_x_mm = [209.875, 210.125]
+expected.scratch_x_mm = [[9, 11], [209, 210], []]
+expected.scratch_texels = [32, 16, 0]
+expected.new_wear_texels = 0
+expected.end = "bare"
+expected.outcome = "resolved"
+
+# At the same final fitting position (X=80), only an explicitly saved
+# earlier seat leaves a patch. The trim clips it in the original frame.
+[vector.rail_fitting]
+family = "rail"
+input.fitting_x_mm = 80
+input.saved_seat_x_mm = [[], [208, 214]]
+input.keep_x_mm = [0, 210]
+expected.former_seat_x_mm = [[], [208, 210]]
+expected.inferred_wear = [false, false]
+
+# A separate end image. Its lower-left corner is at the back of the rail.
+[vector.rail_cut_end]
+family = "rail"
+input.cut_x_mm = 210
+input.end_px = [168, 72]
+input.axes = ["+Y", "+Z"]
+input.file_order = "top_first"
+input.file_column_row = [[0, 0], [167, 71]]
+expected.origin_mm = [210, 0, -18]
+expected.centres_mm = [[210, 0.125, -0.125], [210, 41.875, -17.875]]
+
+[vector.rail_missing_end]
+family = "rail"
+input.cut_x_mm = 210
+input.available = ["long_face_photo"]
+input.required = ["right_end_colour"]
+input.permission = "none"
+expected.outcome = "unresolved"
+expected.held = ["right_end_colour"]
+expected.reason = "no_end_image_or_interior"
+
+# The same teal occurs in paint and wood. The last sample is bare wood
+# underneath a scratch. The third is a chip with no scratch over it.
+# Shallow and deep are the saved selections, independent of RGB.
+[vector.rail_recolour]
+family = "rail"
+input.top = "#24615C"
+input.undercoat = "#E5C996"
+input.wood = "#24615C"
+input.shallow = [false, true, false, true]
+input.deep = [false, false, true, true]
+input.new_top = "#973F2D"
+expected.visible = ["top", "undercoat", "wood", "wood"]
+expected.rgb = ["#973F2D", "#E5C996", "#24615C", "#24615C"]
+expected.changed_indices = [0]
+wrong.reason = "Replacing every teal sample also recolours the wood."
+wrong.rgb = ["#973F2D", "#E5C996", "#973F2D", "#973F2D"]
+
+# Protect a label through an exact 3 mm margin. Classify these points
+# directly. The final pair samples the bare bottom strip on both sides
+# of the protection limit. Neither sample can acquire paint.
+[vector.rail_protected_label]
+family = "rail"
+input.label_x_mm = [60, 80]
+input.label_y_mm = [8, 32]
+input.exact_margin_mm = 3
+input.exclude = "top_recolour_rgb"
+input.top = "#24615C"
+input.new_top = "#973F2D"
+input.wood = "#905330"
+input.bare_y_mm = [0, 7]
+input.xy_mm = [[70, 20], [80, 20], [83, 20], [83.0001, 20], [70, 6.875], [84, 6.875]]
+expected.protected = [true, true, true, false, true, false]
+expected.rgb = ["#24615C", "#24615C", "#24615C", "#973F2D", "#905330", "#905330"]
+expected.changed_indices = [3]
+expected.unchanged = ["coverage", "gloss", "relief", "geometry"]
+
+[vector.rail_undercoat]
+family = "rail"
+input.top = "#973F2D"
+input.undercoat = "#E5C996"
+input.wood = "#E5C996"
+input.shallow = [false, true, true]
+input.deep = [false, false, true]
+input.new_undercoat = "#F5DFBC"
+expected.rgb = ["#973F2D", "#F5DFBC", "#E5C996"]
+expected.changed_indices = [1]
+
+[vector.rail_wood_swap]
+family = "rail"
+input.top = "#973F2D"
+input.undercoat = "#E5C996"
+input.wood = "#905330"
+input.shallow = [false, true, true]
+input.deep = [false, false, true]
+input.new_face_wood = "#62341B"
+input.end = "bare"
+expected.rgb = ["#973F2D", "#E5C996", "#62341B"]
+expected.changed_indices = [2]
+expected.end = "bare"
+
+# A one-cell scratch moves by one row when the maker replaces the mask.
+# File row 87 is Y index 80. The higher physical sample has file row 86.
+[vector.rail_replace_mask]
+family = "rail"
+input.face_mm = [252, 42]
+input.mask_px = [1008, 168]
+input.registration = "full_long_face_top_first"
+input.old_scratch_column_row = [40, 87]
+input.new_scratch_column_row = [40, 86]
+input.xy_mm = [[10.125, 20.125], [10.125, 20.375]]
+expected.before = ["undercoat", "top"]
+expected.after = ["top", "undercoat"]
+
+[vector.rail_unregistered_mask]
+family = "rail"
+input.face_mm = [252, 42]
+input.mask_px = [1008, 168]
+input.registration = "unknown"
+input.conversion = "none"
+input.required = ["masked_face"]
+expected.outcome = "unresolved"
+expected.held = ["masked_face"]
+expected.reason = "missing_registration"
+
+# This branch starts with the rule already enabled. Probe geometry
+# directly, including a point 0.0001 mm outside the strip. The distance
+# tolerance cannot move the edge. Only top coat can go.
+[vector.rail_edge]
+family = "rail"
+input.length_mm = 252
+input.active_edge = "right"
+input.strip_mm = 3
+input.successors_x_mm = [210]
+input.bare_y_mm = [0, 7]
+input.scratch_x_mm = [233, 234]
+input.scratch_y_mm = [20, 21]
+input.after_xy_mm = [[206.9999, 20], [207, 20], [209.875, 20.125], [209.875, 6.875], [0.125, 20.125]]
+expected.before_columns = [996, 1008]
+expected.after_columns = [828, 840]
+expected.after_visible = ["top", "undercoat", "undercoat", "wood", "top"]
+expected.after_scratch_texels = 0
+expected.undo_columns = [996, 1008]
+expected.undo_scratch_texels = 16
+
+[vector.rail_edge_ambiguous]
+family = "rail"
+input.active_edge = "right"
+input.strip_mm = 3
+input.successors = ["upper_right", "lower_right"]
+input.selected = "none"
+input.required = ["worn_face"]
+expected.outcome = "unresolved"
+expected.held = ["worn_face"]
+expected.reason = "ambiguous_successor"
+
+[vector.rail_undo]
+family = "rail"
+input.start = { length_mm = 252, top = "#24615C", mask = "original", strip_mm = 0, face = "walnut", end = "bare" }
+input.edits = ["retint_red", "enable_right_strip_3_mm", "trim_to_210_mm", "swap_to_dark_wood"]
+input.undo_count = 4
+expected.restored = { length_mm = 252, top = "#24615C", mask = "original", strip_mm = 0, face = "walnut", end = "bare" }
+expected.face_px = [1008, 168]
+expected.decoded_face_equals_start = true
+expected.bindings_equal_start = true
+
+[vector.rail_reused_name]
+family = "rail"
+input.names = ["door_rail", "door_rail"]
+input.same_dimensions_and_uv = true
+input.stock = ["original", "unrelated"]
+input.previous_export = "original"
+input.requested_mark = "long_scratch"
+input.correspondence = "unknown"
+input.preview_omits = ["long_scratch"]
+input.permission = "none"
+input.pack_requires = ["close_model"]
+expected.outcome = "unresolved"
+expected.reason = "missing_correspondence"
+expected.preview = "incomplete"
+expected.held = ["close_model", "pack"]
+expected.original = "earlier"
+
+# R is written by rows. All point coordinates refer to the stated frame.
+# The local X axis points along blank +Y and local Y along blank -X.
+[vector.frame_piece_to_blank]
+family = "frame"
+input.piece_to_blank_r = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+input.piece_origin_in_blank_mm = [210, 0, 0]
+input.piece_mm = [20.125, 180.125, -4.5]
+expected.blank_mm = [29.875, 20.125, -4.5]
+
+# The trimmed piece keeps the blank origin. Turn it 90 degrees about +Z
+# and translate. Invert that placement before reading the saved scratch.
+[vector.frame_world_turn]
+family = "frame"
+input.length_mm = 210
+input.piece_to_blank = "identity"
+input.piece_to_world_r = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+input.piece_origin_in_world_m = [0.300, -0.050, 0.012]
+input.world_m = [0.279875, -0.040125, 0.012]
+input.scratch_xy_mm = [[9, 11], [20, 21]]
+input.repeat_mm = 42
+expected.blank_mm = [9.875, 20.125, 0]
+expected.scratch = true
+expected.grain_repeat_world_mm = [0, 42, 0]
+expected.right_edge_world_y_mm = 160
+
+# This transform is supplied in the reverse direction to §3.1.
+[vector.frame_inverse]
+family = "frame"
+input.blank_to_piece_r = [[0, 1, 0], [-1, 0, 0], [0, 0, 1]]
+input.blank_origin_in_piece_mm = [0, 210, 0]
+input.piece_mm = [20.125, 180.125, -4.5]
+expected.blank_mm = [29.875, 20.125, -4.5]
+
+# Independent branch of the restored blank. The saw removes 12 columns.
+[vector.rail_saw_marks]
+family = "rail"
+input.length_mm = 252
+input.saw_x_mm = [100, 103]
+input.right_shift_mm = -3
+input.cream_y_mm = [20, 21]
+input.cream_x_mm = [[98, 99], [101, 102], [106, 108]]
+expected.joined_length_mm = 249
+expected.removed_columns = [400, 412]
+expected.retained_source_columns = [[0, 400], [412, 1008]]
+expected.joined_columns = 996
+expected.joined_cream_x_mm = [[98, 99], [], [103, 105]]
+expected.joined_cream_columns = [[392, 396], [], [412, 420]]
+expected.joined_cream_texels = [16, 0, 32]
+expected.undo_cream_texels = [16, 16, 32]
+expected.undo_columns = 1008
+
+[vector.frame_saw_planes]
+family = "frame"
+input.saw_x_mm = [100, 103]
+input.right_shift_mm = -3
+input.assembly_mm = [100, 2, 0]
+input.owners = ["left", "right"]
+input.grain_repeat_mm = 42
+input.phase_at_left_mm = 0
+expected.blank_mm = [[100, 2, 0], [103, 2, 0]]
+expected.phase_mm = [16, 19]
+expected.saw_loss_mm = 3
+wrong.reason = "Tiling continuously across the joint erases the saw loss."
+wrong.phase_mm = [16, 16]
+
+[vector.frame_saw_centres]
+family = "frame"
+input.saw_x_mm = [100, 103]
+input.right_shift_mm = -3
+input.joined_columns = [399, 400]
+input.samples_per_mm = 4
+expected.source_columns = [399, 412]
+expected.assembly_x_mm = [99.875, 100.125]
+expected.blank_x_mm = [99.875, 103.125]
+expected.centre_separation_mm = 3.25
+
+[vector.frame_saw_unknown_owner]
+family = "frame"
+input.saw_x_mm = [100, 103]
+input.right_shift_mm = -3
+input.assembly_mm = [100, 2, 0]
+input.owner = "unknown"
+expected.outcome = "unresolved"
+expected.reason = "ambiguous_piece"
+expected.coordinate_returned = false
+
+[vector.frame_reflected]
+family = "frame"
+input.piece_to_blank_r = [[-1, 0, 0], [0, 1, 0], [0, 0, 1]]
+input.piece_origin_in_blank_mm = [210, 0, 0]
+input.piece_mm = [10, 4, 0]
+expected.outcome = "invalid"
+expected.reason = "left_handed"
+expected.coordinate_returned = false
+
+[vector.frame_scaled]
+family = "frame"
+input.piece_to_blank_r = [[2, 0, 0], [0, 1, 0], [0, 0, 1]]
+input.piece_origin_in_blank_mm = [0, 0, 0]
+input.piece_mm = [10, 4, 0]
+expected.outcome = "invalid"
+expected.reason = "non_unit_axis"
+expected.coordinate_returned = false

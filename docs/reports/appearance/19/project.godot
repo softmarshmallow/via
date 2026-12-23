@@ -1,0 +1,13 @@
+config_version=5
+[application]
+config/name="Via Appearance · installed delivery"
+[display]
+window/size/viewport_width=1200
+window/size/viewport_height=540
+window/size/window_width_override=1000
+window/size/window_height_override=450
+window/stretch/mode="viewport"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.06, 0.09, 0.12, 1)

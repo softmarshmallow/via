@@ -1,0 +1,152 @@
+format = "via-case-1"
+summary = "Interrupt a candidate build between renames. Retry with a changed binding and preserve the earlier build, model and external image."
+milestone = 7
+actions = ["earlier", "initial", "retint", "stop", "rebind", "retry", "clean"]
+
+# This switch acts on a compiler directory only. The host selection
+# boundary and readers spanning it are specified in recovery.toml.
+[copy.earlier]
+from = "spec/vectors/appearance/scene"
+to = "prior"
+
+[copy.original]
+from = "spec/cases/assets/material_file/art/deck.png"
+to = "prior/old.png"
+
+[copy.stage]
+from = "spec/vectors/appearance/scene"
+to = "stage"
+
+[copy.start]
+from = "spec/cases/assets/material_file/art/deck.png"
+to = "stage/old.png"
+
+[copy.update]
+from = "spec/cases/assets/material_file/later/deck.png"
+to = "stage/new.png"
+
+[copy.revised]
+from = "spec/vectors/appearance/scene/panel.gltf"
+to = "stage/revised.gltf"
+
+[action.earlier]
+via = ["build", "prior/world.toml", "--out", "build/prior"]
+out = "build/prior"
+exit = 0
+diagnostics = "includes"
+
+[action.earlier.file.source]
+path = "prior/panel.gltf"
+pointer = "/images/0/uri"
+value = "old.png"
+
+[action.earlier.file.image]
+path = "prior/old.png"
+exists = true
+
+[action.earlier.file.manifest]
+path = "build/prior/manifest.json"
+pointer = "/assets/panel/files/0/path"
+value = "panel.gltf"
+
+[action.initial]
+via = ["build", "stage/world.toml", "--out", "build/candidate"]
+exit = 0
+out = "build/candidate"
+diagnostics = "includes"
+
+[action.retint]
+replace = "stage/panel.gltf"
+find = "old.png"
+with = "new.png"
+
+[action.stop]
+via = ["build", "stage/world.toml", "--out", "build/candidate"]
+exit = 9
+out = "build/candidate"
+diagnostics = "any"
+env = { VIA_TEST_STOP_BETWEEN_RENAMES = "1" }
+no_rerun = "Deliberately interrupt the candidate during replacement."
+
+[action.stop.file.before_rename]
+path = "build/candidate.old/manifest.json"
+exists = true
+
+[action.stop.file.awaiting_rename]
+path = "build/candidate.partial/manifest.json"
+pointer = "/assets/panel/files/0/path"
+value = "panel.gltf"
+
+[action.stop.file.no_candidate]
+path = "build/candidate"
+exists = false
+
+[action.stop.file.abandoned_image]
+path = "stage/panel.gltf"
+pointer = "/images/0/uri"
+value = "new.png"
+
+[action.stop.same.build]
+action = "earlier"
+what = "build/prior"
+
+[action.stop.same.sources]
+action = "earlier"
+what = "prior"
+
+# Neither the previous build nor the abandoned candidate references this model.
+[action.rebind]
+replace = "stage/pack.toml"
+find = "panel.gltf"
+with = "revised.gltf"
+
+[action.retry]
+via = ["build", "stage/world.toml", "--out", "build/candidate"]
+exit = 0
+out = "build/candidate"
+diagnostics = "includes"
+
+[action.retry.same.changed]
+action = "initial"
+what = "id"
+differ = true
+
+[action.retry.file.binding]
+path = "build/candidate/manifest.json"
+pointer = "/assets/panel/files/0/path"
+value = "revised.gltf"
+
+[action.retry.file.image]
+path = "stage/revised.gltf"
+pointer = "/images/0/uri"
+value = "old.png"
+
+[action.retry.file.no_partial]
+path = "build/candidate.partial"
+exists = false
+
+[action.retry.file.no_old]
+path = "build/candidate.old"
+exists = false
+
+[action.retry.same.build]
+action = "earlier"
+what = "build/prior"
+
+[action.retry.same.sources]
+action = "earlier"
+what = "prior"
+
+[action.clean]
+via = ["build", "stage/world.toml", "--store", "cold", "--out", "build/clean"]
+exit = 0
+out = "build/clean"
+diagnostics = "includes"
+
+[action.clean.same.id]
+action = "retry"
+what = "id"
+
+[action.clean.same.files]
+action = "retry"
+what = "files"

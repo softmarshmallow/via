@@ -1,0 +1,40 @@
+{
+  "start": {
+    "top": 135568,
+    "undercoat": 3665,
+    "wood": 30111,
+    "overlap_showing_wood": 1887
+  },
+  "paint": {
+    "top": 135568,
+    "undercoat": 3665,
+    "wood": 30111,
+    "overlap_showing_wood": 1887,
+    "face_changed": 135568,
+    "end_changed": 0
+  },
+  "wood": {
+    "top": 135568,
+    "undercoat": 3665,
+    "wood": 30111,
+    "overlap_showing_wood": 1887,
+    "face_changed": 30111,
+    "end_changed": 0
+  },
+  "damage": {
+    "top": 130444,
+    "undercoat": 7954,
+    "wood": 30946,
+    "overlap_showing_wood": 2722,
+    "face_changed": 15697,
+    "end_changed": 0
+  },
+  "end": {
+    "top": 130444,
+    "undercoat": 7954,
+    "wood": 30946,
+    "overlap_showing_wood": 2722,
+    "face_changed": 0,
+    "end_changed": 12096
+  }
+}

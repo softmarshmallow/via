@@ -1,0 +1,160 @@
+# Appearance §6. Placement A is hand-authored, B comes from a configurable
+# producer, C is an ordinary copy. Letters below abbreviate full names.
+# The two probes on each upward facing panel use its local frame.
+# Non-exposed = 0, exposed = 1. A separate saved stain supplies the last
+# digit. Thus "001" is the shared starting finish. C always uses its bake.
+# The digits describe observations, never asset names or a file encoding.
+[fixture.panels]
+names = { A = "west", B = "row#middle", C = "plain" }
+selection = ["A", "B"]
+producer_accepts_asset = true
+receiver_extent_mm = [2000, 2000]
+points_mm = [[-500, 0], [500, 0]]
+directions = [[0, 0, 1]]
+weights = [1]
+paired_covers = { A = "west_cap", B = "middle_cap" }
+cover_centre_mm = [0, 0]
+cover_half_mm = [600, 600]
+gap_mm = 2500
+stain = [true, true, true]
+compatible = true
+
+[vector.sharing_default]
+family = "placement"
+input.selection = []
+input.cover_dx_mm = [500, -500]
+input.rebuild = true
+expected.prepared = []
+expected.finishes = ["001", "001", "001"]
+expected.distinct_assets = 1
+
+[vector.await_rebuild]
+family = "placement"
+input.cover_dx_mm = [500, 0]
+input.rebuild = false
+expected.prepared = []
+expected.last_delivery = ["001", "001", "001"]
+
+# Each row requests a rebuild. Return A then B to the unedited state.
+# Only the named assignments with a changed finish may change pixels.
+[vector.split_and_undo]
+family = "placement"
+input.cover_dx_mm = [[0, 0], [500, 0], [500, -500], [0, -500], [0, 0]]
+input.rebuild = true
+expected.finishes = [
+  ["001", "001", "001"],
+  ["101", "001", "001"],
+  ["101", "011", "001"],
+  ["001", "011", "001"],
+  ["001", "001", "001"],
+]
+expected.distinct_assets = [1, 2, 3, 2, 1]
+expected.changed_finishes = [[], ["A"], ["B"], ["A"], ["B"]]
+expected.stains = [true, true, true]
+wrong.reason = "Editing a shared file in place changes all three copies."
+wrong.distinct_assets = [1, 1, 1, 1, 1]
+
+[vector.history_only]
+family = "placement"
+input.rebuild = true
+input.world_revision = ["same", "same", "same"]
+input.stain_B = [true, false, true]
+expected.finishes = [["001", "001", "001"], ["001", "000", "001"], ["001", "001", "001"]]
+expected.distinct_assets = [1, 2, 1]
+expected.changed_finishes = [[], ["B"], ["B"]]
+
+[vector.placement_permission]
+family = "placement"
+# Both lose the location of the same saved stain. Only A permits omission.
+input.rebuild = true
+input.missing = ["A.stain", "B.stain"]
+input.permission = { source = "A", relationship = "stain", reason = "missing", output = "A.model", action = "omit" }
+expected.available = ["A.model", "C.model"]
+expected.held = ["B.model", "combined_scene"]
+expected.reported_omissions = ["A.stain"]
+expected.finishes = ["000", "held", "001"]
+
+[vector.missing_pairing]
+family = "placement"
+input.rebuild = true
+input.pairing_A = "unknown"
+input.cover_dx_B_mm = -500
+expected.held = ["A.model", "combined_scene"]
+expected.finishes = ["held", "011", "001"]
+expected.reason = "missing_pairing"
+
+[vector.assignment_identity]
+family = "placement"
+input.rebuild = true
+input.cover_dx_mm = [500, 0]
+input.single_chunk = true
+input.shared_asset = "panel"
+input.variant_A = "exposed"
+input.source_row_order = ["plain", "row#middle", "west"]
+input.candidate_row_order = ["west", "plain", "row#middle"]
+expected.finishes_in_candidate_order = ["101", "001", "001"]
+expected.changed_names = ["west"]
+
+[vector.producer_choice]
+family = "placement"
+input.rebuild = true
+input.cover_dx_B_mm = -500
+input.same_generated_name = true
+input.producer_accepts_asset = false
+expected.held = ["B.model", "combined_scene"]
+expected.reason = "no_authorised_assignment"
+expected.rewrite_build = false
+
+# Pairs have the same pixels. Each independent difference prevents
+# merging A with B's required identity. C stays compatible with A.
+[vector.incompatible_identity]
+family = "placement"
+input.rebuild = true
+input.different_on_B = ["collision", "game_identity", "detail_copy", "geometry"]
+expected.distinct_assets = [2, 2, 2, 2]
+expected.merge_AB = [false, false, false, false]
+
+# Placement is measured after binding the assigned model. The sink
+# lowers only the receiver. Height values here are measured in metres.
+# For A, use an oblique path. At the right probe the ray hits the closed
+# edge at X=600 mm. Lowering A moves that hit to X=600.8 mm.
+[vector.assignment_drift]
+family = "placement"
+input.rebuild = true
+input.placement = "A"
+input.directions = [[1, 0, 25]]
+input.same_name = true
+input.pack_valid = true
+input.receiver_z_m = 0
+input.cover_z_m = 2.5
+input.candidate_sink_m = 0.02
+input.candidate_valid_structure = true
+expected.gap_before_mm = 2500
+expected.gap_after_mm = 2520
+expected.open_before = [0, 0]
+expected.open_after = [0, 1]
+expected.held = ["A.model", "combined_scene"]
+expected.retry_automatically = false
+wrong.reason = "Trusting the pack check alone misses the changed gap."
+wrong.held = []
+
+[vector.candidate_recheck]
+family = "placement"
+# The requested edit changes only A. In separate builds keep the name
+# and a valid pack while breaking one relevant fact each time.
+input.rebuild = true
+input.cover_dx_mm = [500, 0]
+input.fault = ["kept_old_binding_A", "changed_image_A", "moved_cover_A", "unrequested_edit_C"]
+expected.release_scene = [false, false, false, false]
+expected.report_placement = ["A", "A", "A", "C"]
+
+# A local point is transformed by the stipulated model axes and model
+# scale of two, then instance scale of three and clockwise +90 degrees.
+# Instance z is already after sink. The plan columns are millimetres.
+[vector.instance_transform]
+family = "placement"
+input.model_point_m = [0.1, 0.2, 0.3]
+input.to_asset = [-2, 0, 0, 0, 0, 0, 2, 0, 0, 2, 0, 0]
+input.instance = { xy_mm = [8000, 6000], z_m = 1.25, face_mdeg = 90000, scale = 3 }
+expected.asset_mm = [-200, 600, 400]
+expected.world_mm = [9800, 6600, 2450]

@@ -1,0 +1,8 @@
+config_version=5
+[application]
+config/name="Via A8 pad inspection"
+[display]
+window/size/viewport_width=1200
+window/size/viewport_height=288
+[rendering]
+renderer/rendering_method="gl_compatibility"

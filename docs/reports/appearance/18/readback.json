@@ -1,0 +1,422 @@
+{
+  "device": "Apple M4 Pro",
+  "godot": "4.7.2-stable (official)",
+  "renderer": "gl_compatibility",
+  "builds": {
+    "border-after": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73385,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "60af903d76ebef6fef23096637ea68d7520c024f038bd7befe8cd588668726b3"
+        ]
+      }
+    },
+    "border-before": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73385,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "60af903d76ebef6fef23096637ea68d7520c024f038bd7befe8cd588668726b3"
+        ]
+      }
+    },
+    "border-ordinary": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73386,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "2c1a85b1a556a509c9c0113705ef5684dece29545bd6f614331f743053f909cb"
+        ]
+      }
+    },
+    "undo-after": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73296,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    },
+    "undo-before": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73296,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    },
+    "undo-ordinary": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73296,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    },
+    "walnut": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 83020,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "bff2ca73a3c4e878ec07645763e4ed0ab14cdee28651fc00068221a629b0f5e6",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    },
+    "wood-after": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73296,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    },
+    "wood-before": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73296,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    },
+    "wood-ordinary": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "model_and_image_bytes": 73296,
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "model_triangles": 12,
+      "texture_resources": 2,
+      "texture_image_bytes": 460800,
+      "maps": {
+        "studio": [
+          "381e12f8202496cedbdefea911285f64803078ce227595648842df27362d159a",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      }
+    }
+  },
+  "checks": {
+    "border-after": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 5652,
+      "min_gloss_mm": 7.0710678118654755,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    },
+    "border-before": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 5652,
+      "min_gloss_mm": 7.0710678118654755,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    },
+    "border-ordinary": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 5644,
+      "min_gloss_mm": 7.0178344238090995,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    },
+    "undo-after": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 0,
+      "min_gloss_mm": 3.1622776601683795,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    },
+    "undo-before": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 0,
+      "min_gloss_mm": 3.1622776601683795,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    },
+    "undo-ordinary": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 0,
+      "min_gloss_mm": 3.1622776601683795,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    },
+    "wood-after": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 0,
+      "min_gloss_mm": 3.1622776601683795,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0
+      }
+    },
+    "wood-before": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 0,
+      "min_gloss_mm": 3.1622776601683795,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0
+      }
+    },
+    "wood-ordinary": {
+      "changed_wood": 51076,
+      "changed_plate": 0,
+      "changed_metal": 0,
+      "changed_roughness": 0,
+      "min_gloss_mm": 3.1622776601683795,
+      "margin_violations": 0,
+      "old_trial_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0
+      }
+    }
+  },
+  "edits": {
+    "wood": {
+      "before_after_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "ordinary_after_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "ordinary_after_finish_changed": 0
+    },
+    "border": {
+      "before_after_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "ordinary_after_pixels_changed": {
+        "close": 32,
+        "play": 4,
+        "glancing": 10,
+        "corner": 110,
+        "detail": 198
+      },
+      "ordinary_after_finish_changed": 8
+    },
+    "undo": {
+      "before_after_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "ordinary_after_pixels_changed": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "ordinary_after_finish_changed": 0,
+      "ordinary_vs_wood": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "before_vs_wood": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      },
+      "after_vs_wood": {
+        "close": 0,
+        "play": 0,
+        "glancing": 0,
+        "corner": 0,
+        "detail": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+format = "via-case-1"
+summary = "A textured model needs no authoring inputs. Removing its referenced image invalidates the pack even with a different image beside it."
+milestone = 7
+actions = ["build", "remove", "missing"]
+
+[copy.scene]
+from = "spec/vectors/appearance/scene"
+to = "."
+
+[copy.old]
+from = "spec/cases/assets/material_file/art/deck.png"
+to = "old.png"
+
+[copy.new]
+from = "spec/cases/assets/material_file/later/deck.png"
+to = "new.png"
+
+[action.build]
+via = ["build", "world.toml", "--out", "build/plain"]
+exit = 0
+out = "build/plain"
+diagnostics = "includes"
+
+[action.build.file.source]
+path = "build/plain/manifest.json"
+pointer = "/assets/panel/source"
+value = "model"
+
+[action.build.file.binding]
+path = "build/plain/manifest.json"
+pointer = "/assets/panel/files/0/path"
+value = "panel.gltf"
+
+[action.build.file.texture]
+path = "panel.gltf"
+pointer = "/images/0/uri"
+value = "old.png"
+
+[action.remove]
+delete = "old.png"
+
+[action.missing]
+via = ["pack", "check", "pack.toml"]
+exit = 1
+diagnostics = "includes"
+
+[action.missing.diag.texture]
+code = "pack.missing_file"
+subject = "asset.panel"
+file = "pack:panel.gltf"
+data = { pointer = "/images/0/uri" }

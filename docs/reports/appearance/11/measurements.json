@@ -1,0 +1,19 @@
+{
+  "jobs": 9,
+  "incomplete_previews": 5,
+  "models": 9,
+  "face_pixels": 889056,
+  "scenes": 4,
+  "badges": 9,
+  "missing": [
+    "badge"
+  ],
+  "far_only": [
+    "far",
+    "badge"
+  ],
+  "remapped_pixels": {
+    "close": 1141,
+    "far": 281
+  }
+}

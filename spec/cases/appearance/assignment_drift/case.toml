@@ -1,0 +1,91 @@
+format = "via-case-1"
+summary = "Assigning a compatible-looking panel with 20 mm of sink changes its height. Restore the source assignment to recover the original build."
+milestone = 7
+actions = ["add", "source", "swap", "candidate", "undo", "restored"]
+
+[copy.scene]
+from = "spec/vectors/appearance/scene"
+to = "."
+
+[copy.old]
+from = "spec/cases/assets/material_file/art/deck.png"
+to = "old.png"
+
+[copy.variant]
+from = "spec/vectors/appearance/scene/panel.gltf"
+to = "variant.gltf"
+
+[action.add]
+write = "pack.toml"
+text = """[asset.panel]
+file = "panel.gltf"
+[asset.variant]
+file = "variant.gltf"
+sink = 0.02
+"""
+
+[action.source]
+via = ["build", "world.toml", "--out", "build/source"]
+exit = 0
+out = "build/source"
+diagnostics = "includes"
+
+[action.source.file.z]
+path = "build/source/instances/z.npy"
+shape = [1]
+all = 0
+
+[action.source.file.name]
+path = "build/source/instances/names.txt"
+text = "test\n"
+
+[action.source.file.binding]
+path = "build/source/manifest.json"
+pointer = "/assets/panel/files/0/path"
+value = "panel.gltf"
+
+[action.swap]
+replace = "world.toml"
+find = 'asset = "panel"'
+with = 'asset = "variant"'
+
+[action.candidate]
+via = ["build", "world.toml", "--out", "build/candidate"]
+exit = 0
+out = "build/candidate"
+diagnostics = "includes"
+
+[action.candidate.check.position]
+fn = "instance_at"
+build = "build/candidate"
+name = "test"
+at = [8, 8]
+
+[action.candidate.file.binding]
+path = "build/candidate/manifest.json"
+pointer = "/assets/variant/files/0/path"
+value = "variant.gltf"
+
+[action.candidate.file.z]
+path = "build/candidate/instances/z.npy"
+shape = [1]
+all = -0.02
+
+[action.undo]
+replace = "world.toml"
+find = 'asset = "variant"'
+with = 'asset = "panel"'
+
+[action.restored]
+via = ["build", "world.toml", "--out", "build/restored"]
+exit = 0
+out = "build/restored"
+diagnostics = "includes"
+
+[action.restored.same.id]
+action = "source"
+what = "id"
+
+[action.restored.same.files]
+action = "source"
+what = "files"

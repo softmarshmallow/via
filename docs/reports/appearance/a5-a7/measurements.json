@@ -1,0 +1,323 @@
+{
+  "environment": {
+    "python": "3.9.6",
+    "numpy": "2.0.2",
+    "pillow": "11.3.0",
+    "cpu": "arm64"
+  },
+  "resolution": [
+    768,
+    480
+  ],
+  "texels": 368640,
+  "source": "ecc3f1f558b79f1354dd3e269a318abfd545078e2224ac51dcca5f2f5290862f",
+  "history": "c08d844b98e453b5d33b29a80b0d42860c483756180e19f07ac7d73698fd9216",
+  "reserved_texels": 25448,
+  "states": {
+    "base": {
+      "A_move_mm": 0,
+      "A_height_mm": 2500,
+      "A_history": true,
+      "A_overlay_px": [
+        0,
+        0
+      ],
+      "B_move_mm": 0,
+      "B_height_mm": 2500,
+      "B_history": true,
+      "A": {
+        "cover_hash": "08f9f9cc59d60abfa1964aa9e40774e9a8ab937bbe487f6d9d605c3c5511debb",
+        "RGB_hash": "2e7649ce2c02095582635daa1ac51219e2a729973cf33cbe11bc4fb40512d19b",
+        "uncovered_equivalent_pct": 56.771,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 0
+      },
+      "B": {
+        "cover_hash": "5d8631ebc82609ea13aae06ff4d0712cff8735e52b5f34aae615b795d4a24792",
+        "RGB_hash": "d67133fe4bb49592d66d641a7bd1f39926bf1383f59461773ef945d70da43252",
+        "uncovered_equivalent_pct": 36.979,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 316312
+      }
+    },
+    "shift": {
+      "A_move_mm": 520,
+      "A_height_mm": 2500,
+      "A_history": true,
+      "A_overlay_px": [
+        208,
+        0
+      ],
+      "B_move_mm": 0,
+      "B_height_mm": 2500,
+      "B_history": true,
+      "A": {
+        "cover_hash": "3e3743abf631e497cbf50f162d3130597350f67392282d134a076a026a21c55e",
+        "RGB_hash": "989588d484674a20bea2dc38d14d3cdde07e8016a441fd9284a1e1e54e50ea71",
+        "uncovered_equivalent_pct": 50.0,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 243840,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 218392,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 0
+      },
+      "B": {
+        "cover_hash": "5d8631ebc82609ea13aae06ff4d0712cff8735e52b5f34aae615b795d4a24792",
+        "RGB_hash": "d67133fe4bb49592d66d641a7bd1f39926bf1383f59461773ef945d70da43252",
+        "uncovered_equivalent_pct": 36.979,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 190080
+      }
+    },
+    "raise": {
+      "A_move_mm": 520,
+      "A_height_mm": 3750,
+      "A_history": true,
+      "A_overlay_px": [
+        208,
+        24
+      ],
+      "B_move_mm": 0,
+      "B_height_mm": 2500,
+      "B_history": true,
+      "A": {
+        "cover_hash": "83126c3fc648ed857fd933954f978b89ac35748c17859c0f25e3f01049349cda",
+        "RGB_hash": "edd4aecb392b437fdc056703ba214ed563322fba21be09241729d008888b70ba",
+        "uncovered_equivalent_pct": 50.0,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 289920,
+          "linked_slide": 69120
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 264472,
+          "linked_slide": 69120
+        },
+        "wrong_if_copied_from_A": 0
+      },
+      "B": {
+        "cover_hash": "5d8631ebc82609ea13aae06ff4d0712cff8735e52b5f34aae615b795d4a24792",
+        "RGB_hash": "d67133fe4bb49592d66d641a7bd1f39926bf1383f59461773ef945d70da43252",
+        "uncovered_equivalent_pct": 36.979,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 159360
+      }
+    },
+    "new": {
+      "A_move_mm": 520,
+      "A_height_mm": 3750,
+      "A_history": false,
+      "A_overlay_px": [
+        208,
+        24
+      ],
+      "B_move_mm": 0,
+      "B_height_mm": 2500,
+      "B_history": true,
+      "A": {
+        "cover_hash": "83126c3fc648ed857fd933954f978b89ac35748c17859c0f25e3f01049349cda",
+        "RGB_hash": "bef8de5abef188771ea35972b161f53782853cf6217ba7b1a8053a3b06a12e3b",
+        "uncovered_equivalent_pct": 50.0,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 289920,
+          "linked_slide": 69120
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 264472,
+          "linked_slide": 69120
+        },
+        "wrong_if_copied_from_A": 0
+      },
+      "B": {
+        "cover_hash": "5d8631ebc82609ea13aae06ff4d0712cff8735e52b5f34aae615b795d4a24792",
+        "RGB_hash": "d67133fe4bb49592d66d641a7bd1f39926bf1383f59461773ef945d70da43252",
+        "uncovered_equivalent_pct": 36.979,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 175065
+      }
+    },
+    "undo": {
+      "A_move_mm": 0,
+      "A_height_mm": 2500,
+      "A_history": true,
+      "A_overlay_px": [
+        0,
+        0
+      ],
+      "B_move_mm": 0,
+      "B_height_mm": 2500,
+      "B_history": true,
+      "A": {
+        "cover_hash": "08f9f9cc59d60abfa1964aa9e40774e9a8ab937bbe487f6d9d605c3c5511debb",
+        "RGB_hash": "2e7649ce2c02095582635daa1ac51219e2a729973cf33cbe11bc4fb40512d19b",
+        "uncovered_equivalent_pct": 56.771,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 0
+      },
+      "B": {
+        "cover_hash": "5d8631ebc82609ea13aae06ff4d0712cff8735e52b5f34aae615b795d4a24792",
+        "RGB_hash": "d67133fe4bb49592d66d641a7bd1f39926bf1383f59461773ef945d70da43252",
+        "uncovered_equivalent_pct": 36.979,
+        "mask_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "RGB_errors_texels": {
+          "per_texel": 0,
+          "projected_stamps": 0,
+          "manual": 0,
+          "frozen": 0,
+          "linked_slide": 0
+        },
+        "wrong_if_copied_from_A": 316312
+      }
+    }
+  },
+  "edits": {
+    "base→shift": 218392,
+    "shift→raise": 69120,
+    "raise→new": 106398,
+    "new→undo": 287735
+  },
+  "files": {
+    "plain": {
+      "bytes": 386308,
+      "sha256": "00e56534bc53e146ab13a6d22ebef537b570fac5f89de8d32d3e9508d3f21ba9",
+      "png_bytes": [
+        382442
+      ]
+    },
+    "pair": {
+      "bytes": 1089784,
+      "sha256": "47c3599b350eab0045e77800aeb2d5c0846ee162b0913e1680e739a86a4ccf08",
+      "png_bytes": [
+        523748,
+        561934
+      ]
+    },
+    "moved": {
+      "bytes": 1112932,
+      "sha256": "72de35e41e534827a2a8e63797ce12e41886afb888760efd730e84d7f6bdb4c5",
+      "png_bytes": [
+        546895,
+        561934
+      ]
+    },
+    "undo": {
+      "bytes": 1089784,
+      "sha256": "47c3599b350eab0045e77800aeb2d5c0846ee162b0913e1680e739a86a4ccf08"
+    }
+  },
+  "median_ms_21_warm_runs": {
+    "rebuild_edited_stencil": 0.0545,
+    "rebuild_ordinary_stamps": 0.0548,
+    "rebuild_per_texel": 1.2255,
+    "composite": 9.0092,
+    "encode_png": 15.4813,
+    "edited_stencil_to_png": 24.547,
+    "ordinary_stamps_to_png": 24.4176,
+    "per_texel_to_png": 25.5503
+  }
+}

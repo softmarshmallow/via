@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-20",
+  "target": "macOS arm64",
+  "scope": "Local Via Appearance development build",
+  "wheel": {
+    "sha256": "e8ec759eab2e5890211231cfb0506457a6b49cf420c158125799009cee6fde3a",
+    "version": "1.0.0a2",
+    "input_fingerprint": "67aefe37198d654738cb71ac7fb37992bbf4241da52101d94ad018464c1613fc",
+    "checked_appearance_files": 44,
+    "compared_to": "aac682e4f3301417acd42e53f547bc7bcbe39d67a0e1b8bfeb3ad3f6684b27b8",
+    "changed_members": [
+      "libvia-1.0.0a2.dist-info/RECORD",
+      "via/_runtime/examples/appearance/TRIAL.md",
+      "via/_runtime/via-distribution.json"
+    ]
+  },
+  "conformance": {
+    "installed_tests_passed": 126,
+    "installed_tests_skipped": 0,
+    "named_vectors": 70,
+    "counts": {
+      "distance": 4,
+      "frame": 8,
+      "interruption": 5,
+      "placement": 12,
+      "rail": 15,
+      "recovery": 7,
+      "transfer": 11,
+      "visibility": 8
+    },
+    "matching_vector_assignments_and_fixtures": "../18/vectors.json",
+    "cli_cases_passed": [
+      "assignment_drift",
+      "interrupted_stage",
+      "mixed_pair",
+      "supplied_model"
+    ],
+    "fixture_checks_passed": 10,
+    "distribution_tests_passed": 22
+  },
+  "agent_trial": {
+    "assessment": "../18/README.md#owner-assessment",
+    "pairs_replayed": 3,
+    "matching_file_counts": {
+      "appearance": 12,
+      "ordinary": 12,
+      "transfer": 24
+    },
+    "expected_hashes": "../18/timings.json"
+  },
+  "studio": {
+    "files_identical_without_via": [
+      "enamel.png",
+      "finish.png",
+      "pack.toml",
+      "studio.gltf"
+    ]
+  },
+  "game": {
+    "builds_verified": 13,
+    "godot": "4.7.2-stable (official)",
+    "renderer": "gl_compatibility",
+    "device": "Apple M4 Pro",
+    "identical_close_and_play_views": 26,
+    "matched_report": "measurements.json",
+    "matched_report_sha256": "b5ba2eb6c8a72bd7c9525325dd1c9ecc7ce1eba7a4627691c1b3ed0ef15c0831"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "models": 18,
+  "trim_columns": 840,
+  "lost_scratch_pixels": 214,
+  "seat_pixels": {
+    "former": 1920,
+    "moved": 0,
+    "saved": 640
+  },
+  "joined_columns": 996,
+  "adjacent_columns": [
+    399,
+    412
+  ],
+  "source_mm": [
+    100.0,
+    103.0
+  ],
+  "phase_mm": [
+    16.0,
+    19.0
+  ],
+  "joined_marks": [
+    16,
+    0,
+    32
+  ],
+  "restored_marks": [
+    16,
+    16,
+    32
+  ]
+}

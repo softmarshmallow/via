@@ -1,0 +1,517 @@
+{
+  "cases": {
+    "ash": {
+      "build": "4c4414eb502c675c880ef2bc3d2755d7eab318532ec2a6fad2e807442d049d01",
+      "instances": {
+        "test": [
+          "door_rail",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "door_rail": [
+          "2bf904866efce7ae6bedb1701ba62a848fec5234ca812c00681b0883a484f15c",
+          "9041a26c4e53e2d71407de065ff0aa44f05542afda592d1998a532ac07775265",
+          "9041a26c4e53e2d71407de065ff0aa44f05542afda592d1998a532ac07775265",
+          "7617cde2f650de19b2ed6edf277a25ec31f1713c02bf660c29166da4cdb2c540",
+          "7617cde2f650de19b2ed6edf277a25ec31f1713c02bf660c29166da4cdb2c540",
+          "7617cde2f650de19b2ed6edf277a25ec31f1713c02bf660c29166da4cdb2c540"
+        ]
+      },
+      "model_and_image_bytes": 202750,
+      "model_triangles": 12,
+      "revision": "c06aaa551b05987b985f26077eb80d00eb92a8895798952b0ede58922a8957d4",
+      "texture_image_bytes": 665280,
+      "texture_resources": 4
+    },
+    "both": {
+      "build": "7dc3ac8497ebb073b0f6b2e931e5b18f7665ba3a4424d6bd9757606b73d925ca",
+      "changed_screen_pixels": [
+        23962,
+        23678,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          7.5,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "middle",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "exposed",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.90000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "exposed": [
+          "e7fba460c5ba9ee3bada613821e67cfebd9a3157eb3f1a7ece2af227c8c7649c"
+        ],
+        "middle": [
+          "a0dd654dcab3980efa8d130e6bcbc4bea1ae1c3dda3b8a25a6c9cfbe33616012"
+        ],
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 799032,
+      "model_triangles": 60,
+      "source_build": "f12f69e0ca00520f81eebb550718d991b61a30b40d50cbdcb26c57363afa300d",
+      "texture_image_bytes": 2359296,
+      "texture_resources": 3
+    },
+    "clean": {
+      "build": "8d7ff7582ff4845143ef08e241a4166e1f8e1cc32a2dbfb3f8ad9862d9f92077",
+      "changed_screen_pixels": [
+        0,
+        1372,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          8.0,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "middle",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "panel",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.40000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "middle": [
+          "ce74db5c9a5a80d53135cfdffda09b2dadec53c6906fb590745275d6cd693b64"
+        ],
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 544924,
+      "model_triangles": 60,
+      "source_build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "texture_image_bytes": 1572864,
+      "texture_resources": 2
+    },
+    "middle": {
+      "build": "c927fddbe9484a593e273b842a4006e1fdaf5f3f60b70d43b3fde45f9894ff2e",
+      "changed_screen_pixels": [
+        0,
+        23678,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          7.5,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "middle",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "panel",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.40000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "middle": [
+          "a0dd654dcab3980efa8d130e6bcbc4bea1ae1c3dda3b8a25a6c9cfbe33616012"
+        ],
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 537240,
+      "model_triangles": 60,
+      "source_build": "13fdfbaf42ee5b49b4f19f0b0cb5c947d90a14723afce6c16c099524273521d0",
+      "texture_image_bytes": 1572864,
+      "texture_resources": 2
+    },
+    "outside": {
+      "build": "60d53d483739977953e05f919a59cc2dc98b660462a8eff243a656a9745d275b",
+      "instances": {
+        "test": [
+          "outside",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "outside": [
+          "06abb8f7138d692cb0af4b4ea37bca2cf45359d4318862e750f844c202ee1046"
+        ]
+      },
+      "model_and_image_bytes": 12801,
+      "model_triangles": 44,
+      "texture_image_bytes": 786432,
+      "texture_resources": 1
+    },
+    "repeat": {
+      "build": "4c4414eb502c675c880ef2bc3d2755d7eab318532ec2a6fad2e807442d049d01",
+      "instances": {
+        "test": [
+          "door_rail",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "door_rail": [
+          "763e799eeafa5e30a089041715da8336188f7551b7e751d1b5704bd5eff146c7",
+          "d0dd64ede4cc9a9dec1f536f744c28fea0719efa59776ee23d076124bf2806de",
+          "d0dd64ede4cc9a9dec1f536f744c28fea0719efa59776ee23d076124bf2806de",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0"
+        ]
+      },
+      "model_and_image_bytes": 217418,
+      "model_triangles": 12,
+      "revision": "76bf24405ad654e8719c5e0db324dd12071c57db947369431f983acc05f2ccf8",
+      "texture_image_bytes": 665280,
+      "texture_resources": 4
+    },
+    "restored": {
+      "build": "4c4414eb502c675c880ef2bc3d2755d7eab318532ec2a6fad2e807442d049d01",
+      "instances": {
+        "test": [
+          "door_rail",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "door_rail": [
+          "763e799eeafa5e30a089041715da8336188f7551b7e751d1b5704bd5eff146c7",
+          "d0dd64ede4cc9a9dec1f536f744c28fea0719efa59776ee23d076124bf2806de",
+          "d0dd64ede4cc9a9dec1f536f744c28fea0719efa59776ee23d076124bf2806de",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0"
+        ]
+      },
+      "model_and_image_bytes": 217418,
+      "model_triangles": 12,
+      "revision": "76bf24405ad654e8719c5e0db324dd12071c57db947369431f983acc05f2ccf8",
+      "texture_image_bytes": 665280,
+      "texture_resources": 4
+    },
+    "spill": {
+      "build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "changed_screen_pixels": [
+        0,
+        0,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          8.0,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "panel",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "panel",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.40000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 275164,
+      "model_triangles": 60,
+      "source_build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "texture_image_bytes": 786432,
+      "texture_resources": 1
+    },
+    "stock": {
+      "build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "changed_screen_pixels": [
+        0,
+        0,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          8.0,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "panel",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "panel",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.40000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 275164,
+      "model_triangles": 60,
+      "source_build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "texture_image_bytes": 786432,
+      "texture_resources": 1
+    },
+    "studio": {
+      "build": "784afd458dacd39328a3419696500c7e9f9f07c3e6c78a5a101d5fcf46b3bbca",
+      "instances": {
+        "test": [
+          "studio",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "studio": [
+          "bff2ca73a3c4e878ec07645763e4ed0ab14cdee28651fc00068221a629b0f5e6",
+          "483fe35a8c2aa740d4ec58cb2af3d54a7f712aa20f842860db1f85a91eb1ba69"
+        ]
+      },
+      "model_and_image_bytes": 83020,
+      "model_triangles": 12,
+      "texture_image_bytes": 460800,
+      "texture_resources": 2
+    },
+    "undo": {
+      "build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "changed_screen_pixels": [
+        0,
+        0,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          8.0,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "panel",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "panel",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.40000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 275164,
+      "model_triangles": 60,
+      "source_build": "659cdf51a07ae0e8299a13fba5d1ac556a903c29dd718ef96675424545f2e11b",
+      "texture_image_bytes": 786432,
+      "texture_resources": 1
+    },
+    "walnut": {
+      "build": "4c4414eb502c675c880ef2bc3d2755d7eab318532ec2a6fad2e807442d049d01",
+      "instances": {
+        "test": [
+          "door_rail",
+          8.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "maps": {
+        "door_rail": [
+          "763e799eeafa5e30a089041715da8336188f7551b7e751d1b5704bd5eff146c7",
+          "d0dd64ede4cc9a9dec1f536f744c28fea0719efa59776ee23d076124bf2806de",
+          "d0dd64ede4cc9a9dec1f536f744c28fea0719efa59776ee23d076124bf2806de",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0",
+          "bee3f3e99a32fd19e43962d064c6df4a00a56f62862e13eb1207e3216c841dc0"
+        ]
+      },
+      "model_and_image_bytes": 217418,
+      "model_triangles": 12,
+      "revision": "76bf24405ad654e8719c5e0db324dd12071c57db947369431f983acc05f2ccf8",
+      "texture_image_bytes": 665280,
+      "texture_resources": 4
+    },
+    "west": {
+      "build": "fec79c8b7cb63d50d3a563b34288fb72c2764fd3a5f1b43018351064ddca77f7",
+      "changed_screen_pixels": [
+        23962,
+        0,
+        0
+      ],
+      "instances": {
+        "middle_cap": [
+          "cap",
+          8.0,
+          2.625,
+          -8.0
+        ],
+        "plain": [
+          "panel",
+          10.6000003814697,
+          0.125,
+          -8.0
+        ],
+        "row#middle": [
+          "panel",
+          8.0,
+          0.125,
+          -8.0
+        ],
+        "west": [
+          "exposed",
+          5.40000009536743,
+          0.125,
+          -8.0
+        ],
+        "west_cap": [
+          "cap",
+          5.90000009536743,
+          2.625,
+          -8.0
+        ]
+      },
+      "maps": {
+        "exposed": [
+          "e7fba460c5ba9ee3bada613821e67cfebd9a3157eb3f1a7ece2af227c8c7649c"
+        ],
+        "panel": [
+          "e9cfaabcb973e19f21eb16e366f6f928fdc346bec62dd918b7aa61aff64f7a5d"
+        ]
+      },
+      "model_and_image_bytes": 536956,
+      "model_triangles": 60,
+      "source_build": "225235ee55b1b334c076fae928dcdea878b91f407ac34cd0a508e7e9820b4124",
+      "texture_image_bytes": 1572864,
+      "texture_resources": 2
+    }
+  },
+  "device": "Apple M4 Pro",
+  "godot": "4.7.2-stable (official)",
+  "renderer": "gl_compatibility"
+}

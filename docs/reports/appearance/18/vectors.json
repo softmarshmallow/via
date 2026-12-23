@@ -1,0 +1,464 @@
+{
+  "counts": {
+    "distance": 4,
+    "frame": 8,
+    "interruption": 5,
+    "placement": 12,
+    "rail": 15,
+    "recovery": 7,
+    "transfer": 11,
+    "visibility": 8
+  },
+  "fingerprint": "8c33cbb32eba060f44458527808c12d1d6107200c187d5c3ef41b630c6826b5d",
+  "fixtures": {
+    "geometry.toml": "86b436510302902accee7ba799051c616a97ea1161048626ab150d7310f3bd19",
+    "placement.toml": "28efe0cecbb0cbd9d8ef2ce3dabec5fe8fe200793cbc1375c7db545928cf9a37",
+    "rail.toml": "a9d279d56bf803f52e177e42669a0b025610940510fad6c61ffdfa083dffda3a",
+    "recovery.toml": "8552da5f66320a2a17b41c8f8de4aa9fa063737e5409427a1ccb7e11ba9403b2"
+  },
+  "sdk": "1.0.0a2",
+  "tests": 126,
+  "vectors": {
+    "assignment_drift": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_assignment_drift"
+      ]
+    },
+    "assignment_identity": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_assignment_identity"
+      ]
+    },
+    "await_rebuild": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_await_rebuild"
+      ]
+    },
+    "candidate_recheck": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_candidate_recheck"
+      ]
+    },
+    "checked_pair": {
+      "family": "recovery",
+      "tests": [
+        "test_versions.Pair.test_checked_pair"
+      ]
+    },
+    "cover_edge": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_empty": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_invalid": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_middle": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_missing": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_opening": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_overlap": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "cover_raised": {
+      "family": "visibility",
+      "tests": [
+        "via._runtime.lib.appearance.test_visibility.DirectionalVisibility.test_reference_vectors",
+        "test_appearance.AppearanceVectors.test_directional_visibility"
+      ]
+    },
+    "direct_limits": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_transfer.Transfer.test_direct_limits"
+      ]
+    },
+    "exact_margin": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_handoff.Handoff.test_exact_margin"
+      ]
+    },
+    "explicit_repairs": {
+      "family": "recovery",
+      "tests": [
+        "test_recovery.Replacement.test_explicit_repairs"
+      ]
+    },
+    "far_permission": {
+      "family": "recovery",
+      "tests": [
+        "test_recovery.Replacement.test_far_permission"
+      ]
+    },
+    "first_export": {
+      "family": "recovery",
+      "tests": [
+        "test_recovery.Replacement.test_first_export"
+      ]
+    },
+    "frame_inverse": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_inverse",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_piece_to_blank": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_piece_to_blank",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_reflected": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_reflected",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_saw_centres": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_saw_centres",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_saw_planes": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_saw_planes",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_saw_unknown_owner": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_saw_unknown_owner",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_scaled": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_scaled",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "frame_world_turn": {
+      "family": "frame",
+      "tests": [
+        "via._runtime.lib.appearance.test_edits.RailEdits.test_frame_world_turn",
+        "via._runtime.lib.appearance.test_frame.FrameVectors.test_frame_world_turn",
+        "test_appearance.AppearanceVectors.test_original_coordinates"
+      ]
+    },
+    "grid_invalid": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_sampling.SamplingVectors.test_grid_invalid"
+      ]
+    },
+    "grid_limits": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_sampling.SamplingVectors.test_grid_limits"
+      ]
+    },
+    "handoff_assumptions": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_transfer.Transfer.test_handoff_assumptions"
+      ]
+    },
+    "history_only": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_history_only"
+      ]
+    },
+    "incompatible_identity": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_incompatible_identity"
+      ]
+    },
+    "instance_transform": {
+      "family": "placement",
+      "tests": [
+        "via._runtime.lib.appearance.test_placement.Placement.test_instance_transform"
+      ]
+    },
+    "interrupt_after": {
+      "family": "interruption",
+      "tests": [
+        "test_interruption.Interrupted.test_interrupt_after"
+      ]
+    },
+    "interrupt_before": {
+      "family": "interruption",
+      "tests": [
+        "test_interruption.Interrupted.test_interrupt_before"
+      ]
+    },
+    "interrupt_first": {
+      "family": "interruption",
+      "tests": [
+        "test_interruption.Interrupted.test_interrupt_first"
+      ]
+    },
+    "margin_corner": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_handoff.Handoff.test_margin_corner"
+      ]
+    },
+    "minimum_margin": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_sampling.SamplingVectors.test_minimum_margin"
+      ]
+    },
+    "missing_pairing": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_missing_pairing"
+      ]
+    },
+    "missing_retry": {
+      "family": "recovery",
+      "tests": [
+        "test_recovery.Replacement.test_missing_retry"
+      ]
+    },
+    "permission_scope": {
+      "family": "recovery",
+      "tests": [
+        "test_recovery.Replacement.test_permission_scope"
+      ]
+    },
+    "placement_permission": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_placement_permission"
+      ]
+    },
+    "producer_choice": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_producer_choice"
+      ]
+    },
+    "quantise_even": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_sampling.SamplingVectors.test_quantise_even"
+      ]
+    },
+    "rail_cut_end": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_rail_cut_end"
+      ]
+    },
+    "rail_edge": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_edits.RailEdits.test_rail_edge"
+      ]
+    },
+    "rail_edge_ambiguous": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_edits.RailEdits.test_rail_edge_ambiguous"
+      ]
+    },
+    "rail_fitting": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_edits.RailEdits.test_rail_fitting"
+      ]
+    },
+    "rail_missing_end": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_rail_missing_end_and_unregistered_mask"
+      ]
+    },
+    "rail_protected_label": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_rail_protected_label"
+      ]
+    },
+    "rail_recolour": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_recolour_undercoat_and_wood_swap"
+      ]
+    },
+    "rail_replace_mask": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_rail_replace_mask"
+      ]
+    },
+    "rail_reused_name": {
+      "family": "rail",
+      "tests": [
+        "test_recovery.Replacement.test_rail_reused_name"
+      ]
+    },
+    "rail_saw_marks": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_edits.RailEdits.test_rail_saw_marks"
+      ]
+    },
+    "rail_trim": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_edits.RailEdits.test_rail_trim"
+      ]
+    },
+    "rail_undercoat": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_recolour_undercoat_and_wood_swap"
+      ]
+    },
+    "rail_undo": {
+      "family": "rail",
+      "tests": [
+        "test_appearance.AppearanceVectors.test_rail_undo"
+      ]
+    },
+    "rail_unregistered_mask": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_rail_missing_end_and_unregistered_mask"
+      ]
+    },
+    "rail_wood_swap": {
+      "family": "rail",
+      "tests": [
+        "via._runtime.lib.appearance.test_painted_wood.PaintedWood.test_recolour_undercoat_and_wood_swap"
+      ]
+    },
+    "reader_crossing": {
+      "family": "interruption",
+      "tests": [
+        "test_interruption.Interrupted.test_reader_crossing"
+      ]
+    },
+    "rect_invalid": {
+      "family": "distance",
+      "tests": [
+        "via._runtime.lib.appearance.test_geometry.BoundaryVectors.test_distance_vectors",
+        "test_appearance.AppearanceVectors.test_boundary_distance"
+      ]
+    },
+    "rect_precise": {
+      "family": "distance",
+      "tests": [
+        "via._runtime.lib.appearance.test_geometry.BoundaryVectors.test_distance_vectors",
+        "test_appearance.AppearanceVectors.test_boundary_distance"
+      ]
+    },
+    "rect_rotated": {
+      "family": "distance",
+      "tests": [
+        "via._runtime.lib.appearance.test_geometry.BoundaryVectors.test_distance_vectors",
+        "test_appearance.AppearanceVectors.test_boundary_distance"
+      ]
+    },
+    "rect_sides": {
+      "family": "distance",
+      "tests": [
+        "via._runtime.lib.appearance.test_geometry.BoundaryVectors.test_distance_vectors",
+        "test_appearance.AppearanceVectors.test_boundary_distance"
+      ]
+    },
+    "retry_recheck": {
+      "family": "interruption",
+      "tests": [
+        "test_interruption.Interrupted.test_retry_recheck"
+      ]
+    },
+    "sampled_limits": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_transfer.Transfer.test_sampled_limits"
+      ]
+    },
+    "sharing_default": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_sharing_default"
+      ]
+    },
+    "split_and_undo": {
+      "family": "placement",
+      "tests": [
+        "test_landing.Landing.test_split_and_undo"
+      ]
+    },
+    "studio_consumer": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_handoff.Handoff.test_studio_consumer"
+      ]
+    },
+    "undo_revision": {
+      "family": "recovery",
+      "tests": [
+        "test_versions.Pair.test_undo_revision"
+      ]
+    },
+    "visibility_edge": {
+      "family": "transfer",
+      "tests": [
+        "via._runtime.lib.appearance.test_handoff.Handoff.test_visibility_edge"
+      ]
+    }
+  }
+}

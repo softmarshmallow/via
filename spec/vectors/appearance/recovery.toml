@@ -1,0 +1,170 @@
+# Appearance §5. Each row starts fresh. Tokens below identify test contents,
+# never filenames, public diagnostics or a proposed delivery format.
+# A is a complete original rail. B and C replace it with unrelated stock
+# having the same name and dimensions. The long scratch is saved on A.
+# "pair" needs both close and far. "scene" needs pair. "badge" is independent.
+# current lists only outputs for this request. earlier is never a substitute.
+# All comparisons include the bindings and bytes reached through each output.
+
+[fixture.request]
+part = "rail"
+relationship = "long_scratch"
+outputs = ["close", "far", "pair", "scene", "badge"]
+depends = { pair = ["close", "far"], scene = ["pair"] }
+
+[fixture.far_only]
+source = "B"
+relationship = "long_scratch"
+reason = "missing"
+output = "far"
+action = "omit"
+
+[vector.first_export]
+family = "recovery"
+input = { prior = "none", request = "B", matches = [], permission = "none", preview = "omit_unlocated_marks" }
+expected.current = ["badge"]
+expected.held = ["close", "far", "pair", "scene"]
+expected.earlier = "none"
+expected.job = "incomplete"
+expected.preview = { labelled = true, omitted = ["long_scratch"] }
+expected.report = { source = "B", part = "rail", relationship = "long_scratch", reason = "missing", remedy = "locate_or_remove" }
+expected.report_affected = ["close", "far", "pair", "scene"]
+
+[vector.missing_retry]
+family = "recovery"
+input = { prior = "A", request = "B", matches = [], permission = "none", attempts = 2 }
+expected.current_each = [["badge"], ["badge"]]
+expected.held_each = [["close", "far", "pair", "scene"], ["close", "far", "pair", "scene"]]
+expected.earlier_each = ["A", "A"]
+expected.job_each = ["incomplete", "incomplete"]
+expected.earlier_intact = true
+
+[vector.far_permission]
+family = "recovery"
+input = { prior = "A", request = "B", matches = [], permission = "far_only" }
+expected.current = ["far", "badge"]
+expected.held = ["close", "pair", "scene"]
+expected.earlier = "A"
+expected.job = "incomplete"
+expected.reported_omission = "B/long_scratch/missing/far"
+wrong.reason = "An old close copy cannot complete the pair."
+wrong.current = ["close", "far", "pair", "scene", "badge"]
+
+# Vary one field from the actual grant at a time. Ambiguous has two
+# possible locations. Last row has the right grant but a missing image.
+[vector.permission_scope]
+family = "recovery"
+input = [
+  { permission = "far_only", source = "B", relationship = "long_scratch", reason = "missing", output = "far" },
+  { permission = "far_only", source = "C", relationship = "long_scratch", reason = "missing", output = "far" },
+  { permission = "far_only", source = "B", relationship = "old_seat", reason = "missing", output = "far" },
+  { permission = "far_only", source = "B", relationship = "long_scratch", reason = "ambiguous", output = "far" },
+  { permission = "far_only", source = "B", relationship = "long_scratch", reason = "missing", output = "close" },
+  { permission = "far_only", source = "B", relationship = "long_scratch", reason = "missing", output = "far", image_missing = true },
+]
+expected.release = [true, false, false, false, false, false]
+expected.reason = ["authorised_omission", "missing", "missing", "ambiguous", "missing", "invalid_delivery"]
+
+[vector.explicit_repairs]
+family = "recovery"
+# Both resolutions sample the same points. A registered mask selects
+# exactly the same scratch as the remap. Removal is a source edit.
+input.request = "B"
+input.points_mm = [[10.5, 20.5], [25.5, 20.5]]
+input.edits = [
+  { remap_x_mm = [25, 26], remap_y_mm = [20, 21] },
+  { registered_mask = [false, true] },
+  { remove_mark = true },
+]
+expected.scratch_each = [[false, true], [false, true], [false, false]]
+expected.pair_current = [true, true, true]
+expected.omission_permission_used = [false, false, false]
+expected.incomplete_preview = [false, false, false]
+
+# Inspect what the candidate references, even if every file passes pack
+# check. The requested B here has a resolved remap on both copies.
+[vector.checked_pair]
+family = "recovery"
+input.request = "B"
+input.structurally_valid = true
+input.close_far = [["A", "A"], ["A", "B"], ["B", "A"], ["B", "B"]]
+expected.release_pair = [false, false, false, true]
+wrong.reason = "Relying only on structural validity releases stale and mixed pairs."
+wrong.release_pair = [true, true, true, true]
+
+# Interruption. A and B have distinguishable bytes in EVERY member.
+# Read through the selected binding, including external references.
+# A snapshot is the set of revisions found across all six members.
+# [] means no group. ["A","B"] means a torn group and always fails.
+# Verify completeness as well as revision: a five-member A also fails.
+[fixture.group]
+members = ["pack", "close_model", "close_image", "far_model", "far_image", "external_buffer"]
+count = 6
+before = "A"
+candidate = "B"
+edit = "resolved_remap"
+
+[vector.interrupt_first]
+family = "interruption"
+input = { prior = "none", request = "B", stop = "after_close_image", complete_on_retry = true }
+expected.visible_at_stop = []
+expected.visible_after_restart = []
+expected.earlier = "none"
+expected.visible_after_retry = ["B"]
+expected.members_after_retry = 6
+
+# Stop between member writes, then separately after all checks but before
+# selection. Observe again from a fresh reader before permitting any retry.
+[vector.interrupt_before]
+family = "interruption"
+input.prior = "A"
+input.request = "B"
+input.stops = ["after_close_image", "during_external_buffer", "verified_before_selection"]
+expected.visible_at_stop = [["A"], ["A"], ["A"]]
+expected.visible_after_restart = [["A"], ["A"], ["A"]]
+expected.member_counts = [6, 6, 6]
+expected.b_current = [false, false, false]
+expected.visible_after_retry = [["B"], ["B"], ["B"]]
+wrong.reason = "Changing an external image in place corrupts A before B is selected."
+wrong.visible_at_stop = [["A", "B"], ["A", "B"], ["B"]]
+
+[vector.interrupt_after]
+family = "interruption"
+input = { prior = "A", request = "B", stop = "selected_before_return" }
+expected.visible_at_stop = ["B"]
+expected.visible_after_restart = ["B"]
+expected.visible_after_retry = ["B"]
+expected.member_counts = [6, 6, 6]
+
+# The first reader already obtained actual A bytes. It cannot complete
+# that read with B. An independent read begun after selection sees B.
+[vector.reader_crossing]
+family = "interruption"
+input.prior = "A"
+input.request = "B"
+input.events = ["reader1_reads_A_pack_and_close_model", "select_B", "reader2_reads_all", "reader1_finishes"]
+expected.reader1 = ["A", "A", "A", "A", "A", "A"]
+expected.reader2 = ["B", "B", "B", "B", "B", "B"]
+wrong.reason = "Resolving the remaining references against the latest revision tears the read."
+wrong.reader1 = ["A", "A", "B", "B", "B", "B"]
+
+# Three independent retries after stopping before selection. Preserve
+# paths while changing bytes. The first two requests are for the pair
+# and its scene, the last for the separately permitted distant copy.
+[vector.retry_recheck]
+family = "interruption"
+input = [
+  { prior = "A", request = "B", change = "alter_candidate_image_same_path", retry = "before_repair" },
+  { prior = "A", request = "B", change = "replace_with_unmapped_C_same_path", retry = "C" },
+  { prior = "A", request = "B_far_only", change = "revoke_far_only", retry = "B_far_without_permission" },
+]
+expected.reuse_staged = [false, false, false]
+expected.visible_before_repair = [["A"], ["A"], ["A"]]
+expected.reasons = ["changed_contents", "missing", "missing"]
+expected.changed_output_current = [false, false, false]
+
+[vector.undo_revision]
+family = "recovery"
+input = { edits = ["original_A", "remap_B", "undo_to_A", "rebuild_A"], seed = "rail_wear_7" }
+expected.selected = ["A", "B", "A", "A"]
+expected.matches_original_channels_and_bindings = [true, false, true, true]

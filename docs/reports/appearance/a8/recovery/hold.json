@@ -1,0 +1,17 @@
+{
+  "revision": "permit",
+  "source": "B",
+  "part": "hatch",
+  "mark": "former plate",
+  "relationship": "missing location on replacement panel",
+  "locations_mm": [],
+  "preview": "preview.png omits the mark",
+  "held_outputs_with_previous_revision": {
+    "close": "restore"
+  },
+  "approved_omission": [
+    "distant"
+  ],
+  "dependent_pack": "held",
+  "remedy": "Choose a matching location, supply a mask or explicitly remove the mark."
+}
