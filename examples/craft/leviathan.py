@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, probe, tree
-from shapes import grid
+from shapes import grid, path_tangents, section_sides
 
 # Blue-black bone, a pale throat and the amber filaments of the night displays.
 PAINT = {
@@ -52,14 +52,10 @@ def thread(name, finish, knots, sides=8, steps=5):
     values = curve(knots, np.linspace(0, len(knots) - 1, (len(knots) - 1) * steps + 1))
     origin = np.asarray(knots[0][:3])
     centres, radius = values[:, :3] - origin, values[:, 3]
-    axis = unit(np.gradient(centres, axis=0))
+    axis = path_tangents(name, centres)
     # Carry the section around bends without changing the seam.
-    across = np.eye(3)[np.argmin(abs(axis[0]))]
-    sections = []
-    for tangent in axis:
-        across = unit(across - np.dot(across, tangent) * tangent)
-        sections.append(across)
-    a = np.array(sections)
+    start = np.eye(3)[np.argmin(abs(axis[0]))]
+    a = section_sides(name, axis, start)
     b = np.cross(axis, a)
     angle = np.linspace(0, tau, sides + 1)[None, :, None]
     radials = a[:, None] * np.cos(angle) + b[:, None] * np.sin(angle)

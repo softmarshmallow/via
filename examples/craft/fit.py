@@ -1,6 +1,7 @@
 """Read back the Craft writer’s static triangles and sample fitted faces in mm."""
 
 from collections import namedtuple
+from math import isfinite
 
 import numpy as np
 from changes import verify
@@ -78,6 +79,37 @@ def probe(first, second, start, end):
     if a is None or b is None:
         return None
     return _Sample(a, b, (b - a).dot(axis))
+
+
+class Joints:
+    """Check the chosen samples of one delivered copy, reusing each member's tree."""
+
+    def __init__(self, faces, level):
+        self.faces = faces
+        self.level = level
+        self.trees = {}
+
+    def require_gap(self, first, second, start, end, *, target, tolerance, remedy, label=None):
+        """Return the signed distance in mm if it is in the inclusive target interval."""
+        where = f"{self.level} {first} to {second} along {start} to {end} mm"
+        if not isfinite(target) or not isfinite(tolerance) or tolerance < 0:
+            raise ValueError(f"{where}. Give a finite target and finite nonnegative tolerance in mm.")
+        if not np.isfinite((start, end)).all() or np.array_equal(start, end):
+            raise ValueError(f"{where}. Give two distinct finite endpoints in mm.")
+        expected = f"Expected {target:g} ± {tolerance:g} mm. {where}. {remedy}"
+        for name in (first, second):
+            if name not in self.faces:
+                raise ValueError(f"Gap unknown. Restore missing {name}. {expected}")
+            if name not in self.trees:
+                self.trees[name] = tree(self.faces[name])
+        sample = probe(self.trees[first], self.trees[second], start, end)
+        if sample is None or not isfinite(sample.gap):
+            raise ValueError(f"Gap unknown. Check both surfaces on the segment. {expected}")
+        gap = sample.gap
+        if not target - tolerance <= gap <= target + tolerance:
+            subject = label or f"{second} gap"
+            raise ValueError(f"{subject} {gap:.2f} mm (error {gap - target:+g} mm). {expected}")
+        return gap
 
 
 def inspect(model, receipt, socket):

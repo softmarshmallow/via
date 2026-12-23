@@ -75,6 +75,77 @@ back from the model, rejects a reflection and protects a part rotating
 in place. To restore an assembly regenerate the original inputs. Two
 opposite floating-point turns need not multiply to the exact identity.
 
+## Sections and joint checks
+
+These are conventions of the offline drawings. They use the existing
+[pack detail list](../../spec/assets.md#33-lower-detail-copies).
+
+* For an open run, give the first cross section a direction. Project
+  it into the plane perpendicular to the first tangent and carry that
+  unit direction into each successive plane by the same projection.
+  A run along X turning towards Y can carry Z throughout. A fixed Y
+  guide crossed with the last tangent would collapse instead. Reject
+  an unusable direction, repeated station or reversal by name and
+  station. Change the guide, split the run or sample the bend more
+  closely. The drawing owns the path, section, winding, seam and any
+  deliberate twist. This operation does not close a loop.
+* At a declared joint call `require_gap` on the two named members along
+  the chosen segment. Give the signed target and inclusive tolerance in
+  millimetres and the remedy. For a 3 mm pin gap with 0.15 mm tolerance,
+  3.1 passes and 11 fails. Negative targets can describe insertion.
+  Both numbers must be finite and the tolerance nonnegative. A missing
+  member or missed face leaves the gap unknown. A failure identifies the
+  members and sample and distinguishes an unknown from a discrepancy.
+  The maker still checks obstructions and any absolute seat positions.
+* Give `write_pack` a `close` copy and whichever of `play` and `far`
+  were drawn. Require matching models and records under those names
+  before writing anything. A close copy and a play copy bind only
+  `play.glb` as detail, even in a folder containing an older far copy.
+  List both lower copies finest first regardless of input order.
+  Reject unknown levels and a missing main model. Regenerate the
+  requested set together. Unselected files are left alone. The separate
+  [mount comparison](compare.py) expects all three levels.
+
+Try the failing bend from the [section tests](test_sweep.py) with NumPy.
+Omit `start` to see the fixed guide fail at station 2. Supplying the
+first seam lets the rail keep its centreline.
+
+```python
+from shapes import spar
+
+rail = spar("rail", "iron", [(0, 0, 0), (2, -1, 3), (2, 6, 3)], 0.1, start=(1, 0, 0))
+```
+
+The default keeps the rigging's original fixed guide, the coordinate
+axis least parallel to the first tangent. It rejects a collapsed cross
+product or successive seam directions a quarter turn or more apart.
+That automatic choice can change when the first tangent changes. For
+a moving frame, rotate an explicit `start` with the path. The projected
+direction also has limits. [section_sides](shapes.py) needs unit tangents
+(squared length within 1e−12 of one). A remaining direction of length
+at most the square root of double precision epsilon is unusable. The
+same bound on the sum of adjacent unit directions detects a reversal.
+Stations count from zero. Resampling a curve can change the seam.
+Even a steady seam can run through a kink. A round spar that doubles
+back far enough to turn a side triangle inward needs another bend
+sample or a different section. This local check cannot detect crossings
+between distant spans or guarantee clearance around the run.
+
+For joint checks in Blender, construct one [Joints](fit.py) per delivered
+copy. The checker reuses a member's triangle tree within that copy.
+Here is one sample from the [excavator](excavator.py) in drawing axes.
+
+```python
+from fit import Joints, geometry
+
+joints = Joints(dict(geometry(model, record)), record["level"])
+x, y, _ = record["mounts"]["wrist"]["at_mm"]
+gap = joints.require_gap(
+    "stick.pin", "bucket.eye1", (x, y, 228), (x + 88, y, 228),
+    target=3, tolerance=0.15, remedy="Centre the bore on the pin.",
+)
+```
+
 ## Regressions
 
 The longer crank carries the grip. The sight keeps the washer supported.
@@ -235,12 +306,10 @@ It measures each GLB independently. Neither comparison proves contact.
 
 ### What the next maker still has to supply
 
-1. **A route and its frame.** The [spar](ship.py) takes a reference
-   axis from the first tangent. Try a line starting along (2, −1, 3)
-   and ending parallel to Y. Its final cross product vanishes. This
-   happened at the cab mirror. Change the bend so a usable reference
-   survives. The pump uses a declared plane, bend radius and tangents.
-   Neither method transports arbitrary sections around a spatial loop.
+1. **A route and its frame.** The [excavator](EXCAVATOR.md) supplies
+   a starting direction on the mirror arm and guard. The [pump](PUMP.md)
+   uses a declared plane, bend radius and tangents for its elbows.
+   Neither method determines how to close a spatial loop.
 2. **Part ownership and negative space.** Removing the battery drawing
    would repeat the key and slide across both tools and the charger.
    Removing the shop's bay layout would split the positions of glass,
@@ -257,10 +326,17 @@ Apply [doctrine §4](../../docs/doctrine.md#4-how-a-challenge-is-ruled).
 The second edit needs repeatable placement, comparison and a way to
 reject bad fits. The existing [asset contract](../../spec/assets.md)
 already carries the models. Keep these decisions beside their drawings.
-A shared curve operation would need an independent second case with
-the same orientation and failure rules. A general clearance operation
-would have to distinguish permitted insertions, obstructions and missing
-evidence. These examples do not establish either contract.
+Challenge 149 narrows the shared work to [three conventions](#sections-and-joint-checks).
+Removing the projection repeats the same calculation in the fig and
+sea hunter. A fixed guide pinched the excavator guard to a line and
+twisted the locomotive hose even though the faces had area. The
+[strip test](test_sweep.py) reads corresponding radials back from both
+exports. Removing the [gap check](test_fit.py) restores five independent
+decisions about misses and tolerances across four drawings. A missing
+hammer collar once skipped its own test. The recipe now requires it
+by tool choice. Correct seal readings still cannot establish cabinet
+clearance. Removing the [copy check](test_construction.py) leaves callers
+to prevent a play-only detail list binding a missing or stale far file.
 
 All views show static copies. A pack check, a measured drawing, a
 rendered impression and a playable installation answer different

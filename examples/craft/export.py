@@ -153,13 +153,22 @@ def encode(parts, mounts, level, *, palette=None):
 
 def write_pack(folder, asset, copies):
     """Write one static object, with optional play and far copies, after all checks pass."""
+    details = ("play", "far")
+    if "close" not in copies:
+        raise ValueError(f"{asset} needs a close copy. Export it with any lower levels.")
     for level, (model, receipt) in copies.items():
-        verify(model, receipt)
+        if level != "close" and level not in details:
+            raise ValueError(f"{asset} has unknown level {level}. Use close, play or far.")
+        try:
+            verify(model, receipt)
+        except ValueError as error:
+            raise ValueError(f"{asset} {level} copy. {error}") from error
         if receipt["level"] != level:
-            raise ValueError(f"Expected {level}. Re-export the matching copy.")
+            raise ValueError(f"{asset} expected {level}. Re-export the matching copy.")
     folder.mkdir(parents=True, exist_ok=True)
     for name, (model, receipt) in copies.items():
         (folder / (name + ".glb")).write_bytes(model)
         (folder / (name + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
-    detail = 'detail = ["play.glb", "far.glb"]\n' if "play" in copies else ""
+    files = [level + ".glb" for level in details if level in copies]
+    detail = f"detail = {json.dumps(files)}\n" if files else ""
     (folder / "pack.toml").write_text(f'[asset.{asset}]\nfile = "close.glb"\n{detail}pivot = "origin"\n')

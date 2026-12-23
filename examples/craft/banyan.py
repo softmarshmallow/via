@@ -11,7 +11,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, tree
-from shapes import Part
+from shapes import Part, path_tangents, section_sides
 
 PAINT = {
     "bark": ("A48467", 0, 0.94, "turned"),
@@ -54,7 +54,7 @@ def wood(name, path, sides=12, ribs=3, finish="bark", steps=3):
     """Carry the same ridges around each bend, closing both ends."""
     stations = curve(path, steps)
     centres = stations[:, :3]
-    tangent = unit(np.gradient(centres, axis=0))
+    tangent = path_tangents(name, centres)
     if centres[0, 1] == 0:
         tangent[0] = UP
     if centres[-1, 1] == 0:
@@ -62,11 +62,8 @@ def wood(name, path, sides=12, ribs=3, finish="bark", steps=3):
     # Ease the cut planes across the elbow to avoid folding the inner bark.
     for _ in range(steps * 2):
         tangent[1:-1] = unit(tangent[:-2] + 2 * tangent[1:-1] + tangent[2:])
-    side = np.zeros_like(centres)
-    normal = np.eye(3)[np.argmin(abs(tangent[0]))]
-    for i, axis in enumerate(tangent):
-        normal = unit(normal - normal.dot(axis) * axis)
-        side[i] = normal
+    start = np.eye(3)[np.argmin(abs(tangent[0]))]
+    side = section_sides(name, tangent, start)
     other = np.cross(tangent, side)
     length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(centres, axis=0), axis=1))]
     t = length[:, None] / length[-1]

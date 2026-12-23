@@ -9,9 +9,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, probe, tree
-from shapes import Frame, area, disk, inset, pipe, plate, rect, roundpath
-from ship import spar
+from fit import Joints, geometry
+from shapes import Frame, area, disk, inset, pipe, plate, rect, roundpath, spar
 
 PAINT = {
     "sun": ("FFA918", 0.25, 0.31, None),
@@ -254,7 +253,7 @@ def house(level):
         (-265, 2760, -1160),
         (-265, 2240, -1160),
     ]
-    yield spar("house.rail", "sun", guard, 24)
+    yield spar("house.rail", "sun", guard, 24, start=(0, 0, -1))
     yield box("house.rail.post", "sun", (486, 2535, -1160), 40, 692, 40)
     yield box("house.rail.mid", "sun", (492, 2545, -1160), 1512, 36, 36)
 
@@ -331,6 +330,7 @@ def cabin(level):
         "graphite",
         [(1175, 3066, 1350), (1175, 2988, 1600), (1393, 2950, 1773), (1393, 2843, 1773)],
         15,
+        start=(0, 1, 0),
     )
     yield box("cab.mirror", "rubber", (1393, 2754, 1773), 77, 237, 191, 24)
     yield box("cab.mirror.glass", "steel", (1351, 2754, 1773), 15, 205, 165)
@@ -676,20 +676,18 @@ def stick(level):
 
 def check_wrist(model, record):
     parts = dict(geometry(model, record))
-    pin = tree(parts["stick.pin"])
+    joints = Joints(parts, record["level"])
     x, y, _ = record["mounts"]["wrist"]["at_mm"]
     gaps = []
     for side in (-1, 1):
-        ear = tree(parts[f"bucket.eye{side}"])
         z = side * 228
         for dx, dy in [(88, 0), (-88, 0), (0, 88), (0, -88)]:
-            sample = probe(pin, ear, (x, y, z), (x + dx, y + dy, z))
-            if sample is None or abs(sample.gap - 3) > 0.15:
-                value = "unknown" if sample is None else f"{sample.gap:.2f} mm"
-                raise ValueError(
-                    f"bucket.eye{side} wrist gap {value}. Centre the bore on the 63 mm pin for 3 mm clearance."
-                )
-            gaps.append(sample.gap)
+            gap = joints.require_gap(
+                "stick.pin", f"bucket.eye{side}", (x, y, z), (x + dx, y + dy, z),
+                target=3, tolerance=0.15, label="wrist gap",
+                remedy="Centre the bore on the 63 mm pin for 3 mm clearance.",
+            )
+            gaps.append(gap)
     for hand in (-1, 1):
         foot = min(q[:, :, 1].min() for k, q in parts.items() if k.startswith(f"track.{hand}."))
         if abs(foot) > 0.01:

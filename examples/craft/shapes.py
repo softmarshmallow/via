@@ -121,6 +121,103 @@ def grid(name, finish, rows, *, row_first, flip=False, repeats=(1, 1), smooth_se
     )
 
 
+# Below this fraction of a unit vector, projection can lose half the
+# precision of a double. Do not turn its residue into a seam.
+_MIN_SIDE = np.sqrt(np.finfo(float).eps)
+
+
+def path_tangents(name, path):
+    """Centre a tangent at each station. Check spans before averaging."""
+    if np.ndim(path) != 2 or np.shape(path)[1] != 3 or len(path) < 2:
+        raise ValueError(f"{name} needs at least two XYZ stations. Check the path.")
+    bad = np.flatnonzero(~np.isfinite(path).all(axis=1))
+    if bad.size:
+        raise ValueError(f"{name} station {bad[0]} needs finite coordinates. Check the path.")
+    spans = np.diff(path, axis=0)
+    lengths = np.linalg.norm(spans, axis=1)
+    bad = np.flatnonzero((lengths == 0) | ~np.isfinite(lengths))
+    if bad.size:
+        raise ValueError(f"{name} station {bad[0] + 1} has no usable span. Separate the points.")
+    directions = spans / lengths[:, None]
+    back = np.flatnonzero(np.linalg.norm(directions[:-1] + directions[1:], axis=1) <= _MIN_SIDE)
+    if back.size:
+        raise ValueError(f"{name} reverses at station {back[0] + 1}. Split the run or round the bend.")
+    tangent = np.gradient(path, axis=0)
+    return tangent / np.linalg.norm(tangent, axis=1, keepdims=True)
+
+
+def section_sides(name, tangents, start):
+    """Carry a seam across successive planes given their unit tangents."""
+    if len(tangents) < 2:
+        raise ValueError(f"{name} needs at least two stations. Extend the run.")
+    side = np.asarray(start, float)
+    length = np.linalg.norm(side)
+    if side.shape != (3,) or not np.isfinite(length) or length == 0:
+        raise ValueError(f"{name} station 0 needs a finite nonzero start direction.")
+    side = side / length
+    result = np.empty((len(tangents), 3))
+    for i, tangent in enumerate(tangents):
+        axis = np.asarray(tangent, float)
+        if axis.shape != (3,) or not abs(axis.dot(axis) - 1) <= 1e-12:
+            raise ValueError(f"{name} station {i} needs a unit tangent. Check the bend.")
+        if i and np.linalg.norm(axis + tangents[i - 1]) <= _MIN_SIDE:
+            raise ValueError(f"{name} reverses at station {i}. Split the run.")
+        side = side - side.dot(axis) * axis
+        length = np.linalg.norm(side)
+        if length <= _MIN_SIDE:
+            raise ValueError(f"{name} loses its seam at station {i}. Change start or subdivide the bend.")
+        side /= length
+        # A small projection magnifies residual error in a nearly parallel tangent.
+        if abs(side.dot(axis)) > 1e-12:
+            side -= side.dot(axis) * axis
+            side /= np.linalg.norm(side)
+        result[i] = side
+    return result
+
+
+def spar(name, finish, path, radius, end=None, sides=8, *, start=None):
+    """Taper round stock. Supply a starting seam for a run turning past its fixed guide."""
+    path = np.asarray(path, float)
+    along = path_tangents(name, path)
+    if start is None:
+        # Retain the fixed reference of existing rigging, including its UV orientation.
+        ref = np.eye(3)[np.argmin(abs(along[0]))]
+        across = np.cross(along, ref)
+        length = np.linalg.norm(across, axis=1)
+        bad = length <= _MIN_SIDE
+        bad[1:] |= (across[1:] * across[:-1]).sum(axis=1) <= 0
+        if bad.any():
+            raise ValueError(f"{name} loses its guide at station {bad.argmax()}. Supply a start direction.")
+        across /= length[:, None]
+    else:
+        across = section_sides(name, along, start)
+    up = np.cross(along, across)
+    angles = np.linspace(0, tau, sides + 1)[None, :, None]
+    normals = across[:, None] * np.cos(angles) + up[:, None] * np.sin(angles)
+    widths = np.linspace(radius, end or radius, len(path))
+    rings = path[:, None] + normals * widths[:, None, None]
+    body = grid(name, finish, rings, row_first=False, repeats=(1, 2))
+    body.normals = normals.reshape(-1, 3)
+    # A seam can stay upright while the inside of a tight elbow turns inside out.
+    a, b, c = body.points[body.faces].transpose(1, 0, 2)
+    outward = body.normals[body.faces].sum(axis=1)
+    folded = (np.cross(b - a, c - a) * outward).sum(axis=1) <= 0
+    if folded.any():
+        station = 1 + folded.argmax() // (2 * sides)
+        raise ValueError(f"{name} folds into station {station}. Round the bend or reduce the radius.")
+    # Triangulate each flat end separately from the smooth sides.
+    for index, sign in [(0, -1), (-1, 1)]:
+        first = len(body.points)
+        cap = first + np.arange(1, sides - 1)
+        faces = np.stack((np.full_like(cap, first), cap, cap + 1), axis=1)[:, ::sign]
+        body.faces = np.vstack((body.faces, faces))
+        body.points = np.vstack((body.points, rings[index, :sides]))
+        body.normals = np.vstack((body.normals, np.tile(sign * along[index], (sides, 1))))
+        a = angles.ravel()[:sides]
+        body.uv = np.vstack((body.uv, np.stack((np.cos(a), np.sin(a)), axis=1)))
+    return body
+
+
 def roundpath(pts, d, n=5):
     # Quadratic corners stop short of the midpoint of either incident edge.
     out = []

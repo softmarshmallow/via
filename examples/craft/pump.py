@@ -10,9 +10,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, probe, tree
-from shapes import Frame, disk, grid, pipe, plate, rect, turn
-from ship import spar
+from fit import Joints, geometry
+from shapes import Frame, disk, grid, pipe, plate, rect, spar, turn
 
 PAINT = {
     "lagoon": ("118C8E", 0.28, 0.33, "turned"),
@@ -478,30 +477,29 @@ def platform_base(detail):
 
 def inspect(model, receipt, stations, moved):
     faces = dict(geometry(model, receipt))
+    joints = Joints(faces, receipt["level"])
     gaps = []
     for side, x in stations.items():
         # The motor can grow rearwards. Check both actual pads over the skid.
-        skid = tree(faces[side + ".skid"])
         for j in (0, 1):
-            key = side + f".drive.foot{j}.pad"
-            pad = tree(faces[key])
-            z = receipt["parts"][key]["at_mm"][2]
-            support = probe(skid, pad, (x, 247, z), (x, 301, z))
-            if support is None or abs(support.gap) > 0.1:
-                raise ValueError(f"{key} needs bearing on the skid. Centre the pad at its seat.")
+            foot = side + f".drive.foot{j}"
+            if foot not in receipt["parts"]:
+                raise ValueError(f"Pad position unknown. Restore {foot} to locate the skid sample.")
+            z = receipt["parts"][foot]["at_mm"][2]
+            joints.require_gap(
+                side + ".skid", foot + ".pad", (x, 247, z), (x, 301, z),
+                target=0, tolerance=0.1, remedy="Centre the pad at its seat on the skid.",
+            )
         for label, part, y, direction in [("lower", "bottom", LOW, 1), ("upper", "top", HIGH, -1)]:
             key = side + ".valve." + part
-            seat = tree(faces[side + "." + label])
-            flange = tree(faces[key])
             for dx, dz in [(154, 0), (-154, 0), (0, 154), (0, -154)]:
                 a = (x + NECK + dx, y - 20 * direction, CASE + dz)
                 b = (a[0], y + 40 * direction, a[2])
-                sample = probe(seat, flange, a, b)
-                if sample is None:
-                    raise ValueError(f"{key} joint unknown. Restore the two flange faces.")
-                if abs(sample.gap - SEAL) > 0.1:
-                    raise ValueError(f"{key} gap {sample.gap:.2f} mm. Refit for a {SEAL} mm gasket.")
-                gaps.append(sample.gap)
+                gap = joints.require_gap(
+                    side + "." + label, key, a, b,
+                    target=SEAL, tolerance=0.1, remedy=f"Refit for a {SEAL} mm gasket.",
+                )
+                gaps.append(gap)
     print(f"{len(gaps)} seal samples {min(gaps):.3f} to {max(gaps):.3f} mm")
     # The east tee moves along the manifold. Its collar and label
     # tape occupy the same band around the pipe.

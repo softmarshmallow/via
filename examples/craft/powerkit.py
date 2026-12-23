@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, probe, tree
+from fit import Joints, geometry, tree
 from shapes import Frame, disk, grid, plate, rect, roundpath, turn
 
 PAINT = {
@@ -562,16 +562,18 @@ def inserts(copy):
     yield panel("keeper", "shell", rect(225, 236, 99, 13, 4), 8, 13, 1.5)
 
 
-def check(model, data, depth, kit):
+def check(model, data, depth, tool):
+    kit = tool is None
     faces = dict(geometry(model, data))
+    joints = Joints(faces, data["level"])
     readings = []
 
     def check_gap(first, second, start, end, expected, label, action):
-        hit = probe(tree(faces[first]), tree(faces[second]), start, end)
-        if hit is None or abs(hit.gap - expected) > 0.01:
-            gap = "unknown" if hit is None else f"{hit.gap:.2f} mm"
-            raise ValueError(f"{first} {label} {gap}. {action}")
-        readings.append(hit.gap)
+        gap = joints.require_gap(
+            first, second, start, end,
+            target=expected, tolerance=0.01, remedy=action, label=f"{first} {label}",
+        )
+        readings.append(gap)
 
     for name in ["hammer", "impact", "charger"] if kit else [""]:
         key = name + "." if name else ""
@@ -600,7 +602,7 @@ def check(model, data, depth, kit):
                 )
     # The two chucks share the same axial seat, also in the standalone hammer.
     prefix = "hammer." if kit else ""
-    if prefix + "collar" in faces:
+    if tool != "impact":
         x, y, z = HAMMER if kit else (0, 0, 0)
         for v in (-12, 12):
             check_gap(
@@ -669,7 +671,7 @@ def draw(args):
             parts.extend(named("case.", case(copy, depth, args.swap, args.pinch)))
             parts.extend(named("bits.", inserts(copy)))
         model, data = encode(parts, mounts, level, palette=PAINT)
-        check(model, data, depth, kit)
+        check(model, data, depth, args.tool)
         print(level, len(parts), "parts", sum(len(p.faces) for p in parts), "triangles", data["sha256"])
         copies[level] = (model, data)
     write_pack(args.folder, args.tool or "powerkit", copies)

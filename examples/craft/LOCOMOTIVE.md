@@ -35,8 +35,10 @@ Follow one side of the engine in the source.
    linkages and guides in memory at 15° intervals and checks all 24
    configurations. Only the requested complete pose is saved.
 4. `shell`, `cab` and `tender` stay independent. The same [swept
-   stock](ship.py) used for the ship's spars also forms hoses, pipes and
-   pilot bars here. Each drawing supplies lengths in its own units.
+   stock](shapes.py) used for the ship's spars also forms hoses, pipes and
+   pilot bars here. Each drawing supplies lengths in its own units. The
+   pilot hose carries a [starting seam](CONSTRUCTION.md#sections-and-joint-checks)
+   down the bend before the drawing mirrors it.
 
 ## Refit and inspect
 

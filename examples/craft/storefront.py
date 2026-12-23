@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
-from fit import geometry, probe, tree
+from fit import Joints, geometry, tree
 from shapes import Frame, disk, inset, pipe, plate, rect, turn
 
 PAINT = {
@@ -528,19 +528,18 @@ def entry(detail, swap):
 
 def inspect(model, record, bays):
     parts = dict(geometry(model, record))
+    joints = Joints(parts, record["level"])
     gaps = []
     for key, span, hand, frame in bays:
         name = key + ".tenant.tray"
-        sill, tray = tree(parts[key + ".sill"]), tree(parts[name])
         for dx in (-1, 1):
             x = dx * (span / 2 - 246)
             ray = [frame.point((x, y, -228)) for y in (SILL - 44, SILL + 50)]
-            sample = probe(sill, tray, *ray)
-            if sample is None:
-                raise ValueError(f"{name} support unknown. Restore the tray and sill.")
-            if abs(sample.gap) > 0.01:
-                raise ValueError(f"{name} gap {sample.gap:.2f} mm. Seat the tray at {SILL} mm.")
-            gaps.append(sample.gap)
+            gap = joints.require_gap(
+                key + ".sill", name, *ray,
+                target=0, tolerance=0.01, remedy=f"Seat the tray at {SILL} mm.",
+            )
+            gaps.append(gap)
     # A low sample shelf can sit between walking rays. Keep even the
     # outer bounds of each triangle out of this straight rectangular aisle.
     low, high = (-600, 4.01, -1700), (600, 2105, 312)

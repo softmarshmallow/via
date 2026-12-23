@@ -14,7 +14,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, tree
-from shapes import disk, grid, pipe, plate, rect, turn
+from shapes import disk, grid, pipe, plate, rect, spar, turn
 
 PAINT = {
     "pitch": ("191D22", 0.12, 0.82, None),
@@ -47,32 +47,6 @@ def patch(name, finish, rows, *, flip=False, both=False, repeats=(1, 1)):
         part.normals = np.vstack((part.normals, -part.normals))
         part.uv = np.vstack((part.uv, part.uv))
     return part
-
-
-def spar(name, finish, path, radius, end=None, sides=8):
-    """Taper a spar, rail or rope along a centreline."""
-    path = np.asarray(path, float)
-    along = unit(np.gradient(path, axis=0))
-    ref = np.eye(3)[np.argmin(abs(along[0]))]
-    across = unit(np.cross(along, ref))
-    up = np.cross(along, across)
-    angles = np.linspace(0, tau, sides + 1)[None, :, None]
-    normals = across[:, None] * np.cos(angles) + up[:, None] * np.sin(angles)
-    widths = np.linspace(radius, end or radius, len(path))
-    grid = path[:, None] + normals * widths[:, None, None]
-    body = patch(name, finish, grid, repeats=(1, 2))
-    body.normals = normals.reshape(-1, 3)
-    # Triangulate each flat end separately from the smooth sides.
-    for index, sign in [(0, -1), (-1, 1)]:
-        first = len(body.points)
-        cap = first + np.arange(1, sides - 1)
-        faces = np.stack((np.full_like(cap, first), cap, cap + 1), axis=1)[:, ::sign]
-        body.faces = np.vstack((body.faces, faces))
-        body.points = np.vstack((body.points, grid[index, :sides]))
-        body.normals = np.vstack((body.normals, np.tile(sign * along[index], (sides, 1))))
-        a = angles.ravel()[:sides]
-        body.uv = np.vstack((body.uv, np.stack((np.cos(a), np.sin(a)), axis=1)))
-    return body
 
 
 def line(name, a, b, r=0.028, sag=0, finish="rigging"):

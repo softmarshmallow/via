@@ -12,8 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, probe, tree
-from shapes import Frame, disk, pipe, plate, rect, turn
-from ship import spar
+from shapes import Frame, disk, pipe, plate, rect, spar, turn
 
 PAINT = {
     "bottle": ("0C685F", 0.38, 0.295, None),
@@ -645,6 +644,7 @@ def footboard():
         ],
         37,
         sides=12,
+        start=(0, -1, 0),
     )
     yield disk("pilot.right.plug", "gold", (4585, 483, 0), 127, 226, 53, 7, steps=16)
     yield disk("pilot.right.fitting", "copper", (4312, 1088, 538), -45, 75, 64, 9, "x", 12)

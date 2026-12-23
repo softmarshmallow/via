@@ -84,6 +84,11 @@ failure. At mid-depth in each bush the drawing probes the delivered
 pin and bore along four radial directions, requiring 3 ± 0.15 mm per
 sample. A missing surface leaves the clearance unknown.
 
+The guard starts its seam towards −Z so it stays on the outside face
+through both bends. The mirror arm starts with +Y projected onto its
+first section. Try the [bend and wrist samples](CONSTRUCTION.md#sections-and-joint-checks)
+before adjusting either route.
+
 Removing the shared pose would require recomputing each attachment and
 marker through the lift. The drawing still chooses the linkage, hose
 runs, stroke limits and track pitch. The shell, lines and tread links

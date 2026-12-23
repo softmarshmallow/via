@@ -16,7 +16,9 @@ Swing a [double door](DOOR.md) and press its lever in the moving leaf.
 For [three detail levels](CONSTRUCTION.md#refit-at-three-distances), refit
 an [excavator](EXCAVATOR.md), [corner shop](STOREFRONT.md),
 [tool kit](POWERKIT.md) or [pump station](PUMP.md).
-[Review a construction edit](CONSTRUCTION.md) in any drawing. The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
+[Review a construction edit](CONSTRUCTION.md) or try the
+[bend, joint and export checks](CONSTRUCTION.md#sections-and-joint-checks).
+The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
 a separate diagnostic fixture.
 
 ## Make one

@@ -1,6 +1,7 @@
 """Small authoring controls. The gallery suite exercises the same rules at full size."""
 
 import tempfile
+import tomllib
 import unittest
 from dataclasses import replace
 from importlib.util import find_spec
@@ -26,11 +27,11 @@ class Construction(unittest.TestCase):
             (0, 0, 0),
         )
 
-    def draw(self, *parts, colour="9F0000", height=0, maps=None):
+    def draw(self, *parts, colour="9F0000", height=0, maps=None, level="close"):
         from export import encode
 
         paint = {"paint": (colour, 0.1, 0.5, maps)}
-        return encode(parts, {"pin": (0, height, 0)}, "close", palette=paint)
+        return encode(parts, {"pin": (0, height, 0)}, level, palette=paint)
 
     def test_owner_and_ranges_travel_with_model(self):
         from fit import geometry
@@ -132,6 +133,50 @@ class Construction(unittest.TestCase):
             bad.faces[0, 2] = i
             with self.assertRaisesRegex(ValueError, "foot.*index"):
                 self.draw(bad, replace(self.foot, name="toe"))
+
+    def test_pack_binds_only_requested_copies(self):
+        from export import write_pack
+
+        close = self.draw(self.foot)
+        play = self.draw(self.foot, level="play")
+        far = self.draw(self.foot, level="far")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for copies, detail in [
+                ({"play": play}, ["play.glb"]),
+                ({"far": far, "play": play}, ["play.glb", "far.glb"]),
+                ({"play": play}, ["play.glb"]),  # The old far copy is still present.
+                ({"far": far}, ["far.glb"]),
+                ({}, []),
+            ]:
+                with self.subTest(detail=detail):
+                    write_pack(folder, "leg", {"close": close, **copies})
+                    asset = tomllib.loads((folder / "pack.toml").read_text())["asset"]["leg"]
+                    self.assertEqual(asset["file"], "close.glb")
+                    self.assertEqual(asset.get("detail", []), detail)
+                    for name, (_, receipt) in copies.items():
+                        self.assertEqual(changes.load(folder, name), receipt)
+            # The close-only rewrite must leave the earlier files unbound and untouched.
+            self.assertEqual(changes.load(folder, "play"), play[1])
+            self.assertEqual(changes.load(folder, "far"), far[1])
+
+    def test_bad_copies_fail_before_writing(self):
+        from export import write_pack
+
+        close = self.draw(self.foot)
+        play = self.draw(self.foot, level="play")
+        for copies, error in [
+            ({}, "close"),
+            ({"play": play}, "close"),
+            ({"close": close, "draft": self.draw(self.foot, level="draft")}, "draft"),
+            ({"close": close, "play": close}, "play"),
+            ({"close": close, "play": (close[0], play[1])}, "stale"),
+        ]:
+            with self.subTest(levels=list(copies), error=error), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp) / "pack"
+                with self.assertRaisesRegex(ValueError, error):
+                    write_pack(folder, "leg", copies)
+                self.assertFalse(folder.exists())
 
     def test_read_requires_the_matching_copy(self):
         from export import write_pack
