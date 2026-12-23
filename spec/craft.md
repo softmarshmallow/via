@@ -243,7 +243,9 @@ count and immediately precedes nine little-endian binary64 coordinates per
 triangle. A reply line contains either `ok` with the result or `error`
 with a diagnosis. Handles belong to one session and expire on removal or
 end of input. A transport failure must stop a drawing. No implicit fallback
-may turn missing evidence into a successful check. Compare responses
+may turn missing evidence into a successful check. An interrupted query ends
+its session as well, so that its late reply can never answer the next one.
+Refuse every index from an ended session. New work starts a new program. Compare responses
 byte for byte between native and WASI. This covers geometry, independent
 of the Python host, world compiler and renderer.
 

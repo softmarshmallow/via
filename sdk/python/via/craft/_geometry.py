@@ -35,10 +35,13 @@ class _Session:
         self.pid = os.getpid()
         self.process = subprocess.Popen([_program()], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.expired = deque()
+        self.unread = False
         atexit.register(self.close)
 
     def close(self):
         if self.pid == os.getpid():
+            if self.unread:
+                self.process.kill()  # Do not wait for a cut nobody will read.
             self.process.communicate()
 
     def exchange(self, request, block=b""):
@@ -46,6 +49,8 @@ class _Session:
         header = json.dumps(request, allow_nan=False, separators=(",", ":")).encode() + b"\n"
         if len(header) > 16 << 20:
             raise ValueError("Geometry request exceeds 16 MiB. Split the drawing into smaller cuts.")
+        # An interrupt can arrive at any point until the reply is complete.
+        self.unread = True
         try:
             stream.write(header)
             if len(block):
@@ -56,6 +61,7 @@ class _Session:
             raise RuntimeError("Craft geometry stopped. Restart the drawing.") from exc
         if not line:
             raise RuntimeError("Craft geometry stopped. Check the drawing inputs and installed program.")
+        self.unread = False
         response = json.loads(line)
         if "error" in response:
             raise ValueError(response["error"])
@@ -67,15 +73,20 @@ _session = None
 
 
 def _request(op, block=b"", *, session=None, **args):
+    """Return the session with its answer. Another thread can replace the shared one."""
     global _session
     with _lock:
+        if _session is not None and _session.unread:
+            # The pipe may still hold that answer. The next query must not read it.
+            _session.close()
+            _session = None
         if session is not None and (session is not _session or session.pid != os.getpid()):
-            raise RuntimeError("Index belongs to another process. Build the index here.")
+            raise RuntimeError("Index belongs to another process or an interrupted one. Build the index here.")
         if _session is None or _session.pid != os.getpid():
             _session = _Session()
         while _session.expired:
             _session.exchange(dict(op="release", id=_session.expired.popleft()))
-        return _session.exchange(dict(op=op, **args), block)
+        return _session, _session.exchange(dict(op=op, **args), block)
 
 
 def triangulate(points, loops, split=False):
@@ -94,7 +105,7 @@ def triangulate(points, loops, split=False):
         if any(v < 0 or v >= len(xy) for v in indices):
             raise ValueError(f"Contour {i} names a missing station. Check the zero-based indices.")
         cuts.append(indices)
-    cut = _request("cut", points=xy.tolist(), loops=cuts, split=split)
+    _, cut = _request("cut", points=xy.tolist(), loops=cuts, split=split)
     return cut["points"], cut["faces"], cut["owners"]
 
 
@@ -120,20 +131,21 @@ class Index:
         data = np.ascontiguousarray(triangles, dtype="<f8")
         if data.ndim != 3 or data.shape[1:] != (3, 3) or not len(data):
             raise ValueError("Restore the triangles. Expected a nonempty array of XYZ triples.")
-        self._id = _request("index", memoryview(data).cast("B"), count=len(data))
-        self._session = _session
+        self._session, self._id = _request("index", memoryview(data).cast("B"), count=len(data))
         # Never acquire the transport lock or write to a pipe during garbage collection.
         weakref.finalize(self, self._session.expired.append, self._id)
 
     def ray_cast(self, origin, direction, distance=None):
         limit = None if distance is None else float(distance)
-        return _hit(_request("ray", session=self._session, id=self._id, origin=_xyz(origin),
-                             direction=_xyz(direction), limit=limit))
+        _, hit = _request("ray", session=self._session, id=self._id, origin=_xyz(origin),
+                          direction=_xyz(direction), limit=limit)
+        return _hit(hit)
 
     def find_nearest(self, point):
-        return _hit(_request("nearest", session=self._session, id=self._id, point=_xyz(point)))
+        _, hit = _request("nearest", session=self._session, id=self._id, point=_xyz(point))
+        return _hit(hit)
 
     def overlap(self, other):
         if other._session is not self._session:
             raise ValueError("Build both indices in the same process.")
-        return _request("overlap", session=self._session, id=self._id, other=other._id)
+        return _request("overlap", session=self._session, id=self._id, other=other._id)[1]

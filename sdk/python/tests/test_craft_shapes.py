@@ -13,6 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from via import craft as shapes
+from via.craft import _geometry
 from via.craft.shapes import triangulate
 
 
@@ -107,3 +108,22 @@ class CraftShapes(unittest.TestCase):
         self.assertEqual(len(faces), 1)
         self.assertEqual(owners, [[0]])
         self.assertEqual(index.ray_cast((0, 0, 1), (0, 0, -1))[3], 1)
+
+    def test_interrupted_query_cannot_answer_the_next(self):
+        def plate(z):
+            return shapes.tree([[(0, 0, z), (10, 0, z), (0, 10, z)]])
+
+        def distance(index):
+            return index.ray_cast((1, 1, 5), (0, 0, -1))[3]
+
+        near, far = plate(0), plate(-5)
+        self.assertEqual((distance(near), distance(far)), (5, 10))
+        # Stop after sending, before reading. The answer for near stays in the pipe.
+        with patch.object(_geometry._session.process, "stdout") as pipe:
+            pipe.readline.side_effect = KeyboardInterrupt
+            with self.assertRaises(KeyboardInterrupt):
+                distance(near)
+        for index in (far, near):
+            with self.assertRaisesRegex(RuntimeError, "Build the index"):
+                distance(index)
+        self.assertEqual((distance(plate(-5)), distance(plate(0))), (10, 5))
