@@ -42,11 +42,26 @@ def select(new, requested):
     return sorted(new)
 
 
+def check_listed(new):
+    """Appearance drawings ship by name. A new one beside them would silently stay behind."""
+    folders = {Path(name).parent for name in package.APPEARANCE_FILES}
+    missing = sorted(name for name in new if Path(name).parent in folders
+                     and Path(name).suffix in SUFFIXES and not Path(name).name.startswith("test_")
+                     and name not in package.APPEARANCE_FILES)
+    if missing:
+        raise ValueError(f"Add {', '.join(missing)} to APPEARANCE_FILES in tools/dist/package.py or move it out")
+
+
+def untracked(*paths):
+    return set(filter(None, package.command(
+        "git", "ls-files", "-z", "--others", "--exclude-standard", "--", *paths).split("\0")))
+
+
 def inventory(requested):
     paths = (*SDK, *package.WHEEL_PATHS)
     tracked = set(package.command("git", "ls-files", "-z", "--", *paths).split("\0"))
-    new = set(filter(None, package.command(
-        "git", "ls-files", "-z", "--others", "--exclude-standard", "--", *paths).split("\0")))
+    check_listed(untracked("examples/appearance"))
+    new = untracked(*paths)
     # build.rs sees ignored files too. Reconcile its walk before Cargo can embed any.
     for base in SDK:
         for path in (ROOT / base).rglob("*"):

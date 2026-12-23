@@ -104,6 +104,13 @@ class DevelopmentTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "via/craft/shapes.py"):
                 dev.check_cached_sdk(site, cached)
 
+    def test_unlisted_appearance_drawing_stops_the_build(self):
+        folder = "examples/appearance/rail/"
+        dev.check_listed([folder + "test_new.py", folder + "teal/close/rail.gltf", "examples/appearance/build/a.png"])
+        for name in ("helper.py", "art/oak.png"):
+            with self.assertRaisesRegex(ValueError, name):
+                dev.check_listed([folder + name])
+
     def test_same_version_edits_separate_stores(self):
         sources = {"lib/k.py": "1", "bin/via": "2"}
         first = dev.fingerprint(sources)

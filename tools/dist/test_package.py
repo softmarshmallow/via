@@ -80,6 +80,10 @@ class PackageTest(unittest.TestCase):
         self.assertTrue({"examples/appearance/studio.py", "examples/appearance/rail/rail.py",
                          "examples/appearance/landing/landing.py"} <= appearance)
         self.assertEqual(sum(k.endswith(".png") for k in appearance), 8)
+        tracked = package.command("git", "ls-files", "-z", "--", "examples/appearance").split("\0")
+        # Each tracked drawing needs a decision. A name missing from the list never reaches the wheel.
+        self.assertEqual({k for k in tracked if k and k not in appearance and "/test_" not in k},
+                         {"examples/appearance/rail/README.md"})
         self.assertTrue({"examples/craft/author.py", "examples/craft/counter.toml",
                          "examples/craft/finishes/cinder.png", "examples/craft/test_craft.py",
                          "examples/craft/viewer/project.godot", "examples/craft/viewer/preview.gd",
