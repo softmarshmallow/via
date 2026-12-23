@@ -679,6 +679,51 @@ Check for `arrived` on both `up` and `down` in the whole and streamed reports.
 The walk test compares runs, so a repeated stop alone can also pass. With
 `--change low` the build must fail at (60, 20) with 0.9 m of clearance.
 
+## 11. Local grade at a meeting
+
+The `land` library's `grade_join` applies sections 2, 4 and 5 to one
+surveyed patch. This recipe is ours. A level hold can force a hillside
+street to climb its cross street's bank. The meeting can instead carry
+some of that slope. Give it a footprint and one plane in the world's
+metre frame. For example, on ground at 10 m:
+
+```toml
+[feature.landing]
+kind = "grade_join"
+region = [[60, 16], [68, 16], [68, 24], [60, 24]]
+x0 = 64
+y0 = 20
+level = 11
+east = 0.125
+north = -0.0625
+fade = 4
+limit = 2
+```
+
+At each post the target is `level + east * (x - x0) + north * (y - y0)`.
+The reference coordinates and signed grades default to zero. The mask is
+`1 - smoothstep(0, fade, d)` where `d` is zero inside the region. At
+(64, 20) the result is 11 m, at (70, 20) it is 10.875 m and at (72, 20)
+the incoming 10 m remains. A point instead gives a radial blend. Supply
+`level`, positive `fade` in metres and nonnegative `limit` in metres.
+Keep the fade plus a ring post inside the 32 m effect radius (§2).
+`limit` bounds this entry's actual cut or fill through `max_change`.
+For a landing that fills a hollow, set `fill_only = 1` to take the
+greater of the incoming height and the plane before blending (positive
+enables it, default 0). Thus moving a bridge to higher ground keeps its
+uphill approach. On the same fixture with `level = 9.5`, this leaves
+(64, 20) at 10 m and still raises (70, 20) to 10.125 m.
+
+One shaped surface effect at order 1 follows ordinary order-zero beds
+within the rules of §4. It writes no clearance, route or deck. Overlapping
+fades blend successively into the incoming field in that order. Give a
+shared patch one owner. To require agreement between firm owners, make
+both anchored (§5). A shaped patch yields to a later anchored write.
+Check the finished section including shoulders and both run-outs. The
+blend's grade also depends on the old ground and the difference between
+levels. Neither a grade bound nor tangency on a sampled grid follows
+from the plane. Use §10 where a road profile must hold exactly.
+
 ## Diagnostics
 
 | Code | Severity | Raised when |

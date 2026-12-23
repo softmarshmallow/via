@@ -1,0 +1,64 @@
+format = "via-case-1"
+summary = "A default reads a let. Two seats follow its level through member formulas. An independent reverse read is legal."
+milestone = 7
+actions = ["base", "lift", "widen", "back"]
+
+[action.base]
+via = ["build", "world.toml", "--lib", "{work}/libs", "--out", "build/w"]
+exit = 0
+out = "build/w"
+
+[action.base.file.seat]
+path = "build/w/fields/height.npy"
+post = [20, 8]
+value = 8
+
+[action.base.file.reverse]
+path = "build/w/features.json"
+pointer = "/features/1/attrs/mark"
+value = 4
+
+[action.lift]
+via = ["build", "world.toml", "--lib", "{work}/libs", "--change", "lift", "--out", "build/w"]
+exit = 0
+out = "build/w"
+
+[action.lift.file.seat]
+path = "build/w/fields/height.npy"
+post = [20, 8]
+value = 11
+
+[action.lift.file.reverse]
+path = "build/w/features.json"
+pointer = "/features/1/attrs/mark"
+value = 4
+
+[action.widen]
+via = ["build", "world.toml", "--lib", "{work}/libs", "--change", "lift", "--change", "widen", "--out", "build/w"]
+exit = 0
+out = "build/w"
+
+[action.widen.file.seat]
+path = "build/w/fields/height.npy"
+post = [20, 8]
+value = 14
+
+[action.widen.file.reverse]
+path = "build/w/features.json"
+pointer = "/features/1/attrs/mark"
+value = 7
+
+[action.back]
+via = ["build", "world.toml", "--lib", "{work}/libs", "--out", "build/w"]
+exit = 0
+out = "build/w"
+
+[action.back.file.seat]
+path = "build/w/fields/height.npy"
+post = [20, 8]
+value = 8
+
+[action.back.file.reverse]
+path = "build/w/features.json"
+pointer = "/features/1/attrs/mark"
+value = 4

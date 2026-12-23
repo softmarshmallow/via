@@ -14,6 +14,9 @@ ways by what they connect, and three districts; streets, blocks, lots and houses
 
 ## Build
 
+Use `--change grade` to [compare the market approaches](../grading/README.md)
+and check the next contour street. The survey assumes the original street layout.
+
 [Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
 checkout root with Python 3.11+ for measurements. Review the Python
 steps listed by `via trust` before granting permission.

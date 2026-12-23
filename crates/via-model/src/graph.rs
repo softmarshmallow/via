@@ -1550,6 +1550,56 @@ impl<'w> ModelPlan<'w> {
         set.into_iter().filter_map(|s| self.stmt(s)).collect()
     }
 
+    /// Attribute formulas have already run in member order (formulas.md 6.7).
+    /// Follow those reads down to statements. Edges between whole attr nodes
+    /// would turn independent reads a.x = b.x and b.y = a.y into a cycle.
+    fn attribute_inputs(&self) -> BTreeMap<&str, BTreeSet<String>> {
+        let d = &self.p.decls;
+        let mut formulas = BTreeMap::new();
+        let mut roots = BTreeMap::<_, Vec<_>>::new();
+        for a in &d.attr_formulas {
+            let key = (a.feature.as_str(), a.name.as_str());
+            formulas.insert(key, a.formula);
+            roots.entry(key.0).or_default().push(key);
+        }
+        let mut inputs = BTreeMap::new();
+        for (id, mut pending) in roots {
+            let mut seen = BTreeSet::new();
+            let mut statements = BTreeSet::new();
+            while let Some((owner, name)) = pending.pop() {
+                if !seen.insert((owner, name)) {
+                    continue;
+                }
+                if owner != id {
+                    statements.insert(format!("feature.{owner}"));
+                    if let Some(k) = d.features.get(owner).and_then(|f| f.kind.as_ref()) {
+                        statements.insert(format!("kind.{k}"));
+                    }
+                }
+                let Some(p) = formulas
+                    .get(&(owner, name))
+                    .and_then(|f| d.formulas.programs.get(f))
+                else {
+                    continue;
+                };
+                for (scope, key) in &p.reads.lets {
+                    if scope == WORLD_LET {
+                        statements.insert(format!("let.{key}"));
+                    }
+                }
+                pending.extend(p.reads.attributes.iter().map(|key| (owner, key.as_str())));
+                pending.extend(
+                    p.reads
+                        .members
+                        .iter()
+                        .map(|(f, key)| (f.as_str(), key.as_str())),
+                );
+            }
+            inputs.insert(id, statements);
+        }
+        inputs
+    }
+
     /// The nodes a place name refers to (`graph.md` 2, "placement" and "mount").
     fn targets(&self, name: &str) -> Vec<NodeId> {
         let d = &self.p.decls;
@@ -1760,6 +1810,7 @@ impl<'w> ModelPlan<'w> {
         }
         let mut defs: Vec<(NodeId, Def)> = vec![(NodeId::parse("merge").expect("an id"), merge)];
         // Features: attributes and shapes.
+        let attribute_inputs = self.attribute_inputs();
         let mut head_fields: BTreeSet<String> = BTreeSet::new();
         for (id, f) in &d.features {
             let kind = f.kind.clone().map(|k| format!("kind.{k}"));
@@ -1842,6 +1893,11 @@ impl<'w> ModelPlan<'w> {
                 },
             ));
             let mut attr_edges = Vec::new();
+            if let Some(inputs) = attribute_inputs.get(id.as_str()) {
+                statements.extend(self.stmts_of(inputs.iter().map(String::as_str)));
+                statements.sort();
+                statements.dedup();
+            }
             if let Some(k) = f.kind.as_ref().and_then(|k| d.kinds.get(k)) {
                 for n in &k.names {
                     if let Some(Attr::Text(t)) = f.attrs.get(n) {

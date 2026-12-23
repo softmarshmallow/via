@@ -162,3 +162,16 @@ toward = "look_up_street"
 kind       = "bookmark"
 on         = { ref = "east_road", t = 0.99 }
 toward     = "market"
+
+# The market owns the handoff between the three roads.
+# Stop at x = 295 including the fade, clear of the next contour street.
+[change.grade.feature.market_apron]
+kind = "grade_join"
+region = [[280, 258], [276, 249], [282, 235], [285, 233], [285, 253]]
+level = 13.85
+x0 = 285
+y0 = 250
+east = 0.14
+north = -0.07
+fade = 10
+limit = 2

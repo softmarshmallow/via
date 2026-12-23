@@ -66,6 +66,10 @@ engines/godot/sheet.sh --before build/example --after build/example+third_cottag
 
 ## Changes
 
+Build with `--change grade` for the [west landing](../grading/README.md).
+Combine it with `--change examples/example/changes/move_beck.toml` to
+check the same lift on a higher bank.
+
 | Change | Where | What must follow (expect.toml) |
 |---|---|---|
 | `third_cottage` | changes/ | One house and its pad; 3 trees and 2 bushes on the pad go; nothing moves; the fill step is reused. One warning, `doc.change_adds_near`: `cottage_c` is a near name of `cottage_a` (a typo guard), meant here. |

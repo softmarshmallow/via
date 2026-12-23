@@ -1,0 +1,59 @@
+name = "grading"
+extent = [0, 0, 128, 80]
+resolution = 0.5
+include = ["land", "ways"]
+pack = "primitive"
+
+[field.height]
+role = "surface"
+# A low ridge across the approach and a steep scarp north of the service road.
+base = "= 10 + 0.025 * max(x - 48, 0) + 0.55 * (1 - smoothstep(0, 5, abs(x - 64))) + 0.8 * max(y - 60, 0)"
+
+[field.clear]
+role = "keep_out"
+base = 0
+
+[feature.court]
+kind = "grade_join"
+authority = "anchored"
+region = [[32, 32], [48, 32], [48, 48], [32, 48]]
+level = 10
+fade = 6
+limit = 0.8
+
+[feature.road]
+kind = "road_section"
+path = [[80, 40], [112, 40]]
+z0 = 10.8
+z1 = 11.6
+max_grade = 0.04
+
+# The court's east side and the road head are 32 m apart. Return to
+# the incoming bed before its first checked cross-section at x = 80.
+[feature.apron]
+kind = "grade_join"
+region = [[48, 37], [74, 37], [74, 43], [48, 43]]
+level = "= court.level"
+x0 = 48
+east = "= (road.z0 - court.level) / 32"
+fade = 6
+limit = 0.8
+
+[feature.service]
+kind = "road_section"
+path = [[32, 57], [96, 57]]
+z0 = 10
+z1 = 11.2
+max_grade = 0.04
+
+[step.sections]
+when = "lint"
+worker = true
+command = ["python", "-m", "viasdk", "lib:ways/sections.py"]
+
+[change.raise_site.feature.court]
+level = 10.48
+
+# A tempting larger yard reaches the protected south shoulder.
+[change.intrude.feature.court]
+region = [[32, 32], [48, 32], [48, 55], [32, 55]]

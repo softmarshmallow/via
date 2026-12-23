@@ -1,0 +1,14 @@
+[kind.mark.defaults]
+mark = 0
+level = "= datum"
+
+[kind.seat]
+authority = "shaped"
+radius = 3
+requires = ["level"]
+defaults = { width = 1 }
+
+[kind.seat.effect.grade]
+field = "role:surface"
+value = "= level"
+mask = "= 1 - smoothstep(0, 2, d)"

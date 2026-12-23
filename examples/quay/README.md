@@ -20,6 +20,10 @@ water).
 
 ## Build
 
+Use `--change grade` to [compare the junction](../grading/README.md)
+where the gate road crosses the first contour street. Re-survey it after
+moving the hill.
+
 [Install Via](../../docs/install.md) and activate its `env.sh`. Run from the
 checkout root with Python 3.11+ for measurements. Review the Python
 steps listed by `via trust` before granting permission.

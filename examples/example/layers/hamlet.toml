@@ -99,3 +99,12 @@ when    = "generate"
 worker  = true
 command = ["python", "-m", "viasdk", "../tools/moisture.py"]
 params  = { reach = 40 }
+
+# Raise the dip on the arriving lane. The anchored head still has final say.
+[change.grade.feature.west_landing]
+kind = "grade_join"
+follows = { ref = "lane_west", span = [0.92, 0.99] }
+level = "= footbridge.deck_z"
+fill_only = 1                               # move_beck brings it to a higher bank
+fade = 4
+limit = 0.8

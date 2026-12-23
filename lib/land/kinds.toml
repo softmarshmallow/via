@@ -287,3 +287,28 @@ cut = "= headroom"
 [kind.cavern_recipe_view]
 output = "cavern_view"
 requires = ["eye", "target"]
+
+# A surveyed patch where beds meet (authority.md 11). The entire footprint
+# takes the plane. Continue the same slope through the blend outside it.
+# Leave a post beyond the fade within the radius for the effect check.
+[kind.grade_join]
+authority = "shaped"
+requires = ["level", "fade", "limit"]
+radius = 32
+
+[kind.grade_join.defaults]
+x0 = 0
+y0 = 0
+east = 0
+north = 0
+fill_only = 0
+
+[kind.grade_join.let]
+plane = "= level + east * (x - x0) + north * (y - y0)"
+
+[kind.grade_join.effect.fit]
+field = "role:surface"
+order = 1
+value = "= if(fill_only > 0, max(v, plane), plane)"
+mask = "= 1 - smoothstep(0, fade, d)"
+max_change = "= limit"

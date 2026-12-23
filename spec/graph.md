@@ -92,7 +92,7 @@ three suffixes are read as parts of the id.
 
 ## 2. Edges
 
-An edge runs from a reader to a node it reads. Every reference is an edge, and nothing else orders
+An edge runs from a reader to a node it reads. Every reference between nodes is an edge, and nothing else orders
 work. `rules.md` 3.4 lists the same edges the other way round: its "Edge from" column is what is
 read, and its "Edge to" column the reader.
 
@@ -124,6 +124,17 @@ spans; the engine reads `merge` to build the graph.
 | step, recorded | each read the step made (5.1) | the node that answered it |
 | write | a build file | the nodes whose values it holds; `write:manifest.json` also reads every other `write`, `source` and `input`. The instance files hold what no node does: a run's members are laid from the run's statement, its set's, its stretch and the facts of every asset it names (`asset:<id>`; its `asset`, or each entry of its `assets`, `rules.md` 5, R68), so a pack that changes a run's asset re-lays its members |
 | give (M4) | `give = { <name> = "<ours>" }` | the parent's node it names, from the import's `given` node (`composition.md` 12) |
+
+Attribute formulas are resolved per **member** before the build nodes
+(`formulas.md` 6.7). Carry the statements read through those members into
+the feature's `attr` key, including world lets, referenced features and
+their kind defaults, transitively. For example, if `apron.level` reads
+`court.level` and its default reads a world let, changing the let must
+invalidate both keys. Folding these reads into statements preserves the
+member order. An edge between whole features in each direction would
+invent a cycle when `court.mark` independently reads `apron.width`.
+Case `graph/attribute_inputs` changes both sources and restores them in
+one store.
 
 An edge's **label** names the key that made it and, where one reader has several edges from one key,
 the statement it reads through: `on.ref`, `base reads b`, `effect lane_a.bed`. A label is part of

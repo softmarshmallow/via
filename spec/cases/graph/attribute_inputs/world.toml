@@ -1,0 +1,34 @@
+name = "survey"
+extent = [0, 0, 32, 32]
+resolution = 1
+include = ["survey"]
+
+[let]
+datum = "= rise + 1"
+rise = 2
+
+[field.height]
+role = "surface"
+base = 0
+
+[feature.court]
+kind = "mark"
+at = [4, 8]
+mark = "= apron.width"
+
+[feature.apron]
+kind = "seat"
+at = [12, 8]
+width = 4
+level = "= court.level + width"
+
+[feature.step]
+kind = "seat"
+at = [20, 8]
+level = "= apron.level + 1"
+
+[change.lift.let]
+rise = 5
+
+[change.widen.feature.apron]
+width = 7

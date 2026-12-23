@@ -125,6 +125,7 @@ has and on which fields, its surfaces, its mounts, and whether it is an exit or 
 | `pad` | `land` | Profile | shaped; 2 effects on role:keep_out, role:surface |
 | `firm_pad` | `land` | Profile | anchored; 2 effects on role:keep_out, role:surface |
 | `approach` | `land` | Profile, Meeting | anchored; 1 effect on role:surface |
+| `grade_join` | `land` | Profile, Meeting | shaped; 1 effect on role:surface |
 | `cliff` | `land` | Profile | shaped; 1 effect on role:surface |
 | `sheer_cliff` | `land` | Profile, Representation switch | shaped; 1 effect on role:surface; surface face with a cut |
 | `cave` | `land` | Representation switch, Meeting | anchored; 1 effect on role:surface; surface floor with a cut; 4 mounts |

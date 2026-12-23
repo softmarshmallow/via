@@ -1,0 +1,41 @@
+name = "landing"
+extent = [0, 0, 128, 48]
+resolution = 1
+include = ["land"]
+pack = "primitive"
+
+[field.height]
+role = "surface"
+base = 10
+
+[feature.landing]
+kind = "grade_join"
+region = [[60, 16], [68, 16], [68, 24], [60, 24]]
+x0 = 64
+y0 = 20
+level = 11
+east = 0.125
+north = -0.0625
+fade = 4
+limit = 2
+
+[change.deep.feature.landing]
+level = 7
+
+[change.short.feature.landing]
+fade = 0
+
+[change.fill.feature.landing]
+level = 9.5
+fill_only = 1
+
+[change.overlay.feature.sill]
+kind = "grade_join"
+authority = "anchored"
+at = [68, 20]
+level = 10
+fade = 4
+limit = 2
+
+[change.firm.feature.landing]
+authority = "anchored"

@@ -1,0 +1,96 @@
+format = "via-case-1"
+summary = "A sloping landing across a chunk boundary yields in its margin and reports competing firm levels."
+milestone = 7
+actions = ["base", "deep", "short", "fill", "overlay", "conflict", "back"]
+
+[action.base]
+via = ["build", "world.toml", "--out", "build/w"]
+out = "build/w"
+exit = 0
+
+[action.base.file.origin]
+path = "build/w/fields/height.npy"
+post = [64, 20]
+value = 11
+
+[action.base.file.corner]
+path = "build/w/fields/height.npy"
+post = [60, 24]
+value = 10.25
+
+[action.base.file.blend]
+path = "build/w/fields/height.npy"
+post = [70, 20]
+value = 10.875
+
+[action.base.file.outside]
+path = "build/w/fields/height.npy"
+post = [72, 20]
+value = 10
+
+[action.deep]
+via = ["build", "world.toml", "--change", "deep", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.deep.diag.limit]
+code = "authority.max_change"
+
+[action.short]
+via = ["build", "world.toml", "--change", "short", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.short.diag.fade]
+code = "formula.range"
+
+[action.fill]
+via = ["build", "world.toml", "--change", "fill", "--out", "build/w"]
+out = "build/w"
+exit = 0
+
+[action.fill.file.keep]
+path = "build/w/fields/height.npy"
+post = [64, 20]
+value = 10
+
+[action.fill.file.raise]
+path = "build/w/fields/height.npy"
+post = [70, 20]
+value = 10.125
+
+[action.overlay]
+via = ["build", "world.toml", "--change", "overlay", "--out", "build/w"]
+out = "build/w"
+exit = 0
+
+[action.overlay.file.second]
+path = "build/w/fields/height.npy"
+post = [68, 20]
+value = 10
+
+[action.overlay.file.shared]
+path = "build/w/fields/height.npy"
+post = [70, 20]
+value = 10.4375
+
+[action.conflict]
+via = ["build", "world.toml", "--change", "overlay", "--change", "firm", "--out", "build/w"]
+out = "build/w"
+exit = 1
+diagnostics = "includes"
+
+[action.conflict.diag.disagree]
+code = "authority.conflict"
+
+[action.back]
+via = ["build", "world.toml", "--out", "build/w"]
+out = "build/w"
+exit = 0
+
+[action.back.file.blend]
+path = "build/w/fields/height.npy"
+post = [70, 20]
+value = 10.875

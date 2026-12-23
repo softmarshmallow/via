@@ -274,12 +274,10 @@ open, and its place here is its destination.
 
 ### `spec/graph.md`
 
-- [ ] **Include formula reads in the feature attribute cache key.** In a water feature `tide`
-      at [2, 2], set `freeboard = "= level"` and surface `base = "= level"`. Change `level`
-      from 0 to 6 through `[change.flood.let]` in the same store. The warm build can report
-      `diag.internal` at `attr:tide`. Without the surface it can write 0 where a clean build
-      writes 6. Cover kind defaults and feature member reads too. [Highwater](examples/highwater/README.md)
-      uses independent stores to keep its comparison correct.
+- [x] **Include formula reads in the feature attribute cache key.** The
+      [shared store case](spec/cases/graph/attribute_inputs/case.toml) changes a world let
+      read by a kind default and a feature member read through another feature. The last
+      seat used to stay at 8 m instead of rising to 11 m. See graph.md §2.
 - [ ] **Reconcile weight tiles after a palette edit.** In Highwater, set a literal
       `feature.tide.waterline`, read it with `[field.stage]` and `base = "= tide.waterline"`,
       then use `f('stage')` in the level formulas. Reuse one store and change the value to 6.
@@ -1327,9 +1325,9 @@ open, and its place here is its destination.
   corridor (a kind cannot tell what arrives); on a hillside it cuts a bowl round the head (monastery).
   A per-end corridor needs the arriving way's line in the formula (core: a path end's frame).
       (From From M3 slice 5 (ways, 2026-11-15).)
-- [ ] -> lib/ways: a way arriving below `deck_z` with a cut-only bed (lane) still sags behind the ramp
-  (example `lane_west`: 0.47 m below the deck 7 m back). The lane's bed could fill near a named end.
-      (From From M3 slice 5 (ways, 2026-11-15).)
+- [x] A cut-only lane can arrive below a deck. The village's west lane is 0.474 m
+      below the deck at 7 m. The [grade change](examples/grading/README.md) fills
+      that local hollow and follows the moved bridge. Keep the lane cut-only at a ford.
 - [ ] -> lib/ways or core (R18): **the church path cannot reach the door.** Ending it 2.5 or 3.8 m short
   of `church.door` puts the church in the lane's `keep_out` (`place.keep_out`); `ends_at =
   "church.door"` is `doc.upward_ref` (the path is in `world`, the church in `hamlet`). It stays
@@ -1415,12 +1413,10 @@ open, and its place here is its destination.
 - [ ] -> lib/town: waterfront `end_fade`, `rise` are fractions of `t` (a path length has no formula name);
   metres would not change with the line's length.
       (From From M3 slice 5 (ways, 2026-11-15).)
-- [ ] -> lib/town: **junction plates with 1:2 shoulders.** Where two street beds meet, the owner of the
-  crossing band holds a level plate and the other way climbs its `bank` at 1:2 (quay `high_street` on
-  `s0` g1 0.50 at g10 0.21; townland `east_road` off the market 3.5 m over 8 m). Let the network node
-  own the meeting (R18) with the crossing's head hold (`approach` 0.1), and a named place kind own
-  the market's plate. Lesson: two beds that each hold level make a step where they hand over.
-      (From the M3 slice 5 review on foot, 2026-11-15.)
+- [x] **Grade a sloping junction explicitly.** The [grade changes](examples/grading/README.md)
+      take the steepest sampled metre on Quay's high street from 0.487 to 0.199 m and
+      Townland's east road from 0.492 to 0.169 m. The cross streets take some slope.
+      A level hold can move the step to the edge of the plate.
 - [ ] -> lib/town: the door still stands about 0.5 m further back than the 0.5 m fade (mount depth,
   0.5 m push steps, the 2 m city posts). Set the front from the frontage street's own edge instead.
       (From the M3 slice 5 review on foot, 2026-11-15.)
@@ -1430,9 +1426,9 @@ open, and its place here is its destination.
 - [ ] -> lib/town: monastery `approach` steps -0.25 / +0.30 m in its last metre at the `gate`: the yard's
   mean level does not meet the way's bed; the gate, a named point, should own it with an approach hold.
       (From the M3 slice 5 review on foot, 2026-11-15.)
-- [ ] **Junction plates with 1:2 shoulders** (high; above, "review on foot"): the node owns the
-  meeting with an approach hold; a market place kind owns its plate. Worst on foot in every town.
-      (From the M3 close, 2026-11-15.)
+- [ ] Automatic junction treatment remains open. A network node supplies a place,
+      but no crossfall, controlling grade or permission to move a nearby street.
+      Use the explicit meeting above when these facts are known.
 - [ ] Door ~0.5 m further back than the 0.5 m gap (quay, townland median 1.05 m behind the footway's
   back edge, city 1.55 m): set the front from the frontage street's own edge.
       (From the M3 close, 2026-11-15.)

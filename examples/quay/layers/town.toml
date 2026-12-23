@@ -169,3 +169,14 @@ kind       = "bookmark"                     # harbour's bed, so the eye is raise
 at         = [92, 25]                       # the water (`sea`)
 toward     = "look_wall_face"
 eye_height = 9
+
+# A sloping junction on the gate road, surveyed at its crossing with s0.
+# Shape the finished streets here, above the contour layout.
+[change.grade.feature.crossroads]
+kind = "grade_join"
+region = [[103, 95], [111, 95], [111, 105], [103, 105]]
+level = 11.68
+y0 = 100
+north = 0.125
+fade = 7
+limit = 1

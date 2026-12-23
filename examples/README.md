@@ -6,6 +6,12 @@ Start with [Ford](ford/README.md) for a small build, [the village](example/READM
 
 [Watch six worlds in 26 seconds](showreel/short/README.md) · [Build the worlds and film your own cut](showreel/short/README.md#build-the-new-worlds)
 
+## Change the ground locally
+
+[Raise a court](grading/README.md) and check its approach, shoulders and
+protected neighbour. Replay the same grading recipe on the village bridge,
+Quay's sloping crossroads and Townland's market.
+
 ## Review an assembly
 
 Start with [the hillside exchange](exchange/README.md). Draw Station
