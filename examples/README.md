@@ -14,7 +14,7 @@ Quay's sloping crossroads and Townland's market.
 
 ## Author a standalone prop
 
-Seven optional [Craft drawings](craft/README.md) build standalone models outside
+Twelve optional [Craft drawings](craft/README.md) build standalone models outside
 the compiler. Open the GLBs directly or use their ordinary Via packs.
 
 | [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
@@ -41,6 +41,14 @@ the compiler. Open the GLBs directly or use their ordinary Via packs.
 | **[Orris orbital shipyard](craft/SHIPYARD.md)** | **[Copper Kite 27](craft/LOCOMOTIVE.md)** |
 | [![Twin orbital wheels and blue radiator wings behind a spacecraft held in a long crane dock](craft/previews/shipyard-card.webp)](craft/SHIPYARD.md) | [![Green steam locomotive with open red drivers, brass bands and a coal tender](craft/previews/locomotive-card.webp)](craft/LOCOMOTIVE.md) |
 | Exchange a production bay, extend the spine and roll the loaded dock. | Enlarge the drivers, follow the crank through a turn and exchange the tender load. |
+
+### Carry a fitting through two turns
+
+[![Teal double doors with a brass sunburst fanlight, glazed leaves and two levers](craft/previews/door-card.webp)](craft/DOOR.md)
+
+[Reading Room · Double Doors](craft/DOOR.md) opens one leaf, turns the
+lever in its moving frame and checks the fit of all six hinges.
+Compare a change of pose with replacing just one lower panel.
 
 See [what each check can miss](craft/CONSTRUCTION.md#what-the-drawings-cannot-infer).
 

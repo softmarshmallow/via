@@ -14,6 +14,7 @@ const VIEWS := {
 	"regalia": [Vector3(0, 0.882, 0), Vector3(0.27, 0.165, 1), 1.98],
 	"shipyard": [Vector3(478, 52, 0), Vector3(1.2, 0.90, 1), 1410.0],
 	"locomotive": [Vector3(-1.4, 1.4, 0), Vector3(1.10, 0.63, 1), 9.45],
+	"door": [Vector3(0, 1.73, 0), Vector3(-0.29, 0.13, 1), 3.89],
 }
 
 

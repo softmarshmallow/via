@@ -45,6 +45,7 @@ blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/tall
 blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/turned --angle 90
 blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/tank --tank
 python changes.py build/locomotive build/tall --protect boiler
+python changes.py build/locomotive build/turned --protect boiler
 python changes.py build/locomotive build/tank --protect drive.right.rod
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- locomotive "$PWD/build/locomotive" locomotive "$PWD/build/tall" locomotive "$PWD/build/turned" locomotive "$PWD/build/tank"
 BLENDER=blender python -m unittest -v test_locomotive
@@ -69,10 +70,18 @@ per sweep can all pass with the original hanger in the way. The sliding
 shoe needs a separate axial margin of 25 mm. At 180° the old position
 overruns by 64.5 mm. Moving the hanger back 100 mm leaves 35.5 mm.
 
-Turning the engine from −52° to 90° flags the connecting rod as reshaped.
-The [test](test_locomotive.py) uses the two pins to undo the pose and
-compare delivered corners within 0.001 mm. This requires the same rod
-triangulation. See [what the drawings cannot infer](CONSTRUCTION.md#what-the-drawings-cannot-infer).
+Turning the engine from −52° to 90° changes only [poses](CONSTRUCTION.md#carrying-a-rigid-assembly).
+The crank web rotates in place. Its pin moves. The rod, its two brass
+bushes and the flute turn together. The bore spacing sets the stock
+length even when a distance recomputed from the pins differs by a
+rounding error. Enlarging the drivers still reshapes the tyres.
+
+The [test](test_locomotive.py) uses two pins on each side to undo the
+pose and compare delivered corners within 0.001 mm. This requires the
+same triangulation. Mirroring the stock reverses winding. The drive
+turns about Z commute with the reflection across the XY plane. This
+shortcut would fail for a tilted axle. The outer wheel trim and hub
+remain stationary in these drawings.
 
 This demonstrates selected mechanical relationships. The decorative steam
 circuit, suspension and controls are simplified. The samples leave other

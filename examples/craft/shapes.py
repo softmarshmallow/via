@@ -2,7 +2,7 @@
 
 import itertools
 from dataclasses import dataclass, replace
-from math import cos, dist, hypot, pi, radians, sin, tau
+from math import cos, dist, hypot, isfinite, pi, radians, remainder, sin, tau
 
 import numpy as np
 
@@ -16,10 +16,79 @@ class Part:
     uv: np.ndarray
     faces: np.ndarray
     at: tuple
+    rotation: tuple | None = None
 
     def translated(self, offset):
         """Carry this part in its parent's axes. Keep its local mesh unchanged."""
         return replace(self, at=tuple(a + b for a, b in zip(self.at, offset, strict=True)))
+
+
+def rotation_rows(value):
+    """Row order, with an absent rotation for the identity."""
+    if value is None:
+        return None
+    r = np.asarray(value, dtype=float)
+    if (
+        r.shape != (3, 3)
+        or not np.isfinite(r).all()
+        or not np.allclose(r.T @ r, np.eye(3), rtol=0, atol=1e-12)
+        or np.linalg.det(r) <= 0
+    ):
+        raise ValueError("Expected a proper rotation. Draw scale, shear or reflection in the mesh.")
+    if np.array_equal(r, np.eye(3)):
+        return None
+    return tuple(map(tuple, r.tolist()))
+
+
+@dataclass(frozen=True)
+class Frame:
+    """A local origin and right-handed axes in the parent drawing."""
+
+    rotation: tuple | None = None
+    at: tuple = (0, 0, 0)
+
+    def __post_init__(self):
+        origin = np.asarray(self.at, dtype=float)
+        if origin.shape != (3,) or not np.isfinite(origin).all():
+            raise ValueError("Give the frame a finite XYZ origin.")
+        object.__setattr__(self, "at", tuple(origin.tolist()))
+        object.__setattr__(self, "rotation", rotation_rows(self.rotation))
+
+    @classmethod
+    def turn(cls, axis, degrees, at=(0, 0, 0)):
+        if axis not in ("x", "y", "z") or not isfinite(degrees):
+            raise ValueError("Choose x, y or z and a finite angle in degrees.")
+        angle = remainder(degrees, 360)
+        if angle % 90 == 0:
+            c, s = [(1, 0), (0, 1), (-1, 0), (0, -1)][int(angle / 90) % 4]
+        else:
+            c, s = cos(radians(angle)), sin(radians(angle))
+        i = "xyz".index(axis)
+        j, k = (i + 1) % 3, (i + 2) % 3
+        r = np.eye(3)
+        r[j, j], r[j, k], r[k, j], r[k, k] = c, -s, s, c
+        return cls(r, at)
+
+    def point(self, xyz):
+        local = np.asarray(xyz, dtype=float)
+        if local.shape != (3,) or not np.isfinite(local).all():
+            raise ValueError("Give the point finite XYZ coordinates.")
+        if self.rotation is not None:
+            local = self.rotation @ local
+        return tuple((local + self.at).tolist())
+
+    def carry(self, parts):
+        """Place each child without changing its local mesh or its source pose."""
+        for part in parts:
+            rotation = rotation_rows(part.rotation)
+            if self.rotation is not None:
+                rotation = (
+                    self.rotation
+                    if rotation is None
+                    else rotation_rows(np.asarray(self.rotation) @ rotation)
+                )
+            at = part.at if self.rotation is None and not any(self.at) else self.point(part.at)
+            yield replace(part, at=at, rotation=rotation)
 
 
 def grid(name, finish, rows, *, row_first, flip=False, repeats=(1, 1), smooth_seams=False):

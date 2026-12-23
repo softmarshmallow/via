@@ -8,8 +8,9 @@ The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERID
 [Rush](examples/craft/RUSH.md), [Cathedral of the Tides](examples/craft/CATHEDRAL.md),
 [Aster Vale](examples/craft/TOURER.md), [The gate fig](examples/craft/BANYAN.md),
 [Caldera](examples/craft/SHIP.md), [Vesperjaw](examples/craft/LEVIATHAN.md),
-[The Nine Suns](examples/craft/REGALIA.md), [Orris orbital shipyard](examples/craft/SHIPYARD.md)
-and [Copper Kite 27](examples/craft/LOCOMOTIVE.md) drawings, [finish inputs](examples/craft/finishes)
+[The Nine Suns](examples/craft/REGALIA.md), [Orris orbital shipyard](examples/craft/SHIPYARD.md),
+[Copper Kite 27](examples/craft/LOCOMOTIVE.md) and [Reading Room](examples/craft/DOOR.md)
+drawings, [finish inputs](examples/craft/finishes)
 and [rendered previews](examples/craft/previews) are original to Via and
 included under the [MIT license](LICENSE). The PNGs contain the original
 wood, brushed metal, knurl, mill plate and cherry band, sight scale, reverse

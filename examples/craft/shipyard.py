@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, probe, tree
-from shapes import disk, pipe, plate, rect, turn
+from shapes import Frame, disk, pipe, plate, rect, turn
 
 # Painted ceramic tiles, dark structural members and copper heat sinks.
 PAINT = {
@@ -36,19 +36,9 @@ STATIONS = (690, 1030)
 BEARING = -70
 
 
-def roll(angle):
-    t = radians(angle)
-    return np.array([[1, 0, 0], [0, cos(t), -sin(t)], [0, sin(t), cos(t)]])
-
-
 def carry(parts, angle, shift=0):
-    """Carry a subassembly about the long axis, then slide it along the rail."""
-    rotation = roll(angle)
-    for part in parts:
-        part.points = part.points @ rotation.T
-        part.normals = part.normals @ rotation.T
-        part.at = rotation @ part.at + (shift, 0, 0)
-        yield part
+    """Roll a subassembly about the long axis, then slide it along the rail."""
+    return Frame.turn("x", angle, at=(shift, 0, 0)).carry(parts)
 
 
 def block(name, paint, at, length, height, width, bevel=1):
@@ -701,7 +691,7 @@ def interference(faces, first, second, remedy):
                     raise ValueError(f"{name} crosses {key}. {remedy}")
 
 
-def inspect(model, record, rotation, shift):
+def inspect(model, record, dock):
     faces = dict(geometry(model, record))
     interference(faces, "ferry.", "dock.", "Retract the clamp or refit the ferry.")
     interference(faces, "hub.cooler", "shop.", "Keep the cooling lines behind the shop.")
@@ -712,10 +702,10 @@ def inspect(model, record, rotation, shift):
         if name not in faces or pad not in faces:
             raise ValueError(f"Unknown contact at {x} m. Restore {name} and {pad}.")
         shoe, foot = tree(faces[pad]), tree(faces[name])
-        up = rotation[:, 1]
+        up = np.subtract(dock.point((0, 1, 0)), dock.at)
         for dx in (-8, 8):
             for dz in (-8, 8):
-                target = (rotation @ (x + dx, BEARING, dz) + (shift, 0, 0)) * 1000
+                target = np.array(dock.point((x + dx, BEARING, dz))) * 1000
                 seat = probe(shoe, foot, target - 8000 * up, target + 8000 * up)
                 if seat is None:
                     raise ValueError(f"{name} unknown. Restore both contact faces at the sample.")
@@ -729,21 +719,25 @@ def inspect(model, record, rotation, shift):
 
 def draw(folder, edit, unseat, overreach):
     angle, shift = (-54, 160) if edit else (0, 0)
-    rotation = roll(angle)
+    dock = Frame.turn("x", angle, at=(shift, 0, 0))
     parts = [*habitat(), *workshop(edit)]
     for i, a in enumerate((-60, 120)):
         parts.extend(carry(radiator(f"hub.cooler{i}", 168), a))
     if shift:
         parts.extend(insert(shift))
-    parts.extend(carry(slip(unseat, overreach), angle, shift))
+    parts.extend(dock.carry(slip(unseat, overreach)))
     for part in parts:
-        part.points *= 1000
+        part.points = part.points * 1000
         part.at = tuple(float(x) * 1000 for x in part.at)
-    mounts = {"hub": (0, 0, 0), "journal": ((JOURNAL + shift) * 1000, 0, 0)}
+
+    def mount(x, y):
+        return tuple(v * 1000 for v in dock.point((x, y, 0)))
+
+    mounts = {"hub": (0, 0, 0), "journal": mount(JOURNAL, 0)}
     for i, x in enumerate(STATIONS):
-        mounts[f"foot{i}"] = ((x + shift) * 1000, *(rotation[1:, 1] * BEARING * 1000))
+        mounts[f"foot{i}"] = mount(x, BEARING)
     model, data = encode(parts, mounts, "close", palette=PAINT)
-    inspect(model, data, rotation, shift)
+    inspect(model, data, dock)
     write_pack(folder, "shipyard", {"close": (model, data)})
     print(len(parts), "parts", sum(len(p.faces) for p in parts), "triangles", data["sha256"])
 

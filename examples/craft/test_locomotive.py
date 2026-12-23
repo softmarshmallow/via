@@ -27,8 +27,14 @@ class Locomotive(DrawingCase):
         pose = draw("turned", "--angle", "90")
         turn = changes.compare(base, pose, protected=fixed)
         self.assertFalse(turn["mounts"])
-        # Equal rod length, different vertex orientation in the static writer.
-        self.assertTrue(turn["parts"]["drive.right.rod"]["reshaped"])
+        for key, delta in turn["parts"].items():
+            self.assertTrue(set(delta) <= {"moved_mm", "rotated"}, key)
+        for bank in ("right", "left"):
+            prefix = f"drive.{bank}."
+            self.assertEqual(set(turn["parts"][prefix + "rod"]), {"moved_mm", "rotated"})
+            self.assertEqual(turn["parts"][prefix + "middle.web"], {"rotated": True})
+            self.assertEqual(turn["parts"][prefix + "rod.bush1"].get("rotated"), True)
+            self.assertNotIn("reshaped", edit["parts"][prefix + "rod"])
         self.assertEqual(set(turn["parts"]["drive.right.middle.pin"]), {"moved_mm"})
         engine = [k for k in base["parts"] if not k.startswith("tender.")]
         tank = draw("tank", "--tank")
@@ -47,18 +53,23 @@ class Locomotive(DrawingCase):
         import numpy as np
         from fit import geometry
 
-        def in_pin_frame(folder, receipt):
-            # The crank and wrist pins define the rod frame independently of its faces.
-            p, q = [
-                np.array(receipt["parts"]["drive.right." + pin]["at_mm"]) for pin in ("middle.pin", "wrist")
-            ]
+        def in_pin_frame(folder, receipt, side):
+            # Use the crank and wrist pins, independently of the recorded turns.
+            prefix = f"drive.{side}."
+            p, q = [np.array(receipt["parts"][prefix + pin]["at_mm"]) for pin in ("middle.pin", "wrist")]
             axis = (q - p) / 2050
             self.assertAlmostEqual(np.linalg.norm(axis), 1)
             turn = np.array([axis, [-axis[1], axis[0], 0], [0, 0, 1]])
             model = (self.root / folder / "close.glb").read_bytes()
-            rod = dict(geometry(model, receipt))["drive.right.rod"]
-            return (rod - p) @ turn.T
+            return {
+                key: (triangles - p) @ turn.T
+                for key, triangles in geometry(model, receipt)
+                if key.startswith(prefix + "rod")
+            }
 
-        np.testing.assert_allclose(
-            in_pin_frame("base", base), in_pin_frame("turned", pose), rtol=0, atol=0.001
-        )
+        for bank in ("left", "right"):
+            first = in_pin_frame("base", base, bank)
+            last = in_pin_frame("turned", pose, bank)
+            self.assertEqual(len(first), 4)  # Rod, two bushes and flute.
+            for key, corners in first.items():
+                np.testing.assert_allclose(corners, last[key], rtol=0, atol=0.001, err_msg=key)

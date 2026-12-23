@@ -57,6 +57,8 @@ def compare(before, after, *, protected=()):
             if old["at_mm"] != new["at_mm"]:
                 edit["moved_mm"] = [y - x for x, y in zip(old["at_mm"], new["at_mm"], strict=True)]
             if group == "parts":
+                if old.get("rotation") != new.get("rotation"):
+                    edit["rotated"] = True
                 if old["shape"] != new["shape"]:
                     edit["reshaped"] = True
                 if old["shading"] != new["shading"]:

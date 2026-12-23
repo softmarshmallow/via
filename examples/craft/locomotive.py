@@ -4,7 +4,7 @@ import argparse
 import sys
 from dataclasses import dataclass, replace
 from itertools import pairwise
-from math import atan2, cos, degrees, pi, radians, sin, sqrt, tau
+from math import atan2, cos, degrees, hypot, pi, radians, sin, sqrt, tau
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, probe, tree
-from shapes import disk, pipe, plate, rect, turn
+from shapes import Frame, disk, pipe, plate, rect, turn
 from ship import spar
 
 PAINT = {
@@ -52,6 +52,8 @@ def circle(x, y, r, n=32):
 
 
 def far_bank(parts):
+    # Reflect the stock, reversing winding. All drive turns are about Z,
+    # so they commute with this mirror across the XY plane.
     for p in parts:
         yield replace(
             p,
@@ -72,22 +74,26 @@ def pair(parts):
 def link(name, a, b, z, depth, bores):
     """Place the two holes on the finished blank before rotating about the crank."""
     dx, dy = b[0] - a[0], b[1] - a[1]
-    length = np.hypot(dx, dy)
-    tilt = degrees(atan2(dy, dx))
+    pose = Frame.turn("z", degrees(atan2(dy, dx)), at=(*a, z))
+    yield from pose.carry(blank(name, depth, bores))
+
+
+def blank(name, depth, bores):
+    # The holes define the stock length. Re-measuring rounded endpoints
+    # in each pose would manufacture tiny changes in the same blank.
+    length = bores[-1]
     shoulder = [(0, -98), (86, -98), (150, -50), (length - 150, -50), (length - 86, -98), (length, -98)]
     for centre in bores[1:-1]:
         shoulder[3:3] = [(centre + x, y) for x, y in [(-150, -50), (-86, -98), (86, -98), (150, -50)]]
     tip = [(length + 98 * cos(t), 98 * sin(t)) for t in np.linspace(-pi / 2, pi / 2, 17)[1:]]
     path = shoulder + tip + [(x, -y) for x, y in shoulder[-2::-1]]
     path += [(98 * cos(t), 98 * sin(t)) for t in np.linspace(pi / 2, 1.5 * pi, 17)[1:-1]]
-    yield plate(
-        name, "steel", path, 0, depth, 5, holes=[circle(x, 0, BORE) for x in bores], pos=(*a, z), yaw=tilt
-    )
+    yield plate(name, "steel", path, 0, depth, 5, holes=[circle(x, 0, BORE) for x in bores])
     for i, x in enumerate(bores):
         yield pipe(
             f"{name}.bush{i}",
             "gold",
-            (a[0] + x * dx / length, a[1] + x * dy / length, z),
+            (x, 0, 0),
             depth,
             depth + 9,
             80,
@@ -100,12 +106,11 @@ def link(name, a, b, z, depth, bores):
         yield box(
             f"{name}.flute{i}",
             "rubine",
-            (a[0] + centre * dx / length, a[1] + centre * dy / length, z + depth + 1),
+            (centre, 0, depth + 1),
             right - left - 300,
             26,
             4,
             1,
-            tilt,
         )
 
 
@@ -141,20 +146,16 @@ def motion(stock, angle, slip=0):
     yield disk(name + "piston", "steel", (x, r, 1035), 105, 1080, 51, 4, "x", 16)
     # An eccentric with a quarter-cycle lead. The return strap is outside the fastener.
     phase = angle + pi / 2
-    ecc = (118 * cos(phase), r + 118 * sin(phase))
-    valve = slider(ecc, r + 380, 2210)
-    for key, a, b, z, h, d in [("return", pin, ecc, 1052, 92, 60), ("valve", ecc, valve, 1104, 49, 34)]:
-        length = np.linalg.norm(np.subtract(b, a))
-        yield box(
-            name + key,
-            "steel",
-            ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z),
-            length + 44,
-            h,
-            d,
-            7,
-            degrees(atan2(b[1] - a[1], b[0] - a[0])),
-        )
+    lead, travel = 118, 2210
+    ecc = (lead * cos(phase), r + lead * sin(phase))
+    valve = slider(ecc, r + 380, travel)
+    for key, a, b, z, h, d, length in [
+        ("return", pin, ecc, 1052, 92, 60, hypot(THROW, lead)),
+        ("valve", ecc, valve, 1104, 49, 34, travel),
+    ]:
+        centre = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z)
+        pose = Frame.turn("z", degrees(atan2(b[1] - a[1], b[0] - a[0])), at=centre)
+        yield from pose.carry([box(name + key, "steel", (0, 0, 0), length + 44, h, d, 7)])
     for key, p, start in [("eccentric", ecc, 1015), ("hinge", valve, 1040)]:
         yield disk(name + key, "copper", (*p, 0), start, 1130, 46, 4, steps=16)
         yield disk(name + key + ".cap", "steel", (*p, 0), 1130, 1144, 31, 3, steps=6)
@@ -223,6 +224,11 @@ def wheel(name, x, r, phase, driver):
     yield disk(name + ".hub", "rubine", origin, 570, 757, 137, 11, steps=32)
     yield disk(name + ".boss", "gold", origin, 757, 765, 101, 3, steps=24)
     yield disk(name + ".cap", "slate", origin, 765, 778, 71, 4, steps=8)
+    pose = Frame.turn("z", degrees(phase), at=origin)
+    yield from pose.carry(wheel_centre(name, r, driver))
+
+
+def wheel_centre(name, r, driver):
     count = 16 if driver else 10
     spoke = [(117, -18), (183, -28), (r - 160, -18), (r - 94, -38)]
     spoke += [(a, -b) for a, b in reversed(spoke)]
@@ -234,8 +240,7 @@ def wheel(name, x, r, phase, driver):
             638,
             716,
             6,
-            pos=origin,
-            yaw=degrees(phase + j * tau / count),
+            yaw=degrees(j * tau / count),
             steps=1,
         )
     if driver:
@@ -246,12 +251,10 @@ def wheel(name, x, r, phase, driver):
             674,
             756,
             6,
-            pos=origin,
-            yaw=degrees(phase),
         )
         arc = np.linspace(-0.81, 0.81, 21)
         weight = [(-u * cos(t), u * sin(t)) for u, ts in [(r - 93, arc), (r - 218, arc[::-1])] for t in ts]
-        yield plate(name + ".balance", "tar", weight, 713, 740, 5, pos=origin, yaw=degrees(phase))
+        yield plate(name + ".balance", "tar", weight, 713, 740, 5)
 
 
 def bank(stock, angle):

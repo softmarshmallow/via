@@ -8,6 +8,7 @@ from binary import glb
 from changes import digest, verify
 from finishes import material, png
 from fit import check_area
+from shapes import rotation_rows
 
 
 def fingerprint(*arrays):
@@ -109,12 +110,18 @@ def encode(parts, mounts, level, *, palette=None):
         for part in sorted(group, key=lambda p: p.name):
             ranges[part.name] = {"mesh": len(doc["meshes"]), "first": face_count, "count": len(part.faces)}
             records[part.name]["material"] = appearance
-            vertices = np.asarray((part.points + part.at) * 0.001, "<f4")
+            local, directions = part.points, part.normals
+            rotation = rotation_rows(part.rotation)
+            if rotation is not None:
+                records[part.name]["rotation"] = [list(row) for row in rotation]
+                axes = np.asarray(rotation).T
+                local, directions = local @ axes, directions @ axes
+            vertices = np.asarray((local + part.at) * 0.001, "<f4")
             if not np.isfinite(vertices).all():
                 raise ValueError(f"{part.name} has non-finite positions. Check the frame and units.")
             check_area(part.name, vertices[part.faces].astype(float), "GLB float32 metres")
             points.append(vertices)
-            normals.append(part.normals)
+            normals.append(directions)
             uv.append(part.uv)
             faces.append(part.faces.astype(np.int64, copy=False) + vertex_count)
             vertex_count += len(part.points)

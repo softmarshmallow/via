@@ -11,7 +11,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import geometry, probe, tree
-from shapes import disk, inset, pipe, plate, rect, roundpath, turn
+from shapes import Frame, disk, inset, pipe, plate, rect, roundpath, turn
+
+STOCK_READING = 17
 
 
 @dataclass(frozen=True)
@@ -19,7 +21,7 @@ class Drawing:
     radius: int = 148
     land: bool = False
     windows: int = 11
-    pointer: int = 17
+    pointer: int = STOCK_READING
     arc_steps: int = 8
     rim: float = 1.05
     palm: int = 18
@@ -225,9 +227,8 @@ def ribs(c):
         yield disk("bridge.stud." + str(a), "honey", (x, y, 4.4), 0, 1, 1.4, 0.3, steps=24)
 
 
-def pointer(c):
-    radius = c.radius
-    a = c.pointer
+def pointer(radius):
+    a = STOCK_READING
     tip = radius - 20.8
     # Keep the tip in its stock frame so the engraved surfaces travel with it.
     stock_tip = Drawing.radius - 20.8
@@ -278,6 +279,9 @@ def pointer(c):
     )
     x, y = polar(tip - 17, a)
     yield from screw("index.pin", x, y, 10.33, 1.7, a)
+
+
+def pivot():
     for i, (r, lo, hi, m) in enumerate(
         [
             (20, -6, 5, "bronze"),
@@ -296,8 +300,8 @@ def pointer(c):
         yield disk("pivot.pearl." + str(i), "honey", (x, y, 11.69), 0, 0.43, 0.65, 0.17, steps=16)
 
 
-def clamp(c):
-    radius, a = c.radius, c.pointer
+def clamp(radius):
+    a = STOCK_READING
     travel = (*polar(radius - Drawing.radius, a), 0)
     # The travelling clamp wraps below the rim. Its lip stops short of the dial.
     yield plate(
@@ -612,11 +616,14 @@ def check_fit(model, receipt, drawing):
 
 
 def draw(folder, drawing):
+    # Turn both fittings from their engraved stock pose about the fixed spindle.
+    reading = Frame.turn("z", drawing.pointer - STOCK_READING)
     parts = [
         *sector_frame(drawing),
         *ribs(drawing),
-        *pointer(drawing),
-        *clamp(drawing),
+        *reading.carry(pointer(drawing.radius)),
+        *pivot(),
+        *reading.carry(clamp(drawing.radius)),
         *telescope(),
         *saddles(),
         *reverse_drum(),
@@ -634,5 +641,12 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--radius", type=int, choices=(Drawing.radius, 172), default=Drawing.radius)
     parser.add_argument("--land", action="store_true", help="add material behind the lower washer")
+    parser.add_argument(
+        "--pointer",
+        type=int,
+        choices=(STOCK_READING, -23),
+        default=Drawing.pointer,
+        help="reading in degrees",
+    )
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
-    draw(args.folder, Drawing(args.radius, args.land))
+    draw(args.folder, Drawing(args.radius, args.land, pointer=args.pointer))

@@ -12,6 +12,7 @@ try the [cathedral](CATHEDRAL.md), [tourer](TOURER.md), [banyan](BANYAN.md)
 or [sailing ship](SHIP.md). To change a form or pose, choose the
 [sea hunter](LEVIATHAN.md), [ceremonial coat](REGALIA.md),
 [orbital shipyard](SHIPYARD.md) or [locomotive](LOCOMOTIVE.md).
+Swing a [double door](DOOR.md) and press its lever in the moving leaf.
 [Review a construction edit](CONSTRUCTION.md)
 in any drawing. The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
 a separate diagnostic fixture.
@@ -99,7 +100,7 @@ alone. The tests build afresh, compare individual parts and require
 byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
 executable for tests and comparison. Without `BLENDER` the carrier
 exercise still runs, as do the mesh and record controls if NumPy is
-available. With Blender and NumPy enabled the suite replays all eleven examples.
+available. With Blender and NumPy enabled the suite replays all twelve examples.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -212,11 +213,12 @@ for name in cathedral tourer banyan ship; do
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cathedral "$PWD/build/cathedral" tourer "$PWD/build/tourer" banyan "$PWD/build/banyan" ship "$PWD/build/ship"
 
-for name in leviathan regalia shipyard locomotive; do
+for name in leviathan regalia shipyard locomotive door; do
   blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
   via pack check "build/$name/pack.toml"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- leviathan "$PWD/build/leviathan" regalia "$PWD/build/regalia" shipyard "$PWD/build/shipyard" locomotive "$PWD/build/locomotive"
+godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- door "$PWD/build/door"
 ```
 
 Each output folder contains a 960 × 840 `close.webp` and a separately

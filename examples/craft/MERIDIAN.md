@@ -3,7 +3,7 @@
 ![The telescope and fluted grip stay fixed behind eleven cutouts in the graduated brass frame](previews/meridian.webp)
 
 A hand-held slope sight. Open [the drawing](meridian.py) at `Drawing`.
-Lengths are millimetres. Everything turns around the spindle, with angles
+Lengths are millimetres. The pointer turns around the spindle, with angles
 measured to the right from the plumb line. The red lip picks out the
 middle cut. The glass and scale are decorative.
 
@@ -25,6 +25,25 @@ use asset `meridian`. Its pivot is the spindle. The front marker is 18 mm
 forward, the eye is 180 mm below the spindle. For a ground display use
 `pivot = "base_centre"` in a **separate** pack and measure it again.
 The original pivot is for holding the instrument.
+
+## Turn the pointer
+
+The pointer and clamp are made together at 17°. Try a second reading
+at −23°. The 40° clockwise turn about +Z carries all 36 `index.`
+parts, including the screw slots. The spindle, scale and mounts stay put.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/left --pointer -23
+python changes.py build/meridian build/left --protect pivot.lock.east
+BLENDER=blender python -m unittest -v test_meridian
+```
+
+Look for `rotated` on every index part. Only origins away from the
+spindle also report `moved_mm`. The tip turns with the arm, preserving
+its painted surface. Try the same switch with `--radius 172 --land`
+below. The regression checks the exported triangles at both sizes and
+redraws the original byte for byte. These are static readings. The test
+does not check clearance through a sweep.
 
 ## Widen the scale
 

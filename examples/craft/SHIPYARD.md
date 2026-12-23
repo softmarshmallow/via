@@ -71,16 +71,16 @@ blender -b --factory-startup --python-exit-code 1 -P shipyard.py -- build/foul -
   booms. Those checks caught a fairing through a claw and a feed through
   the tank bank during authoring. The booms now attach behind the shop.
 
-## What a rotation costs
+## Check a rolled load
 
-The [construction report](CONSTRUCTION.md) records translation separately.
-The writer bakes orientation into the local points and normals. Thus all
-503 parts riding the dock report `reshaped` and `reshaded`. Set the refit
-angle in `draw` to zero and repeat the comparison. The same 503 parts now
-only move. Restore −54° before running the test.
+The [construction report](CONSTRUCTION.md#carrying-a-rigid-assembly)
+records the dock's turn separately from local shape. The refit reports
+`moved_mm` and `rotated` on all 503 dock and ferry parts. The workshop
+exchange still adds and removes parts. The frame also carries the
+foot markers and the locations at which to sample the shoes.
 
-To tell the two cases apart, the test removes the **declared** extension
-and roll from each delivered triangle. The indexed corners must agree
+The [test](test_shipyard.py) independently removes the **declared**
+extension and roll from each delivered triangle. The indexed corners must agree
 within 0.15 mm per coordinate for this kilometre-scale float32 export.
 This works because each carried part keeps its identity and triangle
 order. A retessellation would need different evidence.

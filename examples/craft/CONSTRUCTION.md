@@ -1,6 +1,6 @@
 # Reviewing a construction edit
 
-This is the contract of the eleven offline [Craft drawings](README.md). It
+This is the contract of the offline [Craft drawings](README.md). It
 uses the ordinary [asset contract](../../spec/assets.md). A maker supplies
 the part names, frames, attachments and permitted changes. A world still
 sees an asset and its measured facts. Other assets need no Craft records.
@@ -16,11 +16,11 @@ separation. A missing surface cannot supply a distance.
 
 * Use unique stable part names. A rename removes one owner and adds
   another. Local coordinates and translations are in millimetres, Y up.
-  Preserve a declared translation separately from construction. Rotations
+  Preserve a declared pose separately from construction. Rotations
   baked into a drawing's vertices remain local geometry. Never infer a
   frame from a bounding box or a nearly equal set of vertices.
 * Compare the parts before static grouping. Report additions, removals,
-  translations, changes of geometry and changes of finish independently.
+  translations, rotations, changes of geometry and changes of finish independently.
   Keep normals and UVs observable. A finish includes its effective values
   and the contents of the maps used. A new mesh index or triangle offset
   alone is no edit. Compare named mount positions in the same frame.
@@ -35,6 +35,45 @@ separation. A missing surface cannot supply a distance.
 * A shared grid may index the same quads for a car panel and a sail.
   The drawing chooses winding, closure, UV scale and the back of the
   canvas. Keep bespoke profiles and branch and weave construction local.
+
+## Carrying a rigid assembly
+
+Write the part in its own axes. Place it in the leaf, then carry the
+leaf on its hinge. For example, in millimetres and right-handed degrees,
+
+```python
+lever = Frame.turn("x", 90, at=(4, 0, 0))
+leaf = Frame.turn("z", 90, at=(10, 0, 0))
+parts = leaf.carry(lever.carry([handle]))
+tip = leaf.point(lever.point((0, 2, 0)))  # (10, 4, 2)
+```
+
+The child acts first. A frame maps a point to R times the point plus
+the origin, and a direction to R times the direction. Use the drawing's
+own units until converting to millimetres. Only finite proper rotations
+are accepted (orthonormal within 1e-12 per entry). Draw a mirrored
+part with its own winding. Never sneak a reflection, stretch or shear
+into a pose.
+
+In a part record, `rotation` is the composed three-by-three matrix in
+row order. Absence means identity. `moved_mm` measures the origin delta.
+`rotated` can occur alone or alongside a move, local bend, shading edit
+or finish change. Compare authored values directly, without fitting
+triangles or discarding small edits. Use the same local axes for both
+exports. Re-export both sides when migrating a previously baked turn.
+A round part can turn in place without moving its centre.
+
+Bake the pose once into the grouped positions and normals. Preserve UVs,
+winding and independent local fingerprints. Mounts remain positions.
+Check the delivered copy separately. Neither a hierarchy for animation
+nor a new pack property follows from this record.
+
+Try the [double doors](DOOR.md). A swing carries the glass and lever
+together. Press the lever in the open leaf and the glass stays still.
+The [small control](test_rigid.py) reads a tilted triangle and its normals
+back from the model, rejects a reflection and protects a part rotating
+in place. To restore an assembly regenerate the original inputs. Two
+opposite floating-point turns need not multiply to the exact identity.
 
 ## Regressions
 
@@ -72,6 +111,7 @@ coordinates independently. Use those measurements for placement.
 | --- | --- |
 | `added`, `removed` | A name entered or left the selected copy. |
 | `moved_mm` | Difference of declared offsets, in XYZ order. |
+| `rotated` | The declared local axes changed in the drawing. |
 | `reshaped` | The local vertex positions or indexed triangles changed. |
 | `reshaded` | The local normals or UVs changed. |
 | `refinished` | A finish name, resolved material value or bound map content changed. |
@@ -79,7 +119,7 @@ coordinates independently. Use those measurements for placement.
 These are exact construction comparisons. Even reordering vertices inside
 one part can change its record. They do not infer geometric equivalence,
 rotation or intent from a finished mesh. When an entire fitting moves,
-use `part.translated(offset)` to carry it. Bake vertices only for changes
+use `part.translated(offset)` or [carry it in a frame](#carrying-a-rigid-assembly). Bake vertices only for changes
 that belong in the local mesh. See [the mill](mill.py) and the hanging
 roots in [the gate fig](banyan.py).
 
@@ -139,22 +179,6 @@ pack. Each error should leave a fresh destination absent.
 | [Orris](SHIPYARD.md) | A dock foot has the right mount. | Raise the foot 430 mm and the mount still agrees. Test both shoes in the rolled frame. A tiny positive gap can be within the maker's allowance. |
 | [Copper Kite](LOCOMOTIVE.md) | Both ends of the rod fit their pins. | A hanger clears the resting pose but blocks the return stroke. Measure the sliding shoe against that particular stop across the sampled poses. |
 
-**What is missing from the report?** There is no independent record of
-a rigid turn. All 503 parts carried by the dock appear to change shape.
-The locomotive rod also appears to change shape when the crank turns.
-[One test](test_shipyard.py) removes a known roll and extension.
-[The other](test_locomotive.py) reconstructs a local frame from two
-declared pins and a known plane. Both compare the same ordered triangle
-corners. Neither can identify a part after remeshing. Keep original
-frames when available. Inferring them from a symmetric wheel could
-silently choose the wrong spoke.
-
-These examples give a reason to study **declared orientation** in a part
-record. A change would have to preserve the translation-only drawings,
-distinguish a real bend from a turn and explain how a mirrored bank is
-handled. Compare that cost with the two short checks first. No automatic
-pose recovery, rig or new pack property follows from these tests.
-
 **Why keep the other checks local?** Requiring an intersection chain for
 the engine would reject rods with designed pin clearance. Requiring a
 gap everywhere would reject the sea hunter's inserted fin roots. Removing
@@ -176,3 +200,17 @@ sign and missing-hit rules consistent, while the drawing decides where
 the test applies (R18, R81). The [grid](shapes.py) shares indexing across
 two surfaces. Seam treatment, back faces, stock dimensions, motion and
 runtime display stay with the maker or engine.
+
+[Challenge 147](../../docs/challenges.md) concerns the **second pose**.
+With translations alone, a roll looked like 503 changes of shape and
+shading on the dock. A crank turn gave 116 on the locomotive. Recovering
+the pose from two pins checked one rod, but could not tell whether its
+bushes turned with it. On the [sight](MERIDIAN.md), moving the slotted
+fastener by its centre alone left its slot behind. The door needs two
+turns about different axes. Without the shared frame, every drawing
+would have to compose these turns for origins, points and normals, and
+a protected fitting turning in place would still lack its own signal.
+Keep the arithmetic in the drawings' shared helper. The ordinary asset
+already crosses the compiler boundary. The author still specifies the
+pivot, the rigid members, any deformation and the acceptable clearances.
+No inference about a supplied mesh or continuous motion follows.
