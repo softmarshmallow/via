@@ -214,3 +214,55 @@ Keep the arithmetic in the drawings' shared helper. The ordinary asset
 already crosses the compiler boundary. The author still specifies the
 pivot, the rigid members, any deformation and the acceptable clearances.
 No inference about a supplied mesh or continuous motion follows.
+
+## Refit at three distances
+
+[Challenge 148](../../docs/challenges.md) asks what survives a second
+construction edit and a change of detail. Start with the
+[four drawings](../README.md#refit-a-model-at-three-detail-levels).
+In each guide, `--edit` changes a dimension or layout and `--swap`
+replaces a component or tenant. Use a fresh folder for each export.
+Compare like levels with `changes.py --level play`. To check attachment
+positions across levels, run `compare.py` with the required names.
+It measures each GLB independently. Neither comparison proves contact.
+
+| Drawing | Change and protect | Failure to reproduce | Evidence after repair |
+| --- | --- | --- | --- |
+| [Kestrel](test_excavator.py) | Extend the arm. Keep both track banks and cab. | An early close shoe dipped 3.14 mm below zero while play passed. A displaced bucket still has its marker. | The floor minimum of each bank and eight pin samples are checked in every copy. |
+| [Copper Hour](test_storefront.py) | Insert a bay while protecting the opposite frontage. | A low shelf entered the aisle by 70 mm between 27 empty rays. | Keep triangle bounds out of the reserved box. Check the floor separately. This conservative test can reject a slanted surface that actually clears. |
+| [Kiln](test_powerkit.py) | Increase battery depth without moving the slide. Exchange the head separately. | With the old pocket the lowered bumper has −18 mm of clearance. A paddle can intersect the side even at the correct depth. | Measure depths and check wall crossings. Compare the same battery's named records in standalone hammer and driver packs. |
+| [Tideway](test_pump.py) | Shift one bank by 500 mm and change the drive. Keep the opposite bank and headers. | Flange gaps pass with a bypass too close to the cabinet. | Check the cabinet margin and pipe label independently of sampled flange and support distances. |
+
+### What the next maker still has to supply
+
+1. **A route and its frame.** The [spar](ship.py) takes a reference
+   axis from the first tangent. Try a line starting along (2, −1, 3)
+   and ending parallel to Y. Its final cross product vanishes. This
+   happened at the cab mirror. Change the bend so a usable reference
+   survives. The pump uses a declared plane, bend radius and tangents.
+   Neither method transports arbitrary sections around a spatial loop.
+2. **Part ownership and negative space.** Removing the battery drawing
+   would repeat the key and slide across both tools and the charger.
+   Removing the shop's bay layout would split the positions of glass,
+   support and sign. Yet neither a battery shell nor a window determines
+   hand access, packing foam or a customer's aisle. Specify those
+   allowances directly. A tight fit and a deliberate gap need different tests.
+3. **What can disappear.** Shared grouping and mount measurement avoid
+   four copies of the pack writer and comparison code. The drawings still
+   choose which bars, studs and mouldings to drop. A missing required
+   surface stops the relevant measurement. Cosmetic omission alone
+   should not invalidate a distant copy.
+
+Apply [doctrine §4](../../docs/doctrine.md#4-how-a-challenge-is-ruled).
+The second edit needs repeatable placement, comparison and a way to
+reject bad fits. The existing [asset contract](../../spec/assets.md)
+already carries the models. Keep these decisions beside their drawings.
+A shared curve operation would need an independent second case with
+the same orientation and failure rules. A general clearance operation
+would have to distinguish permitted insertions, obstructions and missing
+evidence. These examples do not establish either contract.
+
+All views show static copies. A pack check, a measured drawing, a
+rendered impression and a playable installation answer different
+questions. Switching distance, actual draw calls, controls, collision
+and movement through the assembled scene remain with the engine.

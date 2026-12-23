@@ -13,8 +13,10 @@ or [sailing ship](SHIP.md). To change a form or pose, choose the
 [sea hunter](LEVIATHAN.md), [ceremonial coat](REGALIA.md),
 [orbital shipyard](SHIPYARD.md) or [locomotive](LOCOMOTIVE.md).
 Swing a [double door](DOOR.md) and press its lever in the moving leaf.
-[Review a construction edit](CONSTRUCTION.md)
-in any drawing. The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
+For [three detail levels](CONSTRUCTION.md#refit-at-three-distances), refit
+an [excavator](EXCAVATOR.md), [corner shop](STOREFRONT.md),
+[tool kit](POWERKIT.md) or [pump station](PUMP.md).
+[Review a construction edit](CONSTRUCTION.md) in any drawing. The small [carrier test](#a-copy-with-the-right-plan-and-the-wrong-height) below is
 a separate diagnostic fixture.
 
 ## Make one
@@ -100,7 +102,7 @@ alone. The tests build afresh, compare individual parts and require
 byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
 executable for tests and comparison. Without `BLENDER` the carrier
 exercise still runs, as do the mesh and record controls if NumPy is
-available. With Blender and NumPy enabled the suite replays all twelve examples.
+available. With Blender and NumPy enabled the suite replays all sixteen examples.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -191,7 +193,7 @@ mandatory pack checks, compiler concepts or requirements on other makers.
 Run from this folder. Use Blender 5.3 with its bundled Python and a
 displayed Godot 4.7 session. These optional tools stay outside Via.
 [Preview](viewer/preview.gd) imports the actual GLBs and uses the
-[inspection studio](viewer/capture.gd) with one fixed view per drawing.
+[inspection studio](viewer/capture.gd) with fixed cameras.
 No post-processing tool or downloaded input is needed.
 
 ```sh
@@ -219,7 +221,19 @@ for name in leviathan regalia shipyard locomotive door; do
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- leviathan "$PWD/build/leviathan" regalia "$PWD/build/regalia" shipyard "$PWD/build/shipyard" locomotive "$PWD/build/locomotive"
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- door "$PWD/build/door"
+for name in excavator storefront powerkit pump; do
+  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  via pack check "build/$name/pack.toml"
+done
+godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- excavator "$PWD/build/excavator" storefront "$PWD/build/storefront" powerkit "$PWD/build/powerkit" pump "$PWD/build/pump"
 ```
+
+For the last four drawings, append `-detail` to a camera name to
+inspect one joint or feature. For example, use `pump-detail` with
+the same folder. This overwrites that folder's close images. Copy
+the GLB to a second folder first to keep both views. For longer
+assemblies use `excavator-wide`, `storefront-wide` or `storefront-row`.
+The separate Kiln tool cameras are `hammer` and `impact`.
 
 Each output folder contains a 960 × 840 `close.webp` and a separately
 rendered 320 × 280 `close-card.webp`. Review both at actual size. Keep

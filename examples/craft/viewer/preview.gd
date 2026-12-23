@@ -15,6 +15,19 @@ const VIEWS := {
 	"shipyard": [Vector3(478, 52, 0), Vector3(1.2, 0.90, 1), 1410.0],
 	"locomotive": [Vector3(-1.4, 1.4, 0), Vector3(1.10, 0.63, 1), 9.45],
 	"door": [Vector3(0, 1.73, 0), Vector3(-0.29, 0.13, 1), 3.89],
+	"excavator": [Vector3(1.95, 2.64, 0), Vector3(0.62, 0.39, 1), 8.04],
+	"storefront": [Vector3(-0.59, 2.55, -1.70), Vector3(-0.16, 0.17, 1), 8.73],
+	"powerkit": [Vector3(0, -0.025, -0.015), Vector3(0.26, 0.38, 1), 0.790],
+	"pump": [Vector3(0, 1.28, 0), Vector3(-0.5, 0.49, 1), 6.70],
+	"excavator-detail": [Vector3(0.14, 2.14, 0.8), Vector3(0.54, 0.26, 1), 3.60],
+	"storefront-detail": [Vector3(-2.30, 1.64, -0.72), Vector3(-0.80, 0.03, 1), 3.78],
+	"powerkit-detail": [Vector3(-0.120, 0.189, 0.023), Vector3(0.45, 0.24, 1), 0.242],
+	"pump-detail": [Vector3(-0.90, 1.48, 0.46), Vector3(-0.48, 0.31, 1), 1.92],
+	"storefront-wide": [Vector3(-1.18, 2.55, -2.20), Vector3(-0.16, 0.17, 1), 9.90],
+	"storefront-row": [Vector3(-0.35, 2.40, -0.75), Vector3(-0.22, 0.13, 1), 10.4],
+	"excavator-wide": [Vector3(2.18, 2.9, 0), Vector3(0.62, 0.39, 1), 9.32],
+	"hammer": [Vector3(0.055, 0.084, 0), Vector3(0.49, 0.19, 1), 0.366],
+	"impact": [Vector3(0.02, 0.068, 0), Vector3(0.45, 0.18, 1), 0.284],
 }
 
 
@@ -67,7 +80,9 @@ func run():
 			push_error("Unknown drawing " + key)
 			quit(1)
 			return
-		var levels = ["close", "play", "far"] if key in ["cinder", "rush"] else ["close"]
+		var levels = ["close"]
+		if key.get_slice("-", 0) in ["cinder", "rush", "excavator", "pump", "powerkit", "storefront", "hammer", "impact"] and not key.ends_with("-detail"):
+			levels.append_array(["play", "far"])
 		for level in levels:
 			if not photograph(args[i+1].path_join(level), VIEWS[key]):
 				quit(1)

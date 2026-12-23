@@ -14,7 +14,7 @@ Quay's sloping crossroads and Townland's market.
 
 ## Author a standalone prop
 
-Twelve optional [Craft drawings](craft/README.md) build standalone models outside
+Sixteen optional [Craft drawings](craft/README.md) build standalone models outside
 the compiler. Open the GLBs directly or use their ordinary Via packs.
 
 | [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
@@ -51,6 +51,18 @@ lever in its moving frame and checks the fit of all six hinges.
 Compare a change of pose with replacing just one lower panel.
 
 See [what each check can miss](craft/CONSTRUCTION.md#what-the-drawings-cannot-infer).
+
+### Refit a model at three detail levels
+
+| [Kestrel 24](craft/EXCAVATOR.md) | [The Copper Hour](craft/STOREFRONT.md) |
+| --- | --- |
+| [![Amber excavator with individual steel tracks and a toothed digging bucket](craft/previews/excavator-card.webp)](craft/EXCAVATOR.md) | [![Corner tea shop with red and cream blinds, a clock and four curved displays](craft/previews/storefront-card.webp)](craft/STOREFRONT.md) |
+| Extend the boom, exchange the bucket and measure the wrist on both sides. | Insert a bay, unfold the corner or turn the tea shop into a stationer. |
+| **[Kiln 24](craft/POWERKIT.md)** | **[Tideway No. 8](craft/PUMP.md)** |
+| [![Two orange power tools, a charger and socket set in a fitted case](craft/previews/powerkit-card.webp)](craft/POWERKIT.md) | [![Two teal pumps with red handwheels under a pipe gallery beside a control cabinet](craft/previews/pump-card.webp)](craft/PUMP.md) |
+| Fit one battery to two independent tools and recut a pocket for a new head. | Move a branch, add a bypass and exchange the drive while keeping the headers fixed. |
+
+Compare [the edits and their failure cases](craft/CONSTRUCTION.md#refit-at-three-distances).
 
 ## Review an assembly
 
