@@ -14,7 +14,7 @@ Quay's sloping crossroads and Townland's market.
 
 ## Author a standalone prop
 
-Twenty optional [Craft drawings](craft/README.md) build standalone models outside
+Twenty-four optional [Craft drawings](craft/README.md) build standalone models outside
 the compiler. Open the GLBs directly or use their ordinary Via packs.
 
 | [Cinder 4](craft/README.md) | [Meridian Arc 17](craft/MERIDIAN.md) | [Rush](craft/RUSH.md) |
@@ -75,6 +75,20 @@ Compare [the edits and their failure cases](craft/CONSTRUCTION.md#refit-at-three
 | Cut a doorway or break two walls while keeping the services. | Spread the forks, exchange the load and place it on a rack. |
 
 See [why a final fit can miss an obstruction](craft/CONSTRUCTION.md#can-it-get-there).
+
+### Redesign a finished object
+
+Change the silhouette, rebuild the fittings and keep one exception through a second edit.
+
+| [Oriole 62](craft/RACER.md) | [The Thorn Guard](craft/ARMOUR.md) |
+| --- | --- |
+| [![Vermilion café racer with a cream tank flash, swept twin pipes and a brass number plate](craft/previews/racer-card.webp)](craft/RACER.md) | [![Fluted blue steel harness with gilt edges, winged breast jewel and pierced visor](craft/previews/armour-card.webp)](craft/ARMOUR.md) |
+| Lengthen the tank and rebuild a road twin as a scrambler. | Reshape the breastplate and fit a tournament grille. |
+| **[Sundial](craft/GUITAR.md)** | **[Folio 42](craft/TYPEWRITER.md)** |
+| [![Carved wooden archtop with bound sound holes, a sun on the pickguard and six strings](craft/previews/guitar-card.webp)](craft/GUITAR.md) | [![Teal typewriter with ivory keys, a fan of typebars and two exposed ribbon reels](craft/previews/typewriter-card.webp)](craft/TYPEWRITER.md) |
+| Cut away both shoulders and reseat the bridge on a deeper belly. | Fit wider paper, exchange the keyboard and keep the proofreader’s red Q. |
+
+See [what a redesign costs](craft/CONSTRUCTION.md#redesign-a-finished-object).
 
 ## Review an assembly
 

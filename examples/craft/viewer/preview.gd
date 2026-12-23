@@ -46,6 +46,22 @@ const VIEWS := {
 	"forklift-pallet": [Vector3(0.5, 0.46, 0), Vector3(0.62, 0.42, 1), 1.83],
 	"forklift-carriage": [Vector3(0.28, 0.47, 0), Vector3(0.85, 0.4, 1), 2.06],
 	"forklift-bay": [Vector3(0.5, 1.1, 0), Vector3(1, 0.38, 0.49), 3.49],
+	"racer": [Vector3(0.015, 0.491, 0), Vector3(0.66, 0.34, 1), 1.805],
+	"racer-wide": [Vector3(0.057, 0.52, 0), Vector3(0.66, 0.34, 1), 1.942],
+	"racer-detail": [Vector3(0.036, 0.508, 0.090), Vector3(0.25, 0.19, 1), 0.81],
+	"racer-explode": [Vector3(0, 0.58, 0), Vector3(0.37, 0.36, 1), 2.63],
+	"armour": [Vector3(0, 0.467, 0), Vector3(0.36, 0.14, 1), 1.08],
+	"armour-detail": [Vector3(0, 0.692, 0.09), Vector3(-0.42, 0.10, 1), 0.583],
+	"armour-explode": [Vector3(0, 0.555, 0), Vector3(-0.69, 0.16, 1), 1.32],
+	"guitar": [Vector3(0.008, 0.488, -0.002), Vector3(0.41, -0.43, 1), 0.917, 45.0],
+	"guitar-detail": [Vector3(0.008, 0.254, 0), Vector3(0.42, -0.25, 1), 0.46, 23.0],
+	"guitar-explode": [Vector3(0, 0.526, 0.097), Vector3(1, -0.28, 0.65), 1.235, 31.0],
+	"guitar-head": [Vector3(0, 0.969, 0.011), Vector3(-0.48, -0.3, 1), 0.235, 14.0],
+	"guitar-back": [Vector3(0, 0.477, 0), Vector3(0.36, 0.16, -1), 1.05, -42.0],
+	"typewriter": [Vector3(0, 0.105, 0), Vector3(0.446, 0.655, 1), 0.39],
+	"typewriter-wide": [Vector3(0, 0.095, 0), Vector3(0.446, 0.655, 1), 0.46],
+	"typewriter-detail": [Vector3(0, 0.069, 0.03), Vector3(-0.30, 0.77, 1), 0.23],
+	"typewriter-explode": [Vector3(0, 0.129, 0), Vector3(0.59, 0.45, 1), 0.525],
 }
 
 
@@ -67,6 +83,8 @@ func photograph(path, view):
 	camera.size = view[2] * ratio
 	camera.position = aim + view[1].normalized() * 1.25
 	camera.look_at(aim)
+	if view.size() == 4:
+		camera.rotate_object_local(Vector3.BACK, deg_to_rad(view[3]))
 	for node in viewport.find_children("*", "Node3D", true, false):
 		node.force_update_transform()
 	for side in [960, 320]:
@@ -101,8 +119,8 @@ func run():
 		var levels = ["close"]
 		if key.get_slice("-", 0) in [
 			"cinder", "rush", "excavator", "pump", "powerkit", "storefront", "hammer", "impact",
-			"camera", "escape", "interior", "forklift",
-		] and not key.ends_with("-detail"):
+			"camera", "escape", "interior", "forklift", "racer", "armour", "guitar", "typewriter",
+		] and not key.ends_with("-detail") and key != "guitar-head":
 			levels.append_array(["play", "far"])
 		for level in levels:
 			if not photograph(args[i+1].path_join(level), VIEWS[key]):

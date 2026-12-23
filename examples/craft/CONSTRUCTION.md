@@ -497,3 +497,72 @@ already measures the patches. A mandatory pass would need to infer
 exposure and ownership from geometry alone. The maker decides which
 boundaries are shared and the host supplies rendering evidence
 ([R81 and R83](../../docs/doctrine.md)).
+
+## Redesign a finished object
+
+Start with a fitted drawing. Give one part a special treatment with
+`--custom`. Keep it for a change of proportions with `--custom --edit`.
+Then add `--swap` to rebuild a major assembly. Omit all switches to
+restore the original. Follow each drawing's guide for commands.
+
+| Drawing | Local choice | Resize | Rebuild | Changed names at each step |
+| --- | --- | --- | --- | ---: |
+| [Oriole 62](RACER.md) | One side wallet | Longer tank, shorter seat | Raised pipes, fork, front wheel and light | 12 → 51 → 362 |
+| [Thorn Guard](ARMOUR.md) | Shoulder rosette | Broader chest, narrower waist | Grille and comb | 10 → 310 → 104 |
+| [Sundial](GUITAR.md) | Pearl star | Deeper arch, wider waist | One cutaway, then two with `--double` in place of `--swap` | 1 → 67 → 32 → 17 |
+| [Folio 42](TYPEWRITER.md) | Raised red Q | Wider carriage | Recast body, fifth row and reordered letters | 2 → 121 → 262 |
+
+Each number counts distinct entries in the close [part comparison](changes.py)
+against the preceding build, including additions and removals. For
+example, in the typewriter guide compare `build/proof` with `build/wide`,
+then `build/wide` with `build/ledger`. A large count can be intended.
+Protect the basket through both changes and inspect Q separately.
+Compare each detail level with its own predecessor.
+
+### What the switches cost
+
+The switches replay designs already drawn. The four recipes take 437
+to 977 lines apiece including profiles, checks, export choices and CLI.
+Making the second design took new drawings and repairs. In particular,
+the guard and lamp needed a second clearance test, the breast jewel
+needed a seat, the guitar inlay needed a shared edge and the paper
+rollers needed to follow the sheet.
+
+* Keep a local description of the surface that carries a fitting.
+  On the [visor](test_armour.py), adding a midpoint to the cheek worked
+  for three and five ribs at three levels. Thinning the ribs from
+  2–3 mm radii to 1.4–1.7 mm left just one of those six cases attached.
+  Sampling at each rib angle passed all six. It cost 40 or 120 more
+  triangles on the outer sheet for the two layouts. Try `--coarse`
+  to see what happens without the extra stations.
+* Ask which boundaries must actually coincide. A cut sound hole and
+  an inset sun share a carving method. One stays open. The other gets
+  a second material inside the same edge loop. The [guitar test](test_guitar.py)
+  moves the inlay by 0.02 mm to break the join. Directly passing a
+  bowl and an inlay choice to the drawing reproduced four packs exactly.
+  The command line makes those designs easy to find and repeat.
+* Ask what a passing measurement leaves out. Removing the
+  [motorcycle](test_racer.py) crossing check lets a low lamp through
+  all three copies with 48 mm between guard and tyre. The existing
+  triangle queries suffice once the maker names both parts.
+
+### Try another maker's problem
+
+Carry the same rules to the [keyboard](test_typewriter.py). Q keeps its
+identity when it moves two row pitches forward. A row number would
+refer to the wrong cup. A repeated legend would also be ambiguous.
+In that case give the keys separate names before choosing an insert.
+
+For a regular bank, use a pitch. For six unequal keys, centre the row
+from the six cup widths and the gap. Widening TOTAL from 33 to 50 mm
+changes five other centres. An ordinary running sum handles this in
+one width edit. The calculation belongs with this keyboard. The
+[pen strokes](lettering.py) also serve the camera dial, so the two
+drawings share the stroke data and triangulation.
+
+Keep these decisions with the drawings. The [pack](../../spec/assets.md)
+can carry any independently supplied model. Its mounts cannot tell the
+maker how a rib should enter a sheet, which inlay to retain or where
+to allow contact. These checks cover selected joints of static copies.
+Motion, detail switching and visual acceptance remain with the host
+and artist.

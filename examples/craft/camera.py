@@ -2,7 +2,6 @@
 
 import argparse
 import sys
-from itertools import pairwise
 from math import cos, radians, sin, tau
 from pathlib import Path
 
@@ -11,6 +10,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
 from fit import Joints, crossings, geometry
+from lettering import legend
 from shapes import Frame, Part, disk, pipe, plate, rect, roundpath, turn
 
 # Millimetres. The lens is drawn in its own seat frame.
@@ -68,69 +68,6 @@ def deck(parts):
 def radial(parts, angle, radius, z=0):
     a = radians(angle)
     return Frame.turn("z", angle, (radius * cos(a), radius * sin(a), z)).carry(parts)
-
-
-# Draw the inlaid legends as short strokes. Each pair of digits is a pen station.
-LETTERS = {
-    "0": "103041443515040110",
-    "1": "142520 1030",
-    "2": "0415354443020040",
-    "3": "053544433342413000",
-    "4": "150242 3530",
-    "5": "4505033342413000",
-    "6": "4535150401103041423303",
-    "7": "054520",
-    "8": "13334435150413334230100113",
-    "9": "10304144351504031242",
-    "L": "050040",
-    "M": "0005224540",
-    "O": "103041443515040110",
-    "S": "451504031332413000",
-    ":": "2423 2120",
-}
-
-
-def letter(glyph):
-    """Unite strokes on the five-unit grid before bending the inscription."""
-    from mathutils import Vector, geometry
-
-    corners = []
-    for line in LETTERS[glyph].split():
-        run = np.array(list(line), float).reshape(-1, 2) - [2, 2.5]
-        for p, q in pairwise(run):
-            v = (q - p) / np.linalg.norm(q - p) * 0.38
-            w = np.array([-v[1], v[0]])
-            corners.extend((p - v - w, q + v - w, q + v + w, p - v + w))
-    strokes = [list(range(j, j + 4)) for j in range(0, len(corners), 4)]
-    corners, _, cells, _, _, ink = geometry.delaunay_2d_cdt(
-        [Vector(pt) for pt in corners], [], strokes, 1, 0.004, True
-    )
-    # Each cell belongs to zero or more strokes. Keep the ink only once.
-    return np.array(corners), np.array([cell for cell, owner in zip(cells, ink) if owner])
-
-
-def legend(name, text, at, size, finish="cream", radius=None):
-    """Flat enamel strokes or a circular inscription centred on the top of a bezel."""
-    corners, faces = [], []
-    for i, glyph in enumerate(text):
-        if glyph == " ":
-            continue
-        x = (i - (len(text) - 1) / 2) * 6 * size / 5
-        a = -x / radius if radius else 0
-        rot = np.array([[cos(a), sin(a)], [-sin(a), cos(a)]])
-        points, cells = letter(glyph)
-        faces.extend(cells + len(corners))
-        corners.extend((points * size / 5 + ([0, radius] if radius else [x, 0])) @ rot)
-    n = len(corners)
-    return Part(
-        name,
-        finish,
-        np.column_stack((corners, np.zeros(n))),
-        np.tile([0, 0, 1.0], (n, 1)),
-        np.zeros((n, 2)),
-        np.array(faces),
-        at,
-    )
 
 
 def milled(name, finish, at, lo, hi, radius, teeth, rows, height):

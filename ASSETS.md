@@ -13,7 +13,9 @@ The [Cinder 4](examples/craft/README.md), [Meridian Arc 17](examples/craft/MERID
 [Kestrel 24](examples/craft/EXCAVATOR.md), [The Copper Hour](examples/craft/STOREFRONT.md),
 [Kiln 24](examples/craft/POWERKIT.md), [Tideway No. 8](examples/craft/PUMP.md),
 [Sol 35](examples/craft/CAMERA.md), [Relay 12](examples/craft/ESCAPE.md),
-[The Cartographer’s Room](examples/craft/INTERIOR.md) and [Marlin 28](examples/craft/FORKLIFT.md)
+[The Cartographer’s Room](examples/craft/INTERIOR.md), [Marlin 28](examples/craft/FORKLIFT.md),
+[Oriole 62](examples/craft/RACER.md), [The Thorn Guard](examples/craft/ARMOUR.md),
+[Sundial](examples/craft/GUITAR.md) and [Folio 42](examples/craft/TYPEWRITER.md)
 drawings, [finish inputs](examples/craft/finishes)
 and [rendered previews](examples/craft/previews) are original to Via and
 included under the [MIT license](LICENSE). The PNGs contain the original

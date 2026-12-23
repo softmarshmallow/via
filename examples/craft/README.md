@@ -20,6 +20,9 @@ an [excavator](EXCAVATOR.md), [corner shop](STOREFRONT.md),
 To check [access](CONSTRUCTION.md#can-it-get-there), turn a [lens](CAMERA.md),
 extend a [fire escape](ESCAPE.md), open an [apartment wall](INTERIOR.md)
 or lift a [pallet](FORKLIFT.md).
+To [redesign a finished object](CONSTRUCTION.md#redesign-a-finished-object),
+rebuild a [motorcycle](RACER.md), fit [armour](ARMOUR.md), carve an
+[archtop](GUITAR.md) or change a [typewriter keyboard](TYPEWRITER.md).
 [Review a construction edit](CONSTRUCTION.md) or try the
 [bend and joint checks](CONSTRUCTION.md#sections-and-joint-checks)
 and [ordered access and export checks](CONSTRUCTION.md#ordered-access-and-export-checks).
@@ -242,14 +245,27 @@ done
 blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/interior --swap
 via pack check build/interior/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- camera "$PWD/build/camera" escape "$PWD/build/escape" interior "$PWD/build/interior" forklift "$PWD/build/forklift"
+
+for name in racer armour guitar typewriter; do
+  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  via pack check "build/$name/pack.toml"
+done
+godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- racer "$PWD/build/racer" armour "$PWD/build/armour" guitar "$PWD/build/guitar" typewriter "$PWD/build/typewriter"
 ```
 
-For the last eight drawings, append `-detail` to a camera name to
+For the last twelve drawings, append `-detail` to a camera name to
 inspect one joint or feature. For example, use `pump-detail` with
 the same folder. This overwrites that folder's close images. Copy
 the GLB to a second folder first to keep both views. For longer
 assemblies use `excavator-wide`, `storefront-wide` or `storefront-row`.
 The separate Kiln tool cameras are `hammer` and `impact`.
+
+For the last four drawings, use `--explode` in a separate build folder
+and append `-explode` to the view name. These static arrangements omit
+mounts and fitting checks. Use `racer-wide` and `typewriter-wide` to keep
+the longer models in frame for matched comparisons. The guitar camera
+turns about its viewing axis so that the neck fits on the diagonal.
+The model keeps its own upright frame.
 
 Each output folder contains a 960 × 840 `close.webp` and a separately
 rendered 320 × 280 `close-card.webp`. Review both at actual size. Keep
