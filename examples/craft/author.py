@@ -1,4 +1,4 @@
-"""Run inside Blender. All output goes beneath the supplied folder."""
+"""Draw a hand mill. All output goes beneath the supplied folder."""
 
 import argparse
 import shutil

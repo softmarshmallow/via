@@ -2,7 +2,7 @@
 
 import changes
 import compare
-from test_gallery import DrawingCase
+from test_gallery import DrawingCase, run_drawing
 
 
 class Marlin(DrawingCase):
@@ -50,29 +50,10 @@ class Marlin(DrawingCase):
                         self.assertEqual(part[fact], deposited[key][fact], key)
 
     def test_independent_skid(self):
-        import os
-        import subprocess
-
-        from test_gallery import HERE
-
         head = self.draw("forklift", "attachment", "--swap", "--edit", "--part", "carriage")
-        command = [
-            os.environ["BLENDER"],
-            "-b",
-            "--factory-startup",
-            "--python-exit-code",
-            "1",
-            "-P",
-            HERE / "forklift.py",
-            "--",
-            head,
-            "--check-load",
-        ]
         for name, flags in [("bad", ["--jam"]), ("good", ["--steel", "--drums"])]:
             load = self.draw("forklift", name, "--part", "pallet", *flags)
-            result = subprocess.run(
-                command + [load], check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
-            )
+            result = run_drawing("forklift", head, "--check-load", load)
             if flags == ["--jam"]:
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("load.brace", result.stdout)

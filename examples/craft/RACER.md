@@ -13,7 +13,7 @@ origin sits on the ground halfway between the road axles, +X forward,
 Use the [Craft setup](README.md#make-one) from this directory.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P racer.py -- build/racer
+python -m via.craft racer.py build/racer
 via pack check build/racer/pack.toml
 via pack list build/racer/pack.toml
 python compare.py build/racer/pack.toml front rear crank saddle guard lamp
@@ -37,13 +37,13 @@ in a crowd.
 ## Fit three changes
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P racer.py -- build/long --edit
-blender -b --factory-startup --python-exit-code 1 -P racer.py -- build/bag --custom
-blender -b --factory-startup --python-exit-code 1 -P racer.py -- build/trail --custom --edit --swap
+python -m via.craft racer.py build/long --edit
+python -m via.craft racer.py build/bag --custom
+python -m via.craft racer.py build/trail --custom --edit --swap
 python changes.py build/racer build/long --protect motor.crank
 python changes.py build/bag build/trail --protect side.1.wallet --protect side.-1.roundel
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- racer-wide "$PWD/build/racer" racer-wide "$PWD/build/trail"
-BLENDER=blender python -m unittest -v test_racer
+python -m unittest -v test_racer
 ```
 
 - **Length.** Move the tank's rear station from −125 to −245 mm in
@@ -72,8 +72,8 @@ checks. It is for inspection only.
 Run these failures separately. Each should stop before writing a pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P racer.py -- build/low --misfit
-blender -b --factory-startup --python-exit-code 1 -P racer.py -- build/hit --swap --low-lamp
+python -m via.craft racer.py build/low --misfit
+python -m via.craft racer.py build/hit --swap --low-lamp
 ```
 
 The drawing checks the lowest vertex of each delivered tyre against

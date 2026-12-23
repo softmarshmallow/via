@@ -11,7 +11,7 @@ to install. Try raising the release to see why.
 Follow the [Craft setup](README.md#make-one) in this directory.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P camera.py -- build/camera
+python -m via.craft camera.py build/camera
 via pack check build/camera/pack.toml
 via pack list build/camera/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- camera "$PWD/build/camera"
@@ -26,8 +26,8 @@ right, front and rise coordinates.
 ## Change the lens
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P camera.py -- build/wide --edit
-blender -b --factory-startup --python-exit-code 1 -P camera.py -- build/long --swap
+python -m via.craft camera.py build/wide --edit
+python -m via.craft camera.py build/long --swap
 python changes.py build/camera build/wide --protect body.seat
 python compare.py build/long/pack.toml seat flange tripod
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- camera-wide "$PWD/build/long"
@@ -49,7 +49,7 @@ godot --path viewer --script preview.gd --rendering-method gl_compatibility --au
 ## Test the path
 
 ```sh
-BLENDER=blender VIA_BIN=via python -m unittest -v test_camera
+python -m unittest -v test_camera
 ```
 
 The test builds fresh copies, checks the packs and compares the restored
@@ -69,7 +69,7 @@ the tabs with a 0.45 ± 0.02 mm gap at each of three probes.
 
 `lock_path` then starts the lens 45° clockwise as seen from the front.
 Insert along −Z by 8 mm in 2 mm steps. Turn counterclockwise in 5° steps
-to lock. At these 14 poses, Blender's triangle trees test the lugs and
+to lock. At these 14 poses, Craft's triangle trees test the lugs and
 throat against tabs, seat and shoulder, plus the lever against the
 release. Keep the [ordered results](CONSTRUCTION.md#which-part-hits-first)
 through the last pose so the failure can also tell you whether the
@@ -83,7 +83,7 @@ containment or a conflict with a different part.
 ## Load the film
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P camera.py -- build/load --open --load --wind
+python -m via.craft camera.py build/load --open --load --wind
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- camera-back "$PWD/build/load"
 ```
 

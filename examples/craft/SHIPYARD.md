@@ -15,7 +15,7 @@ metal and cell colours share the existing [turned finish](../../ASSETS.md#craft)
 The window strips, cooling fins and antenna clusters are geometry.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P shipyard.py -- build/yard
+python -m via.craft shipyard.py build/yard
 via pack check build/yard/pack.toml
 via pack list build/yard/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- shipyard "$PWD/build/yard"
@@ -29,11 +29,11 @@ of the slip is 1,300 m left. Leave space below the pivot.
 ## Exchange the production bay
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P shipyard.py -- build/refit --edit
+python -m via.craft shipyard.py build/refit --edit
 via pack check build/refit/pack.toml
 python changes.py build/yard build/refit --protect home.outer.track --protect hub.axle
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- shipyard "$PWD/build/refit"
-BLENDER=blender python -m unittest -v test_shipyard
+python -m unittest -v test_shipyard
 ```
 
 Compare the two `close.webp` views. The white tanks give way to red furnaces.
@@ -55,8 +55,8 @@ to reproduce the journal movement. Try changing the length in `draw`.
 Both commands should stop before writing the model.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P shipyard.py -- build/loose --edit --unseat
-blender -b --factory-startup --python-exit-code 1 -P shipyard.py -- build/foul --edit --overreach
+python -m via.craft shipyard.py build/loose --edit --unseat
+python -m via.craft shipyard.py build/foul --edit --overreach
 ```
 
 * `--unseat` leaves the second foot 430 mm high even though its mount is
@@ -85,8 +85,9 @@ within 0.15 mm per coordinate for this kilometre-scale float32 export.
 This works because each carried part keeps its identity and triangle
 order. A retessellation would need different evidence.
 
-On one Blender 5.3 run the rolled seat samples gave positive gaps of
-0.002 to 0.006 mm. An intersection test alone could miss those seats.
+One rolled build gave gaps from +0.00132 to +0.00205 mm at the eight
+samples. These distances satisfy the seat allowance without touching
+at the probes. Read the signed gaps on each new export.
 The allowance belongs to this drawing. These static checks cannot
 establish full support, containment, motion between poses or load capacity.
 The pack carries mount positions. It does not reconstruct the crane hierarchy.

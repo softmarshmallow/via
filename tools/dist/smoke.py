@@ -92,10 +92,10 @@ def isolated_env(home):
 def runner(work):
     env = isolated_env(work / "home")
 
-    def run(*args, expect=0):
+    def run(*args, expect=0, timeout=180):
         result = subprocess.run(
             args, cwd=work, env=env, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=180, encoding="utf-8", errors="replace",
+            timeout=timeout, encoding="utf-8", errors="replace",
         )
         require(result.returncode == expect, f"{args} exited {result.returncode}\n{result.stdout}")
         return result.stdout.strip()

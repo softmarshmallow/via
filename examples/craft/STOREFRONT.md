@@ -11,7 +11,7 @@ own windows. The hanging cup sign marks the end of the longer run.
 Use the [Craft setup](README.md#make-one) from this directory.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/storefront
+python -m via.craft storefront.py build/storefront
 via pack check build/storefront/pack.toml
 via pack list build/storefront/pack.toml
 python compare.py build/storefront/pack.toml entry till west court east lane
@@ -28,13 +28,13 @@ Each bay owns its outer pilaster. The entrance owns the two inner posts.
 ## Edit a run and change the tenant
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/wider --edit
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/stationer --swap
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/row --inline
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/folded --fold
+python -m via.craft storefront.py build/wider --edit
+python -m via.craft storefront.py build/stationer --swap
+python -m via.craft storefront.py build/row --inline
+python -m via.craft storefront.py build/folded --fold
 python changes.py build/storefront build/wider --protect court.glass
 python changes.py build/storefront build/stationer --protect west.glass
-BLENDER=blender python -m unittest -v test_storefront
+python -m unittest -v test_storefront
 ```
 
 | Decision | Expected result in all three copies |
@@ -56,8 +56,8 @@ small trim, interior cabinetry and finish maps. The engine selects copies.
 Run these separately. Each must stop before writing a new pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/lift --edit --lift
-blender -b --factory-startup --python-exit-code 1 -P storefront.py -- build/blocked --block
+python -m via.craft storefront.py build/lift --edit --lift
+python -m via.craft storefront.py build/blocked --block
 ```
 
 - The west tray marker is correct but the delivered tray sits 22 mm

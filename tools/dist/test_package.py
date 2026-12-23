@@ -74,6 +74,20 @@ class PackageTest(unittest.TestCase):
             self.assertRegex(name, r"^examples/craft/([^/]+\.py|finishes/[^/]+\.png|USAGE\.md|"
                                    r"counter\.toml|viewer/(project\.godot|capture\.gd|preview\.gd))$")
 
+    def test_native_craft_geometry_only_accompanies_drawings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name in ("via", "via-terrain", "via-craft"):
+                (folder / name).write_bytes(name.encode())
+            for kind in ("wheel", "archive"):
+                root = folder / kind
+                package.copy_inputs(root, folder, False, wheel=kind == "wheel")
+                program = root / "bin/via-craft"
+                if kind == "wheel":
+                    self.assertEqual(program.read_bytes(), b"via-craft")
+                else:
+                    self.assertFalse(program.exists())
+
     def test_exporter_must_be_inside_the_installation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

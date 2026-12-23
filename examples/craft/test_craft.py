@@ -1,4 +1,4 @@
-"""Run with VIA_BIN pointing at via. Set BLENDER for the optional mill replay."""
+"""Run the carrier and mill checks with VIA_BIN pointing at via."""
 
 import json
 import os
@@ -10,8 +10,8 @@ from pathlib import Path
 import carrier
 import changes
 import compare
+from test_gallery import run_drawing
 
-HERE = Path(__file__).resolve().parent
 VIA = os.environ.get("VIA_BIN", "via")
 
 
@@ -54,26 +54,12 @@ class Mounts(unittest.TestCase):
                 compare.check(pack, ["grip"])
 
 
-@unittest.skipUnless(os.environ.get("BLENDER"), "Set BLENDER to run the authoring checks")
 class Mill(unittest.TestCase):
     def test_build_edit_restore(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            subprocess.run(
-                [
-                    os.environ["BLENDER"],
-                    "-b",
-                    "--factory-startup",
-                    "--python-exit-code",
-                    "1",
-                    "-P",
-                    HERE / "author.py",
-                    "--",
-                    root,
-                    "--verify",
-                ],
-                check=True,
-            )
+            result = run_drawing("author", root, "--verify")
+            self.assertEqual(result.returncode, 0, result.stdout)
             for k in ("base", "long", "barrel", "undo"):
                 pack = root / k / "pack.toml"
                 subprocess.run([VIA, "pack", "check", pack], check=True)

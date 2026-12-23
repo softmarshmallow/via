@@ -73,7 +73,7 @@ digests. Publish the reviewed draft separately only with approval for that exact
 ## Python wheels on PyPI
 
 The [wheel workflow](../.github/workflows/release.yml) packages the native compiler,
-terrain worker, libraries, Ford example, static glTF exporter, Godot reader and Python SDK together. The
+terrain worker, offline Craft geometry program, libraries, Ford example, static glTF exporter, Godot reader and Python SDK together. The
 `libvia` package uses the installing interpreter and declares NumPy as a dependency.
 The [package version](../sdk/python/viasdk/__init__.py) follows the step protocol.
 The [engine version](../Cargo.toml) in each runtime marker matches `via --version`.
@@ -83,7 +83,7 @@ processes, so one wheel per platform works across supported Python versions.
 An SDK-only source archive would leave users without a compiler. The
 [portable archives](install.md#portable-archives) also supply Python and NumPy.
 
-Each runner builds both programs, packages the tracked inputs, installs its wheel
+Each runner builds all three programs, packages the tracked inputs, installs its wheel
 into a fresh environment using its declared dependencies and runs the SDK tests,
 a Ford edit, trust checks and both workers. The verifier collects all six artifacts,
 checks filenames, wheel metadata, executable permissions and engine revisions,
@@ -93,10 +93,11 @@ The wheel includes [Craft](../spec/craft.md). Only the wheel carries its
 editable drawings. The inventory in [package.py](../tools/dist/package.py)
 selects the Python files, original finish images, counter, viewer and
 [instructions](../examples/craft/USAGE.md). Previews and generated models
-stay outside the wheel. Blender and Godot remain optional external tools.
-The smoke test copies the installed drawings, runs the SDK panel through
-the installed pack reader and exercises the mount and surface checks
-without Blender. Use the drawing guide for the full Blender suite.
+stay outside the wheel. Godot is optional for viewing. The wheel includes
+the native `via-craft` executable for cuts and triangle queries. The installer
+needs neither Rust nor a modelling application. The smoke test runs the
+installed gallery including the edits and rejections. A [separate check](../spec/craft.md#6-offline-geometry)
+compares the same program on native and WASI targets.
 
 The wheel smoke test also runs the Bellport and surface review Python
 tests in isolated copies. This includes spatial edits, Saffron Passage
@@ -119,7 +120,7 @@ if [ "$(uname -s)" = Linux ]; then
   bash tools/dist/build_manylinux.sh "$(uname -m)"
 else
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
-  MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --frozen --release -p via-cli -p via-terrain
+  MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --frozen --release -p via-cli -p via-terrain -p via-craft
 fi
 out=$(mktemp -d)
 uv run --no-project --python 3.12 python tools/dist/build_wheel.py "$out"
@@ -147,7 +148,7 @@ Creating a tag alone does not publish the package. Native archive drafts remain 
 ## Local wheel development
 
 Use `tools/dist/dev.py` from the checkout with Python 3.12 and uv. A development
-build compiles both programs, checks the actual package inventory and marks the
+build compiles all three programs, checks the actual package inventory and marks the
 wheel as local. It fails on an unselected new SDK or runtime input. Review and
 pass each one with `--include path/relative/to/checkout`. This never changes the
 Git index. The ordinary release commands above keep their tracked inventory.

@@ -14,7 +14,7 @@ The [drawing](interior.py) uses millimetres, +Y up and +Z into the room.
 The floor spans 4.8 × 3.42 m and the head plate reaches 3.33 m.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/interior --swap
+python -m via.craft interior.py build/interior --swap
 via pack check build/interior/pack.toml
 via pack list build/interior/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- interior "$PWD/build/interior"
@@ -27,14 +27,14 @@ look at the tear. Each capture writes into the supplied folder.
 ## Change the construction
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/intact
-blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/peel --strip
-blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/cut --edit
-blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/window --sash
+python -m via.craft interior.py build/intact
+python -m via.craft interior.py build/peel --strip
+python -m via.craft interior.py build/cut --edit
+python -m via.craft interior.py build/window --sash
 python changes.py build/intact build/interior --protect desk.top
 python changes.py build/intact build/cut --level far --protect supply.hot
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- interior-sash "$PWD/build/window"
-BLENDER=blender VIA_BIN=via python -m unittest -v test_interior
+python -m unittest -v test_interior
 ```
 
 | State | Construction decision | What to look for |

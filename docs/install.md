@@ -87,7 +87,8 @@ directory. The console commands locate these files automatically.
 | [Godot reader](../engines/godot/README.md) | `integrations/godot/addons/via_loader/` |
 
 [Development wheels](distribution.md#local-wheel-development) from this checkout
-also contain the [offline Craft SDK](../spec/craft.md) and editable drawings
+also contain the [offline Craft SDK](../spec/craft.md), its native geometry program
+(`bin/via-craft` or `bin/via-craft.exe`) and editable drawings
 under `examples/craft/`. Run `python -c "import via.craft; print(via.craft.__file__)"`
 before following the [drawing guide](../examples/craft/USAGE.md). The published
 1.0.0a2 wheel predates Craft. Local builds may have that same version number.
@@ -279,7 +280,7 @@ To use a checkout directly, keep the binaries in `target/release` and point
 `VIA_LIB` at the checkout. From the repository root on macOS or Linux, run
 
 ```sh
-cargo build --release --locked -p via-cli -p via-terrain
+cargo build --release --locked -p via-cli -p via-terrain -p via-craft
 export VIA_LIB="$PWD/lib"
 export PATH="$PWD/target/release:$PATH"
 uv sync --project sdk/python --python 3.12
@@ -290,7 +291,7 @@ via config program via-terrain "$PWD/target/release/via-terrain"
 In Windows PowerShell, run
 
 ```powershell
-cargo build --release --locked -p via-cli -p via-terrain
+cargo build --release --locked -p via-cli -p via-terrain -p via-craft
 $env:VIA_LIB = "$PWD\lib"
 $env:Path = "$PWD\target\release;$env:Path"
 uv sync --project sdk/python --python 3.12

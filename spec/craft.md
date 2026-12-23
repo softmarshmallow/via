@@ -64,7 +64,7 @@ Triangle numbers, mesh indices and finish groups belong to one build.
   `spar` sweeps an open path. Supply `start` to carry a seam direction through
   a bend. A missing tangent or collapsed guide is an error. The drawing
   controls self-intersection, backside treatment and end conditions.
-* In Blender, `plate` cuts and bevels simple contours and holes, `turn`
+* `plate` cuts and bevels simple contours and holes, `turn`
   revolves (axial station, radius) pairs, and `disk` and `pipe` use the same
   revolution. Keep offsets clear of other edges. The [shape functions](../sdk/python/via/craft/shapes.py)
   give the argument order, axes and sampling choices. The caller chooses
@@ -122,7 +122,7 @@ shape (triangles, 3, 3). For an integer-mm query use
 rejects coordinates outside the supported range and triangles that
 collapse. Keep floating-point samples for a submillimetre joint.
 
-In Blender, `tree(triangles)` indexes one part. Pass two such trees to
+Use `tree(triangles)` to index one part. Pass two such trees to
 `probe(first, second, start, end)` with the segment running from first
 towards second. The result gives `first` and `second` hit points and a signed
 `gap` in mm, or `None` on a miss. Positive means separation, negative means
@@ -142,8 +142,7 @@ whether a joint should exist. Only the host can establish visibility.
 
 ### A stop on a plate
 
-Save this as `stop.py` and run `python -m via.craft stop.py` with Blender
-on PATH. A thicker plate carries its stop and seat together. Both parts
+Save this as `stop.py` and run `python -m via.craft stop.py` with the installed wheel. A thicker plate carries its stop and seat together. Both parts
 share a finish. Their triangles still have separate owners after export.
 
 ```python
@@ -177,13 +176,13 @@ The centre sample alone cannot establish bearing over the whole plate.
 
 The platform wheel includes `via.craft` and carries editable examples under
 `via.runtime_path() / "examples/craft"`. [Copy them](../examples/craft/USAGE.md)
-before editing. The included
-drawings retain their own finishes and checks. Run a trusted drawing with
-`python -m via.craft drawing.py output`. Use Blender's NumPy and mathutils
-for Blender operations. The host selects the SDK used by the drawing.
-The source checkout remains usable independently. Importing `via` alone
-must not load Blender or Craft. No additional requirements apply to the
-portable compiler or installed workers.
+before editing. The included drawings retain their own finishes and checks.
+Run a trusted drawing with
+`python -m via.craft drawing.py output`. Use the calling Python interpreter,
+NumPy and the wheel's own geometry executable. The drawing receives its
+path followed by `--` and its arguments. Neither the drawing step nor
+the installed tests require Blender. Importing `via` alone must not load Craft.
+No additional requirements apply to the portable compiler or installed workers.
 
 [SDK cases](../sdk/python/tests/test_craft.py) exercise the panel, stale pairs,
 invalid inputs, protected members and supplied finishes. [Gallery cases](../examples/craft/test_gallery.py)
@@ -193,3 +192,74 @@ without a usable SDK must explain how to select one. The public module
 must work without any example palette, example module or world.
 These host tests belong to the SDK suite. [Binary conformance](conformance.md#1-what-a-case-is)
 continues to test the ordinary pack reader independently.
+
+## 6. Offline geometry
+
+The same Rust program serves the installed Python host and a WASI command.
+It takes geometry in one local frame. No pack, world, project file or engine
+state crosses this boundary. Removing this program used to leave even the
+two-part stop dependent on a separate modelling application. Changing the
+launcher alone still left every gallery drawing unable to regenerate.
+
+* For a cap, give XY stations in mm and closed contours by zero-based
+  index, without repeating the first point. Use constrained Delaunay
+  triangulation ([Spade](https://crates.io/crates/spade)). Keep the original
+  station indices, including free interior samples. Return counterclockwise
+  triangles of the convex hull and the sorted contour indices covering each
+  interior. With no contours all owners are empty. Reject duplicate or
+  ambiguous stations and conflicting cuts. For a plate retain only triangles
+  covered by the outside alone. A hole must be inside, clear of all others.
+  The drawing may explicitly request splitting for overlapping strokes.
+  This permits new intersections and coincident stations. Keep each covered
+  triangle once. Each split cell must have a representable interior.
+  Choose a pen precision that separates distinct stations. The drawing
+  chooses ownership, for example an inlay. The reference drawings call
+  `craft.shapes.triangulate(points, loops, split=False)` for these
+  lower-level cuts. It returns points, faces and owner lists. Reject
+  invalid station indices before transmitting them. A bad cut must leave
+  existing triangle indices and subsequent valid cuts usable.
+* For a triangle index, supply a nonempty list of nondegenerate XYZ
+  triangles. Use finite local coordinates (absolute component at most
+  10^30 mm). `ray_cast(origin, direction, distance)` considers both sides
+  on a closed segment, ignoring parallel faces. Omit distance for an
+  unbounded ray. `find_nearest(point)` includes edges and vertices. Both
+  return the point, winding unit normal, input triangle index and distance
+  in mm. Resolve equal computed distances by lower input index. A miss
+  gives four absent values. The boolean `overlap(other)` asks whether
+  noncoplanar triangles share a positive-length segment. Point contact,
+  coplanar patches and complete containment need separate tests. Use
+  [surface review](static-review.md) for competing faces. These are
+  double-precision samples. Near degeneracies and precision already lost
+  in an export cannot establish clearance.
+* For example, a ray from (1, 1, 2) along negative Z at the triangle
+  [(0, 0, 0), (4, 0, 0), (0, 4, 0)] hits (1, 1, 0) at distance 2.
+  A limit of 1 misses. A plate 0.57 mm across must retain both edges.
+  A whole-millimetre world lattice would lose them.
+
+The [geometry cases](../tools/craft_parity.py) drive both programs using
+the same session. This internal transport travels with its SDK version.
+Each request starts with a UTF-8 JSON line of at most 16 MiB. An index header gives the triangle
+count and immediately precedes nine little-endian binary64 coordinates per
+triangle. A reply line contains either `ok` with the result or `error`
+with a diagnosis. Handles belong to one session and expire on removal or
+end of input. A transport failure must stop a drawing. No implicit fallback
+may turn missing evidence into a successful check. Compare responses
+byte for byte between native and WASI. This covers geometry, independent
+of the Python host, world compiler and renderer.
+
+To check the geometry command from source, use the pinned Rust toolchain,
+Python 3.11+ and Node with WASI Preview 1 (tested with Node 24).
+
+```sh
+rustup target add wasm32-wasip1
+cargo build --locked --release -p via-craft
+cargo build --locked --release -p via-craft --target wasm32-wasip1
+python3 tools/craft_parity.py target/release/via-craft target/wasm32-wasip1/release/via-craft.wasm
+```
+
+Only the native program ships in the platform wheel. This comparison does
+not execute Python in a browser. When migrating a drawing, rebuild all
+copies and compare edits and restorations within that build. Triangulation,
+triangle references, shading and file hashes can differ from earlier tools.
+The result of `overlap` is a boolean. Use point coordinates and distances
+directly and avoid depending on a particular vector class.

@@ -1,0 +1,16 @@
+[package]
+name = "via-craft"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Offline geometry for Via Craft drawings on native and WASI hosts."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+spade = "2.15"
+via-num = { workspace = true }
+
+[lints]
+workspace = true

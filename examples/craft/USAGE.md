@@ -1,11 +1,11 @@
 # Craft in a wheel
 
-Use a platform wheel containing `via.craft`. The published 1.0.0a2 wheel
+Use a platform wheel containing Craft and its geometry program. The published 1.0.0a2 wheel
 predates Craft. Check the actual environment before starting. Copy the
 drawings into a new directory so edits survive an upgrade.
 
 ```sh
-python -c 'import via.craft, shutil; print(via.craft.__file__); shutil.copytree(via.runtime_path() / "examples/craft", "drawings", ignore=shutil.ignore_patterns("__pycache__"))'
+python -c 'import via.craft, shutil; from via.craft.shapes import triangulate; print(via.craft.__file__); shutil.copytree(via.runtime_path() / "examples/craft", "drawings", ignore=shutil.ignore_patterns("__pycache__"))'
 cd drawings
 python -m via.craft author.py build/mill --verify
 python changes.py build/mill/base build/mill/long --protect case
@@ -17,10 +17,11 @@ via build build/mill/base/counter.toml --out build/display
 via check build/display
 ```
 
-The launcher runs trusted Python in Blender (tested with 5.3). Put
-`blender` on PATH or set `BLENDER` to the executable. The installed
-interpreter runs the comparisons. The launcher selects its own SDK for
-Blender and leaves Blender's bundled NumPy and mathutils in place.
+The launcher runs trusted Python with the current interpreter. Use
+`python` and `via` from the same environment. This wheel supplies the
+geometry program for cutting parts and checking the delivered triangles.
+Regenerate the base and its edits with the same tools before comparing
+records. A change in triangulation can change triangle numbers and hashes.
 
 Open `build/mill/base/close.glb` in a viewer. In `mill.py`, follow the arm
 from 110 to 132 mm. Its grip moves 22 mm while the cabinet stays fixed.
@@ -59,11 +60,9 @@ Keep the original finish files with the drawings. See the Craft entry in
 `ASSETS.md` at the installed runtime root for provenance. Independent
 drawings can use `from via import craft` without these files.
 
-The full suite launches Blender directly. In a POSIX shell select the
-same SDK explicitly for those subprocesses.
+Run the full suite, including all 24 drawings and their fit checks,
+from the copied folder. Set `VIA_BIN` if `via` is outside PATH.
 
 ```sh
-export VIA_CRAFT_PATH="$(python -c 'from pathlib import Path; import via; print(Path(via.__file__).resolve().parent.parent)')"
-export BLENDER="${BLENDER:-blender}"
-VIA_BIN="$(command -v via)" python -IB -m unittest discover -v -s .
+python -IB -m unittest discover -v -s .
 ```

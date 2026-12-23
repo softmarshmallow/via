@@ -30,6 +30,8 @@ are kept in the folders named.
 
 [Via Craft](charter.md#via-craft) (R86) works outside the world build. The [Python SDK](../spec/craft.md)
 provides construction, edit comparison and optional inspection of static copies.
+Its [offline Rust program](../spec/craft.md#6-offline-geometry) works on local coordinates
+for cuts and triangle queries. The native wheel and WASI build use the same source.
 The reference drawings set the design, bind finishes and export an [ordinary pack](../spec/assets.md).
 The compiler reads the pack and its assets independently of the authoring tools.
 This offline authoring layer adds no ring, world document layer or build step.
@@ -90,6 +92,7 @@ source cites it most (counted 2026-11-18).
 | `crates/via-cli` | mechanisms | command | The `via` program |
 | `lib/land` | concepts | library | The ground and what is levelled into it |
 | `lib/terrain` | concepts | library | The land settled under a few stated facts |
+| `crates/via-craft` | mechanisms | library | Offline geometry for drawings, independent of the compiler and build protocol |
 | `crates/via-terrain` | concepts | library | `lib/terrain`'s program: the erosion model |
 | `lib/water` | concepts | library | Running and standing water |
 | `lib/vegetation` | concepts | library | Growth, placement and optional baked plant appearance |

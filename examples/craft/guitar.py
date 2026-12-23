@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _sdk import craft
 from export import encode, write_pack
 from fit import Joints, geometry, tree
 from shapes import (
@@ -144,9 +145,6 @@ def inlays():
 
 def skin(bowl, border, holes, step, back):
     """Cut the planar boundary first, then bend the triangulation over the arch."""
-    from mathutils import Vector
-    from mathutils import geometry as triangulation
-
     vertices, cuts = [], []
     islands = list(inlays()) if back else []
     for path in [border, *holes, *(item[2] for item in islands)]:
@@ -158,9 +156,7 @@ def skin(bowl, border, holes, step, back):
             vertices.append((x, y))
     if not back:
         vertices.extend(p for x in FOOT.values() for p in bearings(x))
-    _, _, faces, sources, _, owners = triangulation.delaunay_2d_cdt(
-        list(map(Vector, vertices)), [], cuts, 1, 1e-5, True
-    )
+    _, faces, owners = craft.shapes.triangulate(vertices, cuts)
     # A cutout leaves an opening. An inlay takes the same triangles away from
     # the wood and assigns them to the named island, with no overlaid faces.
     groups = [("wood", "wood"), *((name, finish) for name, finish, _ in islands)]
@@ -178,11 +174,8 @@ def skin(bowl, border, holes, step, back):
     labels = np.asarray(labels)
     used, indices = np.unique(tri.ravel(), return_inverse=True)
     tri = indices.reshape(-1, 3)
-    # Blender triangulates in its precision. Lift the maker's original stations
-    # so that the plate, inner lining and binding export exactly the same rim.
-    if any(len(sources[i]) != 1 for i in used):
-        raise ValueError("Ambiguous carving stations. Move the grid off the contour.")
-    x, y = np.array(vertices)[[sources[i][0] for i in used]].T
+    # Lift the original stations so the plate, lining and binding share an exact rim.
+    x, y = np.asarray(vertices)[used].T
 
     def height(x, y):
         return bowl.carve(x, y, back)
@@ -267,9 +260,6 @@ def bearings(x):
 
 def shoe(bowl, key, x, lift):
     """Carve the underside of a shoe over the arch and keep its top horizontal."""
-    from mathutils import Vector
-    from mathutils import geometry as triangulation
-
     foot = plate("bridge." + key, "black", rect(x, BRIDGE, 22, 14, 3), 0, 30, 0.8)
     # Give the contact face a sample at each bearing corner.
     select = (foot.normals[:, 2] == -1) & (foot.normals[:, :2] == 0).all(axis=1)
@@ -280,9 +270,7 @@ def shoe(bowl, key, x, lift):
         foot.points = np.vstack((foot.points, (*point, 0)))
         foot.normals = np.vstack((foot.normals, (0, 0, -1)))
         foot.uv = np.vstack((foot.uv, np.array(point) / 42))
-    _, _, fs, _, _, _ = triangulation.delaunay_2d_cdt(
-        [Vector(foot.points[i, :2]) for i in ids], [], [], 0, 1e-6, True
-    )
+    _, fs, _ = craft.shapes.triangulate(foot.points[ids, :2], [])
     foot.faces = np.vstack((foot.faces, np.asarray(ids)[fs][:, ::-1]))
     x, y, z = foot.points.T
     underside = z < 2

@@ -4,6 +4,7 @@ from itertools import pairwise
 from math import cos, sin
 
 import numpy as np
+from _sdk import craft
 from shapes import Part
 
 # Draw the inlaid legends as short strokes. Each pair of digits is a pen station.
@@ -54,8 +55,6 @@ LETTERS = {
 
 def letter(glyph):
     """Unite strokes on the five-unit grid before bending the inscription."""
-    from mathutils import Vector, geometry
-
     corners = []
     for line in LETTERS[glyph].split():
         run = np.array(list(line), float).reshape(-1, 2) - [2, 2.5]
@@ -64,11 +63,14 @@ def letter(glyph):
             w = np.array([-v[1], v[0]])
             corners.extend((p - v - w, q + v - w, q + v + w, p - v + w))
     strokes = [list(range(j, j + 4)) for j in range(0, len(corners), 4)]
-    corners, _, cells, _, _, ink = geometry.delaunay_2d_cdt(
-        [Vector(pt) for pt in corners], [], strokes, 1, 0.004, True
-    )
+    # Square pen ends on "8", "B" and "Y" must meet exactly. Draw in
+    # ten-thousandths of a grid unit before splitting the intersections.
+    scale = 10_000
+    cuts = np.rint(np.array(corners) * scale)
+    corners, cells, ink = craft.shapes.triangulate(cuts, strokes, split=True)
     # Each cell belongs to zero or more strokes. Keep the ink only once.
-    return np.array(corners), np.array([cell for cell, owner in zip(cells, ink) if owner])
+    inside = [cell for cell, owner in zip(cells, ink, strict=True) if owner]
+    return np.array(corners) / scale, np.array(inside)
 
 
 def legend(name, text, at, size, finish="cream", radius=None):

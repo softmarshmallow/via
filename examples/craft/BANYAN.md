@@ -12,7 +12,7 @@ landmark, 10.94 m tall. For a stand of related trees, see the
 Start in `examples/craft` with the [Craft setup](README.md#make-one).
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P banyan.py -- build/banyan
+python -m via.craft banyan.py build/banyan
 via pack check build/banyan/pack.toml
 via pack list build/banyan/pack.toml
 ```
@@ -36,11 +36,11 @@ bough. These 167 parts keep their local geometry. The arch, its wrapping
 roots and two crown branches account for 27 actual shape changes.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P banyan.py -- build/banyan-wide --edit
+python -m via.craft banyan.py build/banyan-wide --edit
 via pack check build/banyan-wide/pack.toml
 python changes.py build/banyan build/banyan-wide --protect trunk
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- banyan "$PWD/build/banyan" banyan "$PWD/build/banyan-wide"
-BLENDER=blender python -m unittest -v test_gallery.Gallery.test_banyan
+python -m unittest -v test_gallery.Gallery.test_banyan
 ```
 
 Compare the two `close.webp` files. Omit `--edit` to restore the original.

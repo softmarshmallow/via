@@ -59,7 +59,7 @@ def verify(folder, version, commit, targets, *, sdk_extra=(), runtime_extra=(), 
             if ("Root-Is-Purelib: false" not in metadata or
                     f"Tag: py3-none-{marker['platform']}" not in metadata):
                 raise ValueError(f"Incorrect wheel tag in {filename}")
-            for exe in ("via", "via-terrain"):
+            for exe in package.WHEEL_PROGRAMS:
                 info = wheel.getinfo(root + "bin/" + exe + (".exe" if system == "windows" else ""))
                 if not info.file_size or (system != "windows" and not (info.external_attr >> 16) & 0o111):
                     raise ValueError(f"Expected executable {exe} in {filename}")
@@ -87,12 +87,12 @@ def build(folder, version, commit, *, sdk_extra=(), runtime_extra=(), local=None
     system, arch = next(k for k, v in package.TARGETS.items() if target == f"{k[1]}-{v[0]}")
     release = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / "release"
     if system == "linux":
-        hashes = "".join(f"{package.sha256(release / exe)}  {exe}\n" for exe in ("via", "via-terrain"))
+        hashes = "".join(f"{package.sha256(release / exe)}  {exe}\n" for exe in package.WHEEL_PROGRAMS)
         certificate = release / ".via-manylinux-verified"
         if not certificate.is_file() or certificate.read_text() != hashes:
             raise ValueError("Run tools/dist/build_manylinux.sh before building Linux wheels")
     if system == "macos":
-        for exe in ("via", "via-terrain"):
+        for exe in package.WHEEL_PROGRAMS:
             binary = str(release / exe)
             floor = re.search(r"minos (\d+)\.(\d+)", package.command("otool", "-l", binary))
             if (not floor or tuple(map(int, floor.groups())) > (11, 0) or
@@ -114,7 +114,7 @@ def build(folder, version, commit, *, sdk_extra=(), runtime_extra=(), local=None
             shutil.copyfile(original, dest)
         root = source / "via/_runtime"
         package.copy_inputs(root, release, system == "windows", runtime_extra, wheel=True)
-        package.rust_notices(root, target)
+        package.rust_notices(root, target, wheel=True)
         (root / "via-distribution.json").write_text(
             json.dumps(manifest(system, arch, commit, local), sort_keys=True) + "\n",
             encoding="utf-8", newline="\n")

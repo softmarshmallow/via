@@ -131,7 +131,7 @@ back far enough to turn a side triangle inward needs another bend
 sample or a different section. This local check cannot detect crossings
 between distant spans or guarantee clearance around the run.
 
-For joint checks in Blender, construct one [Joints](../../sdk/python/via/craft/fit.py) per delivered
+For joint checks, construct one [Joints](../../sdk/python/via/craft/fit.py) per delivered
 copy. The checker reuses a member's triangle tree within that copy.
 Here is one sample from the [excavator](excavator.py) in drawing axes.
 
@@ -158,11 +158,11 @@ the part and the discrepancy. Undo regenerates the original files.
 
 ## Try the comparison
 
-Run from `examples/craft` with Blender on PATH. The [comparison](changes.py)
+Run from `examples/craft` with the [Craft wheel](USAGE.md). The [comparison](changes.py)
 uses Python and NumPy. Use two directories to keep both exports.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P author.py -- build/run --verify
+python -m via.craft author.py build/run --verify
 python changes.py build/run/base build/run/long --protect case
 python changes.py build/run/long build/run/barrel --level play --protect arm
 python changes.py build/run/base build/run/undo

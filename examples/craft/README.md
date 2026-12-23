@@ -11,7 +11,7 @@ Use the checkout below or [copy these drawings from a wheel](USAGE.md).
 The [Python SDK](../../spec/craft.md) supplies the shapes, frames, static export
 and inspection. The drawings choose dimensions, finishes and fit requirements.
 Start with the [plain Python panel](../../spec/craft.md#1-one-drawing) to make
-an object without Blender or this gallery.
+an object with the SDK alone.
 
 Start here for replaceable parts. Then try [Meridian Arc 17](MERIDIAN.md)
 for a precision fit or [Rush](RUSH.md) for a woven form. For larger models
@@ -38,14 +38,26 @@ a separate diagnostic fixture.
 
 ## Make one
 
-Start in `examples/craft` with [Via](../../docs/install.md), Python 3.12 with NumPy
-and Blender on PATH. Only the drawing step needs Blender (tested with 5.3
-and its bundled NumPy and mathutils). Godot is optional. The scripts and
-[original finish inputs](../../ASSETS.md#craft) travel together. No other
-models or precomputed builds are needed.
+Start in `examples/craft` with a [platform wheel containing Craft](USAGE.md).
+Use `python` and `via` from the same environment. The launcher runs the
+drawing as trusted Python and uses the wheel's Rust geometry program.
+Godot is optional for viewing. The scripts and [original finish inputs](../../ASSETS.md#craft)
+travel together. No other models or precomputed builds are needed.
+
+To work directly from source, start at the repository root with the
+[development Python environment](../../docs/install.md#7-development-and-windows)
+active. In a POSIX shell, run the following before the drawing commands.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P author.py -- build/mill
+cargo build --locked --release -p via-craft -p via-cli
+export PYTHONPATH="$PWD/sdk/python"
+export VIA_BIN="$PWD/target/release/via"
+export PATH="$PWD/target/release:$PATH"
+cd examples/craft
+```
+
+```sh
+python -m via.craft author.py build/mill
 via pack check build/mill/pack.toml
 via pack list build/mill/pack.toml
 python compare.py build/mill/pack.toml foot mouth pivot socket hand
@@ -89,10 +101,10 @@ inspect the differences and restore it without accepting the edit.
 
 ```sh
 via pack accept build/mill/pack.toml
-blender -b --factory-startup --python-exit-code 1 -P author.py -- build/mill --reach 132 --grip barrel
+python -m via.craft author.py build/mill --reach 132 --grip barrel
 via pack check build/mill/pack.toml
 python compare.py build/mill/pack.toml foot mouth pivot socket hand
-blender -b --factory-startup --python-exit-code 1 -P author.py -- build/mill
+python -m via.craft author.py build/mill
 via pack check build/mill/pack.toml
 ```
 
@@ -105,10 +117,10 @@ rise. Under the default axes the socket moves from (−110, 0, 201) to
 ## Inspect the builds
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P author.py -- build/run --verify
+python -m via.craft author.py build/run --verify
 python changes.py build/run/base build/run/long --protect case
 python changes.py build/run/long build/run/barrel --level play --protect arm
-BLENDER=blender python -m unittest discover -v -s .
+python -m unittest discover -v -s .
 godot --path viewer --script capture.gd --rendering-method gl_compatibility --audio-driver Dummy -- "$PWD/build/run/base" "$PWD/build/run/long" "$PWD/build/run/barrel" "$PWD/build/run/undo"
 ```
 
@@ -116,11 +128,11 @@ The first command saves four versions and demonstrates three expected
 rejections. The next two compare the construction before grouping.
 A longer arm moves each grip part. Replacing the grip leaves the arm
 alone. The tests build afresh, compare individual parts and require
-byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
-executable for tests and comparison. Without `BLENDER` the carrier
-exercise still runs, as do the mesh and record controls if NumPy is
-available. With Blender, NumPy and the installed Via wheel the suite
+byte-identical GLBs and records on undo. Set `VIA_BIN` to select a
+compiler for tests and comparison. With the installed wheel the suite
 replays all 24 drawings, including the optional review checks.
+A successful `via pack check` validates an existing delivery. Run the
+drawing tests to check that the sources can make it again.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -229,16 +241,16 @@ can enter the same pack with no drawing or record.
 
 ## Reproduce the gallery
 
-Run from this folder. Use Blender 5.3 with its bundled Python and a
-displayed Godot 4.7 session. These optional tools stay outside Via.
+Run from this folder with the same Python environment as above and a
+displayed Godot 4.7 session. Only the capture step needs Godot.
 [Preview](viewer/preview.gd) imports the actual GLBs and uses the
 [inspection studio](viewer/capture.gd) with fixed cameras.
 No post-processing tool or downloaded input is needed.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P author.py -- build/cinder
-blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/meridian
-blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/rush
+python -m via.craft author.py build/cinder
+python -m via.craft meridian.py build/meridian
+python -m via.craft rush.py build/rush
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cinder "$PWD/build/cinder" meridian "$PWD/build/meridian" rush "$PWD/build/rush"
 ```
 
@@ -249,34 +261,34 @@ folders and pass the same drawing name before each folder to the viewer.
 
 ```sh
 for name in cathedral tourer banyan ship; do
-  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  python -m via.craft "$name.py" "build/$name"
   via pack check "build/$name/pack.toml"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cathedral "$PWD/build/cathedral" tourer "$PWD/build/tourer" banyan "$PWD/build/banyan" ship "$PWD/build/ship"
 
 for name in leviathan regalia shipyard locomotive door; do
-  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  python -m via.craft "$name.py" "build/$name"
   via pack check "build/$name/pack.toml"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- leviathan "$PWD/build/leviathan" regalia "$PWD/build/regalia" shipyard "$PWD/build/shipyard" locomotive "$PWD/build/locomotive"
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- door "$PWD/build/door"
 for name in excavator storefront powerkit pump; do
-  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  python -m via.craft "$name.py" "build/$name"
   via pack check "build/$name/pack.toml"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- excavator "$PWD/build/excavator" storefront "$PWD/build/storefront" powerkit "$PWD/build/powerkit" pump "$PWD/build/pump"
 
 for name in camera escape forklift; do
-  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  python -m via.craft "$name.py" "build/$name"
   via pack check "build/$name/pack.toml"
 done
 # For the apartment card, use the broken corner. Drop --swap for the intact room.
-blender -b --factory-startup --python-exit-code 1 -P interior.py -- build/interior --swap
+python -m via.craft interior.py build/interior --swap
 via pack check build/interior/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- camera "$PWD/build/camera" escape "$PWD/build/escape" interior "$PWD/build/interior" forklift "$PWD/build/forklift"
 
 for name in racer armour guitar typewriter; do
-  blender -b --factory-startup --python-exit-code 1 -P "$name.py" -- "build/$name"
+  python -m via.craft "$name.py" "build/$name"
   via pack check "build/$name/pack.toml"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- racer "$PWD/build/racer" armour "$PWD/build/armour" guitar "$PWD/build/guitar" typewriter "$PWD/build/typewriter"

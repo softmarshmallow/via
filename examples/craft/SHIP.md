@@ -13,7 +13,7 @@ From `examples/craft`, use the [Craft setup](README.md#make-one).
 [The drawing](ship.py) produces one static inspection model.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P ship.py -- build/ship
+python -m via.craft ship.py build/ship
 via pack check build/ship/pack.toml
 via pack list build/ship/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- ship "$PWD/build/ship"
@@ -29,11 +29,11 @@ and heading in your scene.
 ## Fit the storm sail
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P ship.py -- build/storm --edit
+python -m via.craft ship.py build/storm --edit
 via pack check build/storm/pack.toml
 python changes.py build/ship build/storm --protect main.course.lift.1
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- ship "$PWD/build/storm"
-BLENDER=blender python -m unittest -v test_gallery.Gallery.test_ship
+python -m unittest -v test_gallery.Gallery.test_ship
 ```
 
 Compare the two `close.webp` views. In `set_sail`, one curved surface
@@ -50,7 +50,7 @@ Try leaving one sheet tied to the old corner. This should fail before
 writing any files.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P ship.py -- build/broken --edit --miss-sheet
+python -m via.craft ship.py build/broken --edit --miss-sheet
 ```
 
 Remove `--miss-sheet` to retie it. In `inspect`, the two extremes along

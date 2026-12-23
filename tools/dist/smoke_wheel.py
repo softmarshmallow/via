@@ -110,9 +110,12 @@ def smoke_wheel(wheel, work):
     require(count and int(count[1]) >= 40, "Incomplete SDK suite")
     # Exercise the editable copy from this wheel, including the installed CLI.
     drawings = shutil.copytree(bundle / "examples/craft", work / "craft")
-    output = run(python, "-IB", "-c", CRAFT_CHECK, script("via"), "discover", "-v", "-s", drawings)
+    output = run(python, "-IB", "-c", CRAFT_CHECK, script("via"), "discover", "-v", "-s", drawings,
+                 timeout=1200)
     print(output, flush=True)
-    for case in ("test_parent_lift_and_undo", "test_command_selects_one_copy"):
+    require(" ... skipped" not in output, "Installed Craft tests must run without skips")
+    for case in ("test_parent_lift_and_undo", "test_command_selects_one_copy", "test_build_edit_restore",
+                 "test_carving", "test_crossed_strokes", "test_first_obstruction"):
         # The CLI can print diagnostics between the test name and the result.
         ran = any(line.startswith(case + " (") and " ... skipped" not in line for line in output.splitlines())
         require(ran, f"Missing installed Craft case {case}")

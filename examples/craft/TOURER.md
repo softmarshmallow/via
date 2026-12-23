@@ -11,7 +11,7 @@ the windscreen these pads define where the new coachwork can land.
 Use the [Craft setup](README.md#make-one) in `examples/craft`.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P tourer.py -- build/tourer
+python -m via.craft tourer.py build/tourer
 via pack check build/tourer/pack.toml
 via pack list build/tourer/pack.toml
 ```
@@ -34,12 +34,12 @@ The drawing uses millimetres, with +X to the car's left and +Y up.
 ## Fit the ivory roof
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P tourer.py -- build/closed --edit
+python -m via.craft tourer.py build/closed --edit
 via pack check build/closed/pack.toml
 via pack list build/closed/pack.toml
 python changes.py build/tourer build/closed --protect boot
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- tourer "$PWD/build/tourer" tourer "$PWD/build/closed"
-BLENDER=blender python -m unittest -v test_gallery.Gallery.test_tourer
+python -m unittest -v test_gallery.Gallery.test_tourer
 ```
 
 Compare the two `close.webp` images. Height increases from 1,259 to
@@ -53,7 +53,7 @@ Try a deliberate failure on its own. The markers stay put while the
 roof lifts 6 mm. The drawing rejects the gap before writing a pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P tourer.py -- build/gap --edit --lift 6
+python -m via.craft tourer.py build/gap --edit --lift 6
 ```
 
 The drawing checks exported triangles separately from Via's pack checks.

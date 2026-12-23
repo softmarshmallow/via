@@ -147,7 +147,7 @@ def notices(root, cache, target):
     ])
 
 
-def rust_notices(root, target, preamble=()):
+def rust_notices(root, target, preamble=(), *, wheel=False):
     licenses = root / "notices"
     licenses.mkdir(exist_ok=True)
     rust = Path(command("rustc", "--print", "sysroot")) / "share/doc/rust"
@@ -155,7 +155,7 @@ def rust_notices(root, target, preamble=()):
     shutil.copytree(rust / "licenses", licenses / "licenses")
     args = ["--locked", "--offline"]
     tree = command("cargo", "tree", *args, "--target", target, "-p", "via-cli", "-p", "via-terrain",
-                   "--prefix", "none", "--edges", "normal,build")
+                   *(["-p", "via-craft"] if wheel else []), "--prefix", "none", "--edges", "normal,build")
     used = {tuple(line.split()[:2]) for line in tree.splitlines()}
     metadata = json.loads(command("cargo", "metadata", *args, "--format-version", "1",
                                   "--filter-platform", target))
@@ -178,6 +178,10 @@ def rust_notices(root, target, preamble=()):
             shutil.copy2(path, dest)
         lines.append(f'{key} ({pkg["license"]})  notices/crates/{key}/')
     (root / "THIRD_PARTY_NOTICES").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+ARCHIVE_PROGRAMS = ("via", "via-terrain")
+WHEEL_PROGRAMS = (*ARCHIVE_PROGRAMS, "via-craft")
 
 
 # An explicit list excludes local stores, SDK environments, credentials and fetched models.
@@ -215,7 +219,7 @@ def copy_inputs(root, release, windows, extra=(), *, wheel=False):
         shutil.copyfile(src, dest)
     binary = root / "bin"
     binary.mkdir()
-    for prog in ("via", "via-terrain"):
+    for prog in WHEEL_PROGRAMS if wheel else ARCHIVE_PROGRAMS:
         file = prog + (".exe" if windows else "")
         shutil.copy2(release / file, binary / file)
 

@@ -1,41 +1,25 @@
 """Inspect paired Craft exports in the checkout and with the installed wheel."""
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from dataclasses import replace
 from functools import partial
-from importlib.util import find_spec
 from pathlib import Path
 
 from surfaces import report
+from test_gallery import review_library
 
 
-@unittest.skipUnless(
-    find_spec("numpy") and find_spec("via"),
-    "Install NumPy and libvia for surface review",
-)
 class Surfaces(unittest.TestCase):
     def setUp(self):
-        import via
-
-        if not sys.flags.isolated and os.getenv("VIA_TEST_SOURCE"):
-            from lib.review import surfaces as review
-        else:
-            try:
-                via.runtime_path()
-            except FileNotFoundError:
-                self.skipTest("Use the installed libvia wheel for surface review.")
-            review = via.library("review.surfaces")
-
         import numpy as np
         from shapes import Part
 
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.report = partial(report, review, self.folder)
+        self.report = partial(report, review_library("surfaces"), self.folder)
         self.plate = Part(
             "plate",
             "ink",

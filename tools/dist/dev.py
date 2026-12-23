@@ -88,9 +88,9 @@ def build(folder, requested):
         subprocess.run(["bash", "tools/dist/build_manylinux.sh", host.split("-")[0]], check=True)
     else:
         subprocess.run(["cargo", "build", "--release", "--locked", "-p", "via-cli", "-p",
-                        "via-terrain"], check=True)
+                        "via-terrain", "-p", "via-craft"], check=True)
     release = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / "release"
-    programs = {name + EXE: package.sha256(release / (name + EXE)) for name in ("via", "via-terrain")}
+    programs = {name + EXE: package.sha256(release / (name + EXE)) for name in package.WHEEL_PROGRAMS}
     inputs = dict(sources=sources, programs=programs, profile="release", rust=rust, options=options,
                   flags=fingerprint({k: os.getenv(k) for k in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")}))
     local = {"fingerprint": fingerprint(inputs), "inputs": inputs}

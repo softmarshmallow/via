@@ -11,7 +11,7 @@ on its own to try the same fitting in two different models.
 Use the [Craft setup](README.md#make-one) in this directory.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/powerkit
+python -m via.craft powerkit.py build/powerkit
 via pack check build/powerkit/pack.toml
 via pack list build/powerkit/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- powerkit "$PWD/build/powerkit"
@@ -26,8 +26,8 @@ along +X. The closed case and its folding motion are outside this study.
 ## Refit the upper bay
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/deep --edit
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/paddle --swap
+python -m via.craft powerkit.py build/deep --edit
+python -m via.craft powerkit.py build/paddle --swap
 python changes.py build/powerkit build/deep --protect impact.cell.body
 python changes.py build/powerkit build/paddle --protect hammer.collar
 python compare.py build/paddle/pack.toml hammer_cell hammer_tip impact_cell impact_tip charger_cell
@@ -52,11 +52,11 @@ Follow these decisions in [the drawing](powerkit.py).
 ## Share a fitting across independent packs
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/hammer --tool hammer
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/impact --tool impact
+python -m via.craft powerkit.py build/hammer --tool hammer
+python -m via.craft powerkit.py build/impact --tool impact
 via pack check build/hammer/pack.toml
 via pack check build/impact/pack.toml
-BLENDER=blender python -m unittest -v test_powerkit
+python -m unittest -v test_powerkit
 ```
 
 These separate assets, `hammer` and `impact`, have the same slide
@@ -80,9 +80,9 @@ Try each failure separately in an unused folder. Remove the last flag
 in each command to repair the drawing.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/key --jam
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/pinch --edit --pinch
-blender -b --factory-startup --python-exit-code 1 -P powerkit.py -- build/snag --swap --pinch
+python -m via.craft powerkit.py build/key --jam
+python -m via.craft powerkit.py build/pinch --edit --pinch
+python -m via.craft powerkit.py build/snag --swap --pinch
 ```
 
 1. A 2 mm sideways key error leaves the marker alone. The first

@@ -11,14 +11,14 @@ the moving crossing against the fixed door.
 Run from `examples/craft` with the [optional tools](README.md#reproduce-the-gallery).
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P cathedral.py -- build/cathedral
+python -m via.craft cathedral.py build/cathedral
 via pack check build/cathedral/pack.toml
 via pack list build/cathedral/pack.toml
-blender -b --factory-startup --python-exit-code 1 -P cathedral.py -- build/long --edit
+python -m via.craft cathedral.py build/long --edit
 via pack check build/long/pack.toml
 python changes.py build/cathedral build/long --protect west.front.panel0
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- cathedral "$PWD/build/cathedral" cathedral "$PWD/build/long"
-BLENDER=blender python -m unittest -v test_gallery.Gallery.test_cathedral
+python -m unittest -v test_gallery.Gallery.test_cathedral
 ```
 
 Open either `close.glb` directly. To place [the pack](README.md#from-a-fitting-to-a-building)
@@ -47,7 +47,7 @@ portal turn 90 degrees to face out of the transept.
 ## Break one bearing
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P cathedral.py -- build/miss --unseat
+python -m via.craft cathedral.py build/miss --unseat
 ```
 
 This must fail before writing the pack. Sliding the first right arch

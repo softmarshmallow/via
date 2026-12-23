@@ -16,7 +16,7 @@ bent body from the snout to the tail root, excluding the fan. The mouth
 opens towards model −X and +Z. The upper tail turns back over the head.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P leviathan.py -- build/leviathan
+python -m via.craft leviathan.py build/leviathan
 via pack check build/leviathan/pack.toml
 via pack list build/leviathan/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- leviathan "$PWD/build/leviathan"
@@ -32,11 +32,11 @@ An engine would supply actual illumination.
 ## Refit the crest
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P leviathan.py -- build/lean --edit
+python -m via.craft leviathan.py build/lean --edit
 via pack check build/lean/pack.toml
 python changes.py build/leviathan build/lean --protect head.jaw --protect tail.web
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- leviathan "$PWD/build/lean"
-BLENDER=blender python -m unittest -v test_leviathan
+python -m unittest -v test_leviathan
 ```
 
 Compare the amber ribs and the height of the first ray in the two
@@ -67,8 +67,8 @@ Both commands should stop before writing a model. Omit the last flag
 in each to repair the drawing.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P leviathan.py -- build/gap --edit --miss-root
-blender -b --factory-startup --python-exit-code 1 -P leviathan.py -- build/loose --loose-lamp
+python -m via.craft leviathan.py build/gap --edit --miss-root
+python -m via.craft leviathan.py build/loose --loose-lamp
 ```
 
 The first retains the new marker but leaves one root on the old section.

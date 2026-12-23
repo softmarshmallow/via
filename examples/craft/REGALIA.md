@@ -13,7 +13,7 @@ Start in `examples/craft` with the [Craft setup](README.md#make-one).
 [The drawing](regalia.py) uses millimetres, Y up and +Z forward.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P regalia.py -- build/regalia
+python -m via.craft regalia.py build/regalia
 via pack check build/regalia/pack.toml
 via pack list build/regalia/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- regalia "$PWD/build/regalia"
@@ -28,11 +28,11 @@ cuff centre measures +542 mm right, 180 mm forward and 921 mm up.
 ## Cut for a parade
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P regalia.py -- build/parade --edit
+python -m via.craft regalia.py build/parade --edit
 via pack check build/parade/pack.toml
 python changes.py build/regalia build/parade --protect waist.buckle
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- regalia "$PWD/build/parade"
-BLENDER=blender python -m unittest -v test_regalia
+python -m unittest -v test_regalia
 ```
 
 The two cuts at the top of the drawing set the shoulder offset, sleeve
@@ -55,7 +55,7 @@ mounts through Via, then restores and compares every file. Omit
 Try fitting the original binding to the larger left sleeve.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P regalia.py -- build/misfit --edit --misbind
+python -m via.craft regalia.py build/misfit --edit --misbind
 ```
 
 The wrist marker is still at the correct position. At the first sample,

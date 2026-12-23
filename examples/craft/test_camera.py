@@ -1,10 +1,30 @@
 """Try to fit the lens. A seated copy alone misses the blocked turn."""
 
+import unittest
 from importlib.util import find_spec
 
 import changes
 import compare
 from test_gallery import DrawingCase
+
+
+class PrintedMark(unittest.TestCase):
+    def test_crossed_strokes(self):
+        import numpy as np
+        from lettering import LETTERS, letter
+
+        for glyph in LETTERS:
+            with self.subTest(glyph=glyph):
+                points, faces = letter(glyph)
+                a, b, c = points[faces].transpose(1, 0, 2)
+                x1, y1 = (b - a).T
+                x2, y2 = (c - a).T
+                areas = (x1 * y2 - x2 * y1) / 2
+                self.assertTrue(np.all(areas > 0))
+                if glyph == "+":
+                    # Two horizontal half strokes and one vertical stroke.
+                    # Each axis spans four units plus a 0.38 cap at either end.
+                    self.assertAlmostEqual(areas.sum(), 2 * 4.76 * 0.76 - 0.76**2)
 
 
 class Camera(DrawingCase):

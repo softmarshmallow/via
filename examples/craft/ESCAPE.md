@@ -15,12 +15,12 @@ building. The numbered plaque, running bond, opening lights and folded
 channels are geometry. The metal reuses the [turned finish](../../ASSETS.md#craft).
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/escape
+python -m via.craft escape.py build/escape
 via pack check build/escape/pack.toml
 via pack list build/escape/pack.toml
 python compare.py build/escape/pack.toml foot head porch turn exit
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- escape "$PWD/build/escape"
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/flight --flight
+python -m via.craft escape.py build/flight --flight
 python compare.py build/flight/pack.toml foot head
 ```
 
@@ -40,13 +40,13 @@ crossings, 8 mm above their grate decks.
 ## Refit the assembly
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/rest --edit
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/foundry --swap
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/works --works
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/retracted --stow
+python -m via.craft escape.py build/rest --edit
+python -m via.craft escape.py build/foundry --swap
+python -m via.craft escape.py build/works --works
+python -m via.craft escape.py build/retracted --stow
 python changes.py build/escape build/rest --protect first.step6.spine
 python changes.py build/escape build/retracted
-BLENDER=blender python -m unittest -v test_escape
+python -m unittest -v test_escape
 ```
 
 - Follow `route` through `flight` and `platforms`. Ten 280 mm treads
@@ -70,9 +70,9 @@ BLENDER=blender python -m unittest -v test_escape
 Try each fault separately. All three must stop before export.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/loose --loose
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/short --short
-blender -b --factory-startup --python-exit-code 1 -P escape.py -- build/low --low
+python -m via.craft escape.py build/loose --loose
+python -m via.craft escape.py build/short --short
+python -m via.craft escape.py build/low --low
 ```
 
 `inspect` reads the grouped GLB triangles at each level. Sample two

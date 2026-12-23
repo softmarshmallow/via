@@ -13,7 +13,7 @@ Use the [Craft setup](README.md#make-one) in `examples/craft`. Start with
 the inspection model. This example has one authored level.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/meridian
+python -m via.craft meridian.py build/meridian
 via pack check build/meridian/pack.toml
 via pack list build/meridian/pack.toml
 ```
@@ -33,9 +33,9 @@ at −23°. The 40° clockwise turn about +Z carries all 36 `index.`
 parts, including the screw slots. The spindle, scale and mounts stay put.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/left --pointer -23
+python -m via.craft meridian.py build/left --pointer -23
 python changes.py build/meridian build/left --protect pivot.lock.east
-BLENDER=blender python -m unittest -v test_meridian
+python -m unittest -v test_meridian
 ```
 
 Look for `rotated` on every index part. Only origins away from the
@@ -52,7 +52,7 @@ and clamp follow the larger scale. Hold the telescope, grip and both
 grip anchors fixed. Run this first command on its own. It should fail.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/wide --radius 172
+python -m via.craft meridian.py build/wide --radius 172
 ```
 
 The lower washer now spans a cutout. The drawing stops before writing
@@ -60,11 +60,11 @@ over any prior output. In `ribs`, follow the outline for −30°. Add the
 wider bearing face with `--land`, leaving its long opening in place.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P meridian.py -- build/wide --radius 172 --land
+python -m via.craft meridian.py build/wide --radius 172 --land
 via pack check build/wide/pack.toml
 python changes.py build/meridian build/wide
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- meridian "$PWD/build/meridian" meridian "$PWD/build/wide"
-BLENDER=blender python -m unittest -v test_gallery.Gallery.test_meridian
+python -m unittest -v test_gallery.Gallery.test_meridian
 ```
 
 Compare the two `close.webp` images. Watch the clearance between the

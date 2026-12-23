@@ -41,7 +41,9 @@ the wheel's Python environment unless you explicitly configure another interpret
 ## Author an object offline
 
 Development wheels with `via.craft` can make a static object independently
-of a world. The published 1.0.0a2 wheel predates this module. Check the
+of a world. The installed Python runs the drawing. The wheel supplies
+the native geometry program, so no modelling application is required.
+The published 1.0.0a2 wheel predates this module. Check the
 installed files, especially when testing a same-version local build.
 
 ```python
@@ -54,7 +56,7 @@ craft.write_pack("build/arm", "arm", {"close": copy})
 ```
 
 Check the result with `via pack check build/arm/pack.toml`. For the editable
-drawings and optional Blender launcher, open
+drawings and `python -m via.craft` instructions, open
 `via.runtime_path() / "examples/craft/USAGE.md"`. Ordinary pack users
 need no authoring tools or construction records.
 

@@ -7,7 +7,6 @@ from math import ceil, cos, pi, sin, tau
 from pathlib import Path
 
 import numpy as np
-from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import encode, write_pack
@@ -38,16 +37,21 @@ def sweep(name, finish, path, guide, width, thickness, steps, sides, repeat=1, e
     points, normals, uv, faces = [], [], [], []
     for i in range(steps + 1):
         t = i / steps
-        centre = Vector(path(t))
-        along = (Vector(path(t + 0.0001)) - Vector(path(t - 0.0001))).normalized()
-        across = along.cross(Vector(guide(t))).normalized()
-        face = across.cross(along)
+        centre = np.asarray(path(t))
+        along = np.subtract(path(t + 0.0001), path(t - 0.0001))
+        across = np.cross(along, guide(t))
+        if not np.linalg.norm(across):
+            raise ValueError(f"{name} needs a guide across the curve at station {i}.")
+        along /= np.linalg.norm(along)
+        across /= np.linalg.norm(across)
+        face = np.cross(across, along)
         scale = end_scale if i in (0, steps) else 1
         for j in range(sides + 1):
             angle = tau * j / sides
             x, y = cos(angle), sin(angle)
-            points.append(tuple(centre + face * (thickness * scale * x) + across * (width * scale * y)))
-            normals.append(tuple((face * (x / thickness) + across * (y / width)).normalized()))
+            points.append(centre + face * (thickness * scale * x) + across * (width * scale * y))
+            normal = face * (x / thickness) + across * (y / width)
+            normals.append(normal / np.linalg.norm(normal))
             uv.append((t * repeat, j / sides))
             if i and j:
                 k = len(points) - 1
@@ -152,10 +156,10 @@ def handle(level, lift):
             t = 0.38 + j * 0.015
 
             # Each binding rides its own station. Only the bow and wrap bend.
-            rest = Vector(bow(t, REST_LIFT))
+            rest = np.array(bow(t, REST_LIFT))
 
             def cord(q, t=t, rest=rest):
-                return rest + Vector(up(t)) * (6.05 * cos(q * tau)) + Vector((0, 0, 8.2 * sin(q * tau)))
+                return rest + np.array(up(t)) * (6.05 * cos(q * tau)) + (0, 0, 8.2 * sin(q * tau))
 
             loop = sweep(
                 f"cord{j}",
@@ -195,8 +199,9 @@ def check_fit(model, receipt, narrow):
     for j in range(1, 9):
         course = tree(parts[f"row{j}"])
         for k, stake in enumerate(stakes):
-            centre = Vector(mould(k / STAKES, height(j), narrow))
-            out = Vector((centre.x, 0, centre.z)).normalized()
+            centre = np.array(mould(k / STAKES, height(j), narrow))
+            out = centre * (1, 0, 1)
+            out /= np.linalg.norm(out)
             inner, outer = (stake, course) if (j + k) % 2 == 0 else (course, stake)
             crossing = probe(inner, outer, centre - out * 12, centre + out * 12)
             if crossing is None:

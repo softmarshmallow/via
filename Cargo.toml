@@ -22,6 +22,8 @@ members = [
     # from the old workspace (docs/plan.md, "Carried over"; spec/protocol.md 8). It links the door
     # and the substrate, never the model.
     "crates/via-terrain",
+    # Offline authoring only. No engine or worker dependencies.
+    "crates/via-craft",
 ]
 
 [workspace.package]

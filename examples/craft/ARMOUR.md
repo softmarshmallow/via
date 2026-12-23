@@ -17,10 +17,10 @@ opposite side, so the right shoulder's +215 mm X reports as −215 mm
 in the pack. The origin lies under the centre of the stand.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P armour.py -- build/field
-blender -b --factory-startup --python-exit-code 1 -P armour.py -- build/award --custom
-blender -b --factory-startup --python-exit-code 1 -P armour.py -- build/broad --custom --edit
-blender -b --factory-startup --python-exit-code 1 -P armour.py -- build/lists --custom --edit --swap
+python -m via.craft armour.py build/field
+python -m via.craft armour.py build/award --custom
+python -m via.craft armour.py build/broad --custom --edit
+python -m via.craft armour.py build/lists --custom --edit --swap
 python changes.py build/award build/broad --protect helm.bowl.outer
 via pack check build/lists/pack.toml
 via pack list build/lists/pack.toml
@@ -63,8 +63,8 @@ Run each command separately. The drawing rejects both before writing
 a pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P armour.py -- build/raised --misfit
-blender -b --factory-startup --python-exit-code 1 -P armour.py -- build/coarse --coarse
+python -m via.craft armour.py build/raised --misfit
+python -m via.craft armour.py build/coarse --coarse
 ```
 
 A marker alone misses an 8 mm lift of the breast jewel. Even a single

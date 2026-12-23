@@ -1,15 +1,19 @@
-"""Export the companion drawings from scratch with the optional Blender executable."""
+"""Export the companion drawings from scratch using the active Python SDK."""
 
 import filecmp
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
+from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
+from unittest.mock import patch
 
 import changes
 import compare
+from _sdk import craft
 
 HERE = Path(__file__).resolve().parent
 
@@ -22,7 +26,29 @@ def storm_edit(before, after):
     return changes.compare(before, after, protected=fixed)
 
 
-@unittest.skipUnless(os.environ.get("BLENDER"), "Set BLENDER to replay the drawings")
+def run_drawing(script, *args):
+    """Keep the selected SDK in child processes, including a direct checkout run."""
+    command = [sys.executable, "-IB" if sys.flags.isolated else "-B", "-m", "via.craft"]
+    return subprocess.run(
+        [*command, HERE / (script + ".py"), *args],
+        env=dict(os.environ, PYTHONPATH=str(Path(craft.__file__).resolve().parents[2])),
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+
+
+def review_library(name):
+    """Use checkout libraries only when the test is running that checkout's SDK."""
+    import via
+
+    root = HERE.parents[1]
+    if not sys.flags.isolated and Path(via.__file__).resolve() == root / "sdk/python/via/__init__.py":
+        with patch.object(sys, "path", [str(root), *sys.path]):
+            return import_module("lib.review." + name)
+    return via.library("review." + name)
+
+
 class DrawingCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -31,21 +57,7 @@ class DrawingCase(unittest.TestCase):
 
     def draw(self, script, name, *args, rejection=None):
         folder = self.root / name
-        cmd = [
-            os.environ["BLENDER"],
-            "-b",
-            "--factory-startup",
-            "--python-exit-code",
-            "1",
-            "-P",
-            HERE / (script + ".py"),
-            "--",
-            folder,
-            *args,
-        ]
-        result = subprocess.run(
-            cmd, check=False, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
-        )
+        result = run_drawing(script, folder, *args)
         if rejection:
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(rejection, result.stdout)

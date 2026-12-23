@@ -12,7 +12,7 @@ height under the main axle. The tender travels with the engine in the pack.
 Use the [Craft setup](README.md#make-one) from this directory.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/locomotive --sweep
+python -m via.craft locomotive.py build/locomotive --sweep
 via pack check build/locomotive/pack.toml
 via pack list build/locomotive/pack.toml
 ```
@@ -43,14 +43,14 @@ Follow one side of the engine in the source.
 ## Refit and inspect
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/tall --edit --sweep
-blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/turned --angle 90
-blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/tank --tank
+python -m via.craft locomotive.py build/tall --edit --sweep
+python -m via.craft locomotive.py build/turned --angle 90
+python -m via.craft locomotive.py build/tank --tank
 python changes.py build/locomotive build/tall --protect boiler
 python changes.py build/locomotive build/turned --protect boiler
 python changes.py build/locomotive build/tank --protect drive.right.rod
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- locomotive "$PWD/build/locomotive" locomotive "$PWD/build/tall" locomotive "$PWD/build/turned" locomotive "$PWD/build/tank"
-BLENDER=blender python -m unittest -v test_locomotive
+python -m unittest -v test_locomotive
 ```
 
 The driving diameter grows from 1,290 to 1,420 mm and axle spacing from
@@ -61,8 +61,8 @@ outside the tender untouched. Omit the flags to restore the original.
 Try each error separately. Neither command should write a pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/miss --slip 9
-blender -b --factory-startup --python-exit-code 1 -P locomotive.py -- build/foul --edit --sweep --hanger 1710
+python -m via.craft locomotive.py build/miss --slip 9
+python -m via.craft locomotive.py build/foul --edit --sweep --hanger 1710
 ```
 
 A 9 mm rod slip leaves the markers alone. Four radial probes per eye

@@ -116,8 +116,16 @@ jobs:
 
       - name: Build the engine
         run: |
-          cargo build --locked -p via-cli -p via-terrain
-          cargo build --locked --release -p via-cli -p via-terrain
+          cargo build --locked -p via-cli -p via-terrain -p via-craft
+          cargo build --locked --release -p via-cli -p via-terrain -p via-craft
+
+      - name: Craft geometry on native and WASI
+        if: matrix.os == 'linux' && matrix.arch == 'x86_64'
+        shell: bash
+        run: |
+          rustup target add wasm32-wasip1
+          cargo build --locked --release -p via-craft --target wasm32-wasip1
+          python3 tools/craft_parity.py target/release/via-craft target/wasm32-wasip1/release/via-craft.wasm
 
       # The SDK's uv environment that crates/via-proto/src/probe.rs (venv_python) looks for:
       # sdk/python/.venv, Python 3.12, numpy. Made here so the probe tests below, which are

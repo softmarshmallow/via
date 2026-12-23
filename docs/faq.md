@@ -43,10 +43,10 @@ our worlds are stand-in shapes. (`example`, `vale`)
 **Do you generate assets?**
 Shown for authored objects. [Craft](charter.md#via-craft) is Via's optional offline authoring
 layer (R86). Start with the [hand mill](../examples/craft/README.md#make-one) in the checkout.
-Edit the drawing, rebuild the model in Blender and inspect the result without a world.
+Edit the drawing, rebuild the model in Python and inspect the result without a world.
 The [Craft SDK](../spec/craft.md) and [editable drawings](../examples/craft/USAGE.md) ship
 in development wheels from this checkout. The published 1.0.0a2 wheel predates Craft.
-Use `python -m via.craft` to run a trusted Blender drawing with the installed SDK.
+Use `python -m via.craft` to run a trusted drawing with the installed SDK.
 If you already have models, use them directly through a [pack](../spec/assets.md).
 
 **My assets are generated, so their size, pivot and facing are all over the place. Is that a problem?**

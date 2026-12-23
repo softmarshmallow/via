@@ -1,4 +1,4 @@
-"""Joint decisions over a probe reading. The drawings also test real Blender rays."""
+"""Joint decisions over a probe reading. The drawings also test real triangle queries."""
 
 import unittest
 from importlib.util import find_spec
@@ -96,7 +96,7 @@ class Access(unittest.TestCase):
         import numpy as np
         from shapes import Frame
 
-        # Stand in for Blender's surface test. Only coincident origins count here.
+        # Stand in for the triangle intersection test. Only coincident origins count here.
         self.faces = {
             name: np.array([[[x, 0, 0], [x, 1, 0], [x, 0, 1]]], float)
             for name, x in [("a", 0), ("b", 1), ("low", 3), ("high", 4), ("other", 4)]

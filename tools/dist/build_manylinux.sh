@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the wheel's two executables on a native Linux runner, from the repository root.
+# Build the wheel's three executables on a native Linux runner, from the repository root.
 set -euo pipefail
 
 arch=${1:?usage: bash tools/dist/build_manylinux.sh x86_64|aarch64}
@@ -39,8 +39,8 @@ export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=debuginfo
 export CARGO_TARGET_DIR=/tmp/target
 mkdir "$CARGO_HOME"
 cp -R /registry "$CARGO_HOME/registry"
-cargo build --locked --offline --release -p via-cli -p via-terrain
-install -m 755 /tmp/target/release/{via,via-terrain} /out/
+cargo build --locked --offline --release -p via-cli -p via-terrain -p via-craft
+install -m 755 /tmp/target/release/{via,via-terrain,via-craft} /out/
 BUILD
 
 # Inspect each executable independently, including binaries without a .so suffix.
@@ -56,7 +56,7 @@ machine, loader = {
 }[arch]
 allowed = {loader, "libc.so.6", "libdl.so.2", "libgcc_s.so.1", "libm.so.6",
            "libpthread.so.0", "librt.so.1"}
-for program in ("via", "via-terrain"):
+for program in ("via", "via-terrain", "via-craft"):
     path = f"target/release/{program}"
     elf = subprocess.check_output(["readelf", "-WhdV", path], text=True)
     if not re.search(rf"Machine:\s+{re.escape(machine)}\s*$", elf, re.MULTILINE):
@@ -75,4 +75,4 @@ PYTHON
 
 # Bind the packaging check to exactly the executables inspected above.
 cd target/release
-sha256sum via via-terrain > .via-manylinux-verified
+sha256sum via via-terrain via-craft > .via-manylinux-verified

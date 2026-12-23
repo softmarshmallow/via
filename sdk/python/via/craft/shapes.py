@@ -6,6 +6,8 @@ from math import cos, dist, hypot, isfinite, pi, radians, remainder, sin, tau
 
 import numpy as np
 
+from ._geometry import triangulate
+
 
 @dataclass
 class Part:
@@ -296,25 +298,12 @@ def make_part(name, finish, v, n, tex, faces, pos, axis="z", yaw=0):
     return Part(name, finish, points, normals, np.array(tex, float), np.array(faces), pos)
 
 
-def _mathutils(subject):
-    """Keep ordinary Python usable until an operation needs Blender."""
-    try:
-        import mathutils
-    except ImportError as exc:
-        raise RuntimeError(
-            f"{subject} needs Blender's mathutils. Run python -m via.craft drawing.py output."
-        ) from exc
-    return mathutils
-
-
 def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, yaw=0, steps=2, *, reverse_uv=False):
     """Bevel a closed XY contour with optional holes and extrude along Z.
 
     With a custom uv(x, y), reserve a narrow strip along the lower UV edge
     for returns and the back. Set reverse_uv to map both faces with uv.
     """
-    tools = _mathutils(name)
-
     # Explicit rolled edge profiles. The cap is triangulated after cutting.
     if not 0 < b < (hi - lo) * 0.5:
         raise ValueError(f"{name} needs a bevel smaller than half its thickness")
@@ -337,12 +326,13 @@ def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, y
     for loop in paths:
         ring = inset(loop, b)
         loops.append(list(range(len(xy), len(xy) + len(loop))))
-        xy.extend(tools.Vector(x) for x in ring)
-    verts, _, fs, _, _, orig = tools.geometry.delaunay_2d_cdt(
-        xy, [], [i if j == 0 else i[::-1] for j, i in enumerate(loops)], 1, 1e-6, True
-    )
-    if len(verts) != len(xy):
-        raise ValueError(f"{name} offset crossed an edge. Widen the cut or reduce its bevel.")
+        xy.extend(ring)
+    try:
+        verts, fs, orig = triangulate(xy, loops)
+    except ValueError as error:
+        raise ValueError(f"{name} offset failed. Widen the cut or reduce its bevel. {error}") from error
+    if any(group and (group[0] != 0 or len(group) > 2) for group in orig):
+        raise ValueError(f"{name} needs disjoint holes inside the cap. Check the bevel and cuts.")
     for s, z in [(1, hi), (-1, lo)]:
         start = len(v)
         for x, y in verts:
@@ -391,7 +381,6 @@ def plate(name, finish, path, lo, hi, b=0.3, holes=(), pos=(0, 0, 0), uv=None, y
 
 def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smooth=False, yaw=0):
     """Revolve a list of (distance along axis, radius) stations."""
-    Vector = _mathutils(name).Vector
 
     v, n, tex, f = [], [], [], []
     zmin = min(a for a, r in profile)
@@ -401,10 +390,10 @@ def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smoot
         for i in range(steps + 1):
             theta = tau * i / steps
             x, y = cos(theta), sin(theta)
-            normal = Vector((x * (c - a), y * (c - a), r - t)).normalized()
+            normal = (x * (c - a), y * (c - a), r - t)
             for z, h in [(a, r), (c, t)]:
                 v.append((x * h, y * h, z))
-                n.append(tuple(normal))
+                n.append(normal)
                 if a == c:
                     tex.append((x * h / 34 + 0.5, y * h / 34 + 0.5))
                 else:
@@ -415,17 +404,19 @@ def turn(name, finish, pos, profile, axis="z", steps=64, *, repeat=(1, 1), smoot
                     f.append((last, last + 2, last + 3))
                 if t:
                     f.append((last, last + 3, last + 1))
+    normals = np.asarray(n, dtype=float)
+    lengths = np.linalg.norm(normals, axis=1)
+    if not np.all(lengths > 0):
+        raise ValueError(f"{name} needs distinct consecutive profile stations.")
+    normals /= lengths[:, None]
     # Smooth shallow changes between strips while keeping shoulders sharp.
     if smooth:
-        stride = 2 * (steps + 1)
-        for j in range(1, len(profile) - 1):
-            for i in range(steps + 1):
-                a = j * stride + i * 2
-                b = a - stride + 1
-                p, q = Vector(n[a]), Vector(n[b])
-                if p.dot(q) > 0.886:
-                    n[a] = n[b] = tuple((p + q).normalized())
-    return make_part(name, finish, v, n, tex, f, pos, axis, yaw)
+        strips = normals.reshape(-1, steps + 1, 2, 3)
+        p, q = strips[1:, :, 0], strips[:-1, :, 1]
+        join = (p * q).sum(axis=-1) > 0.886
+        middle = p[join] + q[join]
+        p[join] = q[join] = middle / np.linalg.norm(middle, axis=1)[:, None]
+    return make_part(name, finish, v, normals, tex, f, pos, axis, yaw)
 
 
 def disk(name, finish, pos, lo, hi, r, b=0.28, axis="z", steps=48, **kw):

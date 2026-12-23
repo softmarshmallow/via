@@ -14,10 +14,10 @@ Use [Craft setup](README.md#make-one) in this directory. The
 the typist and the origin at desk height between the sides.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P typewriter.py -- build/desk
-blender -b --factory-startup --python-exit-code 1 -P typewriter.py -- build/proof --custom
-blender -b --factory-startup --python-exit-code 1 -P typewriter.py -- build/wide --custom --edit
-blender -b --factory-startup --python-exit-code 1 -P typewriter.py -- build/ledger --custom --edit --swap
+python -m via.craft typewriter.py build/desk
+python -m via.craft typewriter.py build/proof --custom
+python -m via.craft typewriter.py build/wide --custom --edit
+python -m via.craft typewriter.py build/ledger --custom --edit --swap
 via pack check build/ledger/pack.toml
 via pack list build/ledger/pack.toml
 python changes.py build/wide build/ledger --protect carriage.platen

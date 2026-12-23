@@ -12,7 +12,7 @@ The handle ends enter two sockets at a fixed height of 97 mm.
 Use the [Craft setup](README.md#make-one) in `examples/craft`.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/rush
+python -m via.craft rush.py build/rush
 via pack check build/rush/pack.toml
 via pack list build/rush/pack.toml
 python compare.py build/rush/pack.toml foot east west grip
@@ -25,14 +25,14 @@ Via's default axes, drawing +X becomes negative asset right.
 ## Raise the bow, then taper the body
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/high --lift 133
-blender -b --factory-startup --python-exit-code 1 -P rush.py -- build/narrow --lift 133 --narrow
+python -m via.craft rush.py build/high --lift 133
+python -m via.craft rush.py build/narrow --lift 133 --narrow
 via pack check build/narrow/pack.toml
 python compare.py build/narrow/pack.toml foot east west grip
 python changes.py build/rush build/high --protect base
 python changes.py build/high build/narrow --protect bow
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- rush "$PWD/build/rush" rush "$PWD/build/high" rush "$PWD/build/narrow"
-BLENDER=blender python -m unittest -v test_gallery.Gallery.test_rush
+python -m unittest -v test_gallery.Gallery.test_rush
 ```
 
 Compare the three `close.webp` images. The first edit raises the bow

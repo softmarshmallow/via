@@ -15,7 +15,7 @@ button. Y points towards the head and Z out of the soundboard. The
 preview rotates the camera to fit the long neck.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P guitar.py -- build/base
+python -m via.craft guitar.py build/base
 via pack check build/base/pack.toml
 via pack list build/base/pack.toml
 python compare.py build/base/pack.toml nut bridge
@@ -31,13 +31,13 @@ six strings and the inlays at all three distances.
 ## Recut the shoulders
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P guitar.py -- build/star --custom
-blender -b --factory-startup --python-exit-code 1 -P guitar.py -- build/single --custom --edit --swap
-blender -b --factory-startup --python-exit-code 1 -P guitar.py -- build/twin --custom --edit --double
+python -m via.craft guitar.py build/star --custom
+python -m via.craft guitar.py build/single --custom --edit --swap
+python -m via.craft guitar.py build/twin --custom --edit --double
 python changes.py build/star build/twin --protect head.inlay --protect neck.fret12
-blender -b --factory-startup --python-exit-code 1 -P guitar.py -- build/split --explode
+python -m via.craft guitar.py build/split --explode
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- guitar-explode "$PWD/build/split"
-BLENDER=blender python -m unittest -v test_guitar
+python -m unittest -v test_guitar
 ```
 
 * `--custom` replaces just the pearl diamond on the head with a star.
@@ -57,7 +57,7 @@ BLENDER=blender python -m unittest -v test_guitar
 
 ## Read the finished joins
 
-Try adding `--edit --misfit` to the first Blender command with a fresh
+Try adding `--edit --misfit` to the first drawing command with a fresh
 output folder. The marker stays put but the left foot lifts 2 mm. The
 drawing must refuse the export and tell you which foot to reseat.
 
@@ -70,12 +70,13 @@ the lip. A guard that fits the wide waist can cross itself at the
 narrow one. Check the second pickup on both. The neck has a separate
 facing test. A reversed D section can survive export faithfully.
 
-`skin` asks Blender to triangulate the border and the enclosed curves.
+`skin` sends the border, enclosed curves and free carving stations
+to Craft's [triangulator](../../spec/craft.md#6-offline-geometry).
 On the top those curves cut through. On the back they divide one skin
 between wood and inlaid rays. Each triangle has one owner. Use the
-source indices to lift the original points. Reusing the triangulator's
-rounded coordinates on one side of a joint left thousands of unmatched
-edges even though the copy passed pack inspection. Here every edge of
+source indices to lift the original points. Rounding the coordinates on
+one side of a joint can leave unmatched edges even when the copy passes
+pack inspection. Here every edge of
 the wooden shell, including the lining, must meet one reversed edge at
 exactly the same exported positions. The test moves one part of the
 sun by just 0.02 mm to break this agreement.

@@ -5,7 +5,8 @@ from math import isfinite
 
 import numpy as np
 from .changes import verify
-from .shapes import Frame, _mathutils
+from .shapes import Frame
+from ._geometry import Index
 
 
 def check_area(name, triangles, frame):
@@ -52,12 +53,8 @@ def geometry(model, receipt):
 
 
 def tree(triangles):
-    _mathutils("Triangle queries")
-    from mathutils.bvhtree import BVHTree
-
-    points = triangles.reshape(-1, 3)
-    faces = np.arange(len(points)).reshape(-1, 3)
-    return BVHTree.FromPolygons(points.tolist(), faces.tolist(), all_triangles=True)
+    """Build a two-sided index of triangles in the drawing frame."""
+    return Index(triangles)
 
 
 Crossing = namedtuple("Crossing", "pose moving fixed")
@@ -108,18 +105,16 @@ def probe(first, second, start, end):
     Cast back from each opposite end. A positive gap means separation in mm,
     negative means insertion. A missed face leaves the distance unknown.
     """
-    Vector = _mathutils("Joint probes").Vector
-
-    axis = Vector(end) - Vector(start)
-    length = axis.length
-    if not length:
-        raise ValueError("Give the probe two distinct endpoints.")
-    axis.normalize()
+    axis = np.asarray(end, float) - np.asarray(start, float)
+    length = np.linalg.norm(axis)
+    if not np.isfinite(length) or not length:
+        raise ValueError("Give the probe two distinct finite endpoints.")
+    axis /= length
     a = first.ray_cast(end, -axis, length)[0]
     b = second.ray_cast(start, axis, length)[0]
     if a is None or b is None:
         return None
-    return _Sample(a, b, (b - a).dot(axis))
+    return _Sample(a, b, float(np.dot(np.subtract(b, a), axis)))
 
 
 class Joints:

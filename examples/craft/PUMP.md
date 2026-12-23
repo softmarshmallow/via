@@ -16,7 +16,7 @@ The castings, bolted rings, clock faces and cabinet number are geometry.
 The paints reuse the original [turned finish](../../ASSETS.md#craft).
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P pump.py -- build/pump
+python -m via.craft pump.py build/pump
 via pack check build/pump/pack.toml
 via pack list build/pump/pack.toml
 python compare.py build/pump/pack.toml intake outlet west east
@@ -31,12 +31,12 @@ mounts locate the fixed lower flange of each valve.
 ## Two independent refits
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P pump.py -- build/bypass --edit
-blender -b --factory-startup --python-exit-code 1 -P pump.py -- build/powered --swap
+python -m via.craft pump.py build/bypass --edit
+python -m via.craft pump.py build/powered --swap
 python changes.py build/pump build/bypass --protect west.scroll --protect switch.box
 python changes.py build/pump build/powered --protect east.scroll
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- pump "$PWD/build/bypass" pump "$PWD/build/powered"
-BLENDER=blender python -m unittest -v test_pump
+python -m unittest -v test_pump
 ```
 
 - `--edit` moves the east bank 500 mm along the fixed headers. Its
@@ -64,8 +64,8 @@ The viewer uses matched framing. The engine chooses switching distances.
 Run each command separately. Both should fail before writing a pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P pump.py -- build/lift --lift
-blender -b --factory-startup --python-exit-code 1 -P pump.py -- build/foul --edit --crowd
+python -m via.craft pump.py build/lift --lift
+python -m via.craft pump.py build/foul --edit --crowd
 ```
 
 `inspect` reads the grouped GLB triangles at every level. Sample four

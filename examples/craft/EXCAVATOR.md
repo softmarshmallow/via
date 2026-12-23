@@ -12,7 +12,7 @@ ground below the turntable, +X forward, +Y up and +Z on the cab side.
 Use the [Craft setup](README.md#make-one) from this directory.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P excavator.py -- build/excavator
+python -m via.craft excavator.py build/excavator
 via pack check build/excavator/pack.toml
 via pack list build/excavator/pack.toml
 python compare.py build/excavator/pack.toml ring root wrist
@@ -28,13 +28,13 @@ gives −5,670 mm right, 0 front and 1,300 rise.
 ## Refit and inspect
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P excavator.py -- build/reach --edit
-blender -b --factory-startup --python-exit-code 1 -P excavator.py -- build/grade --swap
-blender -b --factory-startup --python-exit-code 1 -P excavator.py -- build/lift --edit --swap --wide --lift 10
+python -m via.craft excavator.py build/reach --edit
+python -m via.craft excavator.py build/grade --swap
+python -m via.craft excavator.py build/lift --edit --swap --wide --lift 10
 python changes.py build/excavator build/reach --protect cab.roof
 python changes.py build/excavator build/grade --protect stick.pin
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- excavator-wide "$PWD/build/excavator" excavator-wide "$PWD/build/lift"
-BLENDER=blender python -m unittest -v test_excavator
+python -m unittest -v test_excavator
 ```
 
 - **Reach.** Extend the forward box section by 780 mm. The stick,
@@ -71,8 +71,8 @@ against zero within 0.01 mm at every level.
 Run each command separately. Each should stop before writing the pack.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P excavator.py -- build/short --edit --short
-blender -b --factory-startup --python-exit-code 1 -P excavator.py -- build/miss --swap --misfit
+python -m via.craft excavator.py build/short --edit --short
+python -m via.craft excavator.py build/miss --swap --misfit
 ```
 
 The first retains the 2,290 mm reach limit on the longer stick cylinder.

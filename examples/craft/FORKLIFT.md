@@ -14,7 +14,7 @@ Its origin is at grade. The truck rolls towards negative right in
 [pack coordinates](../../spec/assets.md). Use asset `forklift`.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/truck
+python -m via.craft forklift.py build/truck
 via pack check build/truck/pack.toml
 via pack list build/truck/pack.toml
 python compare.py build/truck/pack.toml heel cargo axle
@@ -40,10 +40,10 @@ in its output folder.
 ## Change the attachment
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/wide --edit
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/drums --edit --swap --drums --steel
+python -m via.craft forklift.py build/wide --edit
+python -m via.craft forklift.py build/drums --edit --swap --drums --steel
 python changes.py build/truck build/wide --protect load.brace
-BLENDER=blender VIA_BIN=via python -m unittest -v test_forklift
+python -m unittest -v test_forklift
 ```
 
 - In `carriage`, `--edit` spreads the fork centres from 540 to 690 mm.
@@ -58,10 +58,10 @@ BLENDER=blender VIA_BIN=via python -m unittest -v test_forklift
 ## Try independently built parts
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/head --part carriage --edit --swap
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/load --part pallet --steel --drums
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/bay --part rack
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/head --check-load build/load
+python -m via.craft forklift.py build/head --part carriage --edit --swap
+python -m via.craft forklift.py build/load --part pallet --steel --drums
+python -m via.craft forklift.py build/bay --part rack
+python -m via.craft forklift.py build/head --check-load build/load
 ```
 
 These are separate packs with keys `carriage`, `pallet` and `rack`.
@@ -82,8 +82,8 @@ stop back to 43 mm. Missing required geometry makes the fit unknown.
 Try two raised stops on the same pallet. Run the failures separately.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/both --jam --stop
-blender -b --factory-startup --python-exit-code 1 -P forklift.py -- build/late --stop
+python -m via.craft forklift.py build/both --jam --stop
+python -m via.craft forklift.py build/late --stop
 ```
 
 The first command should report the right blade at −750 mm. Lower
@@ -96,7 +96,7 @@ blades now advance together in [travel order](CONSTRUCTION.md#which-part-hits-fi
 
 ```sh
 for pose in approach insert seat lift carry place deposit withdraw; do
-  blender -b --factory-startup --python-exit-code 1 -P forklift.py -- "build/$pose" --pose "$pose"
+  python -m via.craft forklift.py "build/$pose" --pose "$pose"
 done
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- forklift-pick "$PWD/build/approach" forklift-rack "$PWD/build/deposit" forklift-rack "$PWD/build/withdraw"
 ```

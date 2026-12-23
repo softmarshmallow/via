@@ -13,7 +13,7 @@ The [drawing](door.py) uses millimetres, Y up and +Z towards the viewer.
 Left and right are as seen from the front.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/door
+python -m via.craft door.py build/door
 via pack check build/door/pack.toml
 via pack list build/door/pack.toml
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- door "$PWD/build/door"
@@ -28,14 +28,14 @@ doors must supply its own moving bodies, controls and collision.
 ## Swing, press and refit
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/open --edit
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/turn --edit --press
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/vent --swap
+python -m via.craft door.py build/open --edit
+python -m via.craft door.py build/turn --edit --press
+python -m via.craft door.py build/vent --swap
 python changes.py build/door build/open --protect right.glass
 python changes.py build/open build/turn --protect left.plate
 python changes.py build/door build/vent
 godot --path viewer --script preview.gd --rendering-method gl_compatibility --audio-driver Dummy -- door "$PWD/build/turn" door "$PWD/build/vent"
-BLENDER=blender python -m unittest -v test_door
+python -m unittest -v test_door
 ```
 
 The lever turns 24° around its spindle in the leaf's XY plane.
@@ -58,7 +58,7 @@ unaffected parts and compares the restored files byte for byte.
 ## Catch a misplaced knuckle
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/misfit --edit --misfit
+python -m via.craft door.py build/misfit --edit --misfit
 ```
 
 The pin marker is still correct. The middle left knuckle sits 4 mm off
@@ -92,10 +92,10 @@ to check the other hand, or move the stand outside the sweep with
 `--stand -1200` and open both leaves. Omit the stand to undo.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/parked --stand -300
+python -m via.craft door.py build/parked --stand -300
 # Expected to fail before writing the pack.
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/blocked --stand -300 --edit
-blender -b --factory-startup --python-exit-code 1 -P door.py -- build/clear --stand -1200 --edit --right
+python -m via.craft door.py build/blocked --stand -300 --edit
+python -m via.craft door.py build/clear --stand -1200 --edit --right
 ```
 
 These are [ordered samples](CONSTRUCTION.md#which-part-hits-first)

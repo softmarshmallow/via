@@ -16,7 +16,7 @@ From the checkout root, use the SDK Python environment described in the setup gu
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
-cargo build --locked --release -p via-cli -p via-terrain
+cargo build --locked --release -p via-cli -p via-terrain -p via-craft
 cargo test -p via-proto -- --include-ignored
 sdk/python/.venv/bin/python tools/check_python.py
 sdk/python/.venv/bin/python -m unittest discover -s tools/dist

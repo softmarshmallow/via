@@ -95,7 +95,7 @@ jobs:
             # The offline license inventory resolves the full workspace for this target.
             host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
             cargo fetch --locked --target "$host"
-            cargo build --frozen --release -p via-cli -p via-terrain
+            cargo build --frozen --release -p via-cli -p via-terrain -p via-craft
           fi
       - name: Test installed workers and static GLB exports outside the checkout
         shell: bash
