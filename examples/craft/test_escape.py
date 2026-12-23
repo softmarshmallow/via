@@ -1,5 +1,7 @@
 """A stair that fits three walls. Inspect each delivered tier independently."""
 
+import os
+import sys
 from importlib.util import find_spec
 
 import changes
@@ -44,13 +46,19 @@ class Escape(DrawingCase):
             self.draw("escape", fault, "--" + fault, rejection=notice)
 
     def test_crossing_between_samples(self):
-        if not find_spec("via") or not find_spec("numpy"):
-            self.skipTest("Install libvia and NumPy for route review.")
+        if not find_spec("numpy"):
+            self.skipTest("Install NumPy for route review.")
+        if not sys.flags.isolated and os.getenv("VIA_TEST_SOURCE"):
+            from lib.review import geometry as geo
+        else:
+            if not find_spec("via"):
+                self.skipTest("Install libvia for route review.")
+            import via
+
+            geo = via.library("review.geometry")
         import escape
-        import via
         from fit import geometry
 
-        geo = via.library("review.geometry")
         model = self.draw("escape", "with_rest", "--edit")
         for level in ("close", "play", "far"):
             record = changes.load(model, level)

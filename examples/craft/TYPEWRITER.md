@@ -54,6 +54,15 @@ Allow at least 1 mm between neighbouring cup bounds in the same row.
 Try `--misfit` on a fitted machine. The unchanged marker cannot hide a
 2 mm lift. Remove the flag to seat the Q again.
 
+Try turning one roller by 1° about its local Y axis before placing
+it. The centre probe still passed in a ledger build with the right
+roller tilted, while one end entered the paper by 0.093 mm. The test
+also measures the closest roller vertex against the plane of the
+flat upper sheet on the desk and ledger machines. Use this check
+only where the paper is flat. As on the [visor](ARMOUR.md#fit-the-ornament),
+keep the samples under the fitting when reducing detail and measure
+the resulting copies independently.
+
 The close model has 88,323 triangles. Play drops the ticks and knob
 ribs and uses 53,167. Far omits lettering, reduces the typebar count
 and keeps all key seats in 33,912. The [camera](CAMERA.md) and this

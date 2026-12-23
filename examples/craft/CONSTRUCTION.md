@@ -471,11 +471,35 @@ way the lettering must face even if the source itself is wrong.
 
 ### What a surface count means
 
-An optional trial used [surface review](../surface-review/README.md)
-on one close export of each of the twenty drawings. Read the GLB and
-its [paired records](changes.py) through `fit.geometry`. Give each
-`review.surfaces.Face` the member name and triangle number within
-that member in this build. Keep the whole copy in one frame.
+Run [surfaces.py](surfaces.py) on one exported drawing. It uses the
+installed [surface review library](../../spec/static-review.md#4-competing-draw-faces).
+From this directory, after [making the mill](README.md#make-one), try
+
+```sh
+python surfaces.py build/mill
+python surfaces.py build/mill --level play --limit 2
+```
+
+Use the GLB with its [paired records](changes.py). The report identifies
+the file by SHA-256 and level. The command keeps all delivered triangles
+in one frame, including triangles within a single part or batch. It
+separates `same` and `opposed` by geometric winding. Each `pairs` total
+counts triangle pairs. For each direction the report shows the first
+five distinct pairs of owners in library traversal order and counts
+all matches for each retained pair.
+`omitted_pairs` counts triangle pairs outside those groups. Set `--limit`
+to another nonnegative group count, or zero for totals alone. The limit
+bounds the examples in the report. The search still indexes all faces.
+
+Each group has one witness. Read `first` and `second` as the owner and
+zero-based triangle number **within that owner in this build**. The
+point is a vertex of the overlap patch on the first triangle in µm.
+The area in mm² and separation in µm apply to this triangle pair only.
+Never sum areas as if they were disjoint. For example, stack two
+identical right triangles with 10 mm legs and one reversed copy in the same
+part. Expect one same-facing pair and two opposed pairs. Each witness
+has area 50 mm². Change the part name and reuse the old JSON. Expect
+an unknown result and a request to regenerate the pair.
 
 Rounding from the delivered positions directly to integer micrometres
 introduces up to half a micrometre per axis. Allow 1 µm per face for
@@ -484,19 +508,44 @@ The step between adjacent float32 values already reaches about 122 µm
 near the far end of the shipyard. A finer reporting grid cannot recover
 lost detail.
 
-With zero additional proximity allowance the trial found 25,584
-same-facing triangle pairs across ten drawings. The cathedral alone
-accounted for 20,125. Opposed pairs were counted separately. A known
-fault on the truck at deposit gave 108 same-facing pairs before refitting
-and zero after. These are unresolved candidates on the rounded grid.
-Many can refer to the same two members. Neither an overlap nor a zero
-count settles what a player sees.
+The search checks parallel triangles with positive common area and no
+extra proximity allowance. The rounding bounds sum to 2 µm, so every
+retained candidate is `unresolved`. Rounding can change slope or coverage.
+A zero count cannot establish clearance, contact or freedom from flicker.
+Where appropriate, [inspect the original shared frame](../surface-review/README.md)
+separately. Never discard distinct placements. A missing or stale copy,
+lost area, reversed triangle or unsupported numeric range stops this
+inspection with an error. Findings alone leave the command successful.
+
+On the original mill, look for `hearth` and `neck` under `same.groups`.
+The close copy gave 240 triangle pairs for that one joint. One witness
+points to a patch at Y = 115000 µm. Coordinates are exact fractions
+on the rounded model. Examine the joint in the drawing before deciding
+whether either part should yield. Compare the names across edits.
+Changing the tessellation can change both counts and triangle numbers.
+
+The [controls](test_surfaces.py) exercise the example adapter. Without
+it each drawing would need to bind owners to grouped geometry, guard
+the unit conversion and collect results. A screw on the [guitar](GUITAR.md)
+shared space with a pearl ray. Inspecting the named pair led the maker
+to move the screw. On the [forklift](FORKLIFT.md), a rack fault gave
+108 same-facing triangle pairs before refitting and zero after. By
+contrast, one close export per gallery drawing gave 25,584 same-facing
+candidates across ten of the 24 drawings. The cathedral alone accounted
+for 20,125. No count supplies a target for the maker.
 
 Keep this inspection optional. The [review library](../../lib/review/surfaces.py)
 already measures the patches. A mandatory pass would need to infer
 exposure and ownership from geometry alone. The maker decides which
 boundaries are shared and the host supplies rendering evidence
 ([R81 and R83](../../docs/doctrine.md)).
+
+This is the shared responsibility in [challenge 153](../../docs/challenges.md).
+Craft reads its own static copies and explains the results. The existing
+library computes the intersections. The maker chooses the repair, if any.
+Revisit the boundary when another drawing needs the same decision and
+removing the shared code would force the author to repeat it. Supplied
+models need no Craft records to work in a pack.
 
 ## Redesign a finished object
 

@@ -112,7 +112,8 @@ alone. The tests build afresh, compare individual parts and require
 byte-identical GLBs and records on undo. Set `VIA_BIN` to select an
 executable for tests and comparison. Without `BLENDER` the carrier
 exercise still runs, as do the mesh and record controls if NumPy is
-available. With Blender and NumPy enabled the suite replays all sixteen examples.
+available. With Blender, NumPy and the installed Via wheel the suite
+replays all 24 drawings, including the optional review checks.
 
 The optional [viewer](viewer/capture.gd) needs a display (tested with
 Godot 4.7). It imports each GLB directly, prepares mipmaps and writes
@@ -144,6 +145,25 @@ deliberately lowered bridge). Raising the bridge 100 mm puts it beyond
 the 160–240 mm sample window. That distance is unknown. Rays check both window centres and the
 feed down to the insert at 116 mm. These samples leave the space between
 rays, strength, arbitrary imports and moving clearances unverified.
+
+### Inspect competing draw surfaces
+
+After making the mill, run these commands with Python 3.12, NumPy and
+the [installed libvia wheel](../../docs/install.md) that supplies
+`via.library("review.surfaces")` (tested with 1.0.0a2).
+
+```sh
+python surfaces.py build/mill
+python surfaces.py build/mill --level play --limit 2
+```
+
+Use any of the 24 drawing folders and a level it actually exports.
+Keep the GLB and its matching JSON together. Start with `same.groups`
+in the report. Find the two named parts, inspect the witness and
+decide whether both finishes can draw together. Read `opposed`
+separately. The [measurement and its limits](CONSTRUCTION.md#what-a-surface-count-means)
+explain why a count alone cannot settle a visible defect. This read-only
+command is optional. It changes no model or pack check.
 
 ## A copy with the right plan and the wrong height
 

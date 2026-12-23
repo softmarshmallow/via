@@ -92,3 +92,14 @@ three lamp parts in the displayed pose. Other parts interpenetrate
 as static scenery. For instance, the road guard edges enter the rubber
 fork boots. Static measurements cannot establish suspension travel,
 steering clearance, rider fit, strength or safe operation.
+
+## Inspect the short tank
+
+Build with `--swap` alone as well as the longer conversion. The short
+scrambler exposed two folds in the narrow gold stripes near the shoulder.
+In `tank`, changing the three cross samples of `"rule"` back to eleven
+reproduces them on the close copy. The [test](test_racer.py) compares
+each stripe triangle with its smooth shading normals on close and play.
+Far omits the stripes. A deliberate back can share its front's normals,
+so this artistic check belongs to these two strips. The writer separately
+[preserves the maker's winding](CONSTRUCTION.md#preserve-a-face-through-export).

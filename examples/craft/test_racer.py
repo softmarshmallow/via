@@ -1,11 +1,43 @@
 """Preserve a local replacement while rebuilding a road twin as a scrambler."""
 
+from importlib.util import find_spec
+
 import changes
 import compare
 from test_gallery import DrawingCase
 
 
 class Oriole(DrawingCase):
+    def check_gold_strips(self, folder, receipt):
+        import numpy as np
+
+        level = receipt["level"]
+        model = (folder / f"{level}.glb").read_bytes()
+        doc, start = changes.verify(model, receipt)
+
+        def triples(index):
+            entry = doc["accessors"][index]
+            view = doc["bufferViews"][entry["bufferView"]]
+            dtype = {5126: "<f4", 5123: "<u2", 5125: "<u4"}[entry["componentType"]]
+            offset = start + view["byteOffset"]
+            raw = memoryview(model)[offset : offset + view["byteLength"]]
+            return np.frombuffer(raw, dtype).reshape(-1, 3)
+
+        # These smooth strips folded against their shading at the short tank's shoulder.
+        for name in ("tank.-1.rule", "tank.1.rule"):
+            with self.subTest(level=level, strip=name):
+                if level == "far":
+                    self.assertNotIn(name, receipt["triangles"])
+                    continue
+                span = receipt["triangles"][name]
+                mesh = doc["meshes"][span["mesh"]]["primitives"][0]
+                first = span["first"]
+                faces = triples(mesh["indices"])[first : first + span["count"]]
+                a, b, c = triples(mesh["attributes"]["POSITION"])[faces].astype(float).transpose(1, 0, 2)
+                normals = triples(mesh["attributes"]["NORMAL"])[faces].mean(axis=1, dtype=float)
+                alignment = (np.cross(b - a, c - a) * normals).sum(axis=1)
+                self.assertGreater(alignment.min(), 0, f"Refit the strip at triangle {alignment.argmin()}")
+
     def test_rebuild(self):
         base = self.draw("racer", "road")
         long = self.draw("racer", "long", "--edit")
@@ -44,7 +76,10 @@ class Oriole(DrawingCase):
             self.assertIn("side.1.wallet", protected)
             # The same wallet and the opposite number plate must survive the conversion.
             trail = changes.compare(c, d, protected=protected)
-            scrambler = changes.compare(changes.load(bare, level), d)
+            short = changes.load(bare, level)
+            if find_spec("numpy"):
+                self.check_gold_strips(bare, short)
+            scrambler = changes.compare(short, d)
             self.assertTrue(all(k.startswith(("tank.", "saddle.", "side.1.")) for k in scrambler["parts"]))
             self.assertEqual(trail["mounts"]["front"], {"moved_mm": [120, 40, 0]})
             self.assertTrue(trail["parts"]["lamp.cowl"]["removed"])
