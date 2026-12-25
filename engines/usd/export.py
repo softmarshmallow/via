@@ -1,16 +1,16 @@
-"""The OpenUSD export of a build directory (spec/build.md 15.4).
+"""The OpenUSD export of a build directory, `via-usd-1` (spec/usd.md).
 
     python3 engines/usd/export.py BUILD --out FILE [--pack DIR]
 
-Writes the whole build as one OpenUSD stage. FILE ends in .usdc or .usd (binary), .usda (text) or
-.usdz (one package holding the textures too). Python's standard library only. It reads the build
-directory and the pack files its manifest names, through the glTF export's reading functions. Exit 0
-written, 1 a build it cannot read (the reason on standard error), 2 a bad argument.
+Writes the whole build as an OpenUSD stage. FILE ends in .usdc or .usd (binary) or .usda (text), with
+the ground, the models and what else is large in the folder FILE.parts beside it, or in .usdz: one
+package. Python's standard library only. It reads the build directory and the pack files its manifest
+names, through the glTF export's reading functions. Exit 0 written, 1 a build it cannot read (the reason
+on standard error), 2 a bad argument.
 """
 
 import argparse
 import hashlib
-import io
 import json
 import os
 import re
@@ -18,11 +18,14 @@ import runpy
 import shutil
 import struct
 import sys
+import tempfile
 import zipfile
 from array import array
 from collections import Counter, namedtuple
+from contextlib import contextmanager
+from itertools import chain
 from math import fsum, sqrt  # not sum: its rounding changed in Python 3.12
-from operator import sub
+from operator import gt, sub
 from types import SimpleNamespace
 
 # Loaded by path: Python's isolated mode keeps neighbouring folders off the import path.
@@ -32,28 +35,82 @@ Refused, DEFAULT_COLOUR, LITTLE = gltf.Refused, gltf.DEFAULT_COLOUR, gltf.LITTLE
 
 LINE_WIDTH = 0.1  # metres: a feature's line, seen when a program shows guides
 CORD_WIDTH = 0.02  # metres: linear-spans.md leaves a cord's radius to its reader
-GLTF_TO_WORLD = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0]  # (x, z, -y) back to (x, y, z), build.md 10
+TILE = 8  # chunks along each side of the ground one file holds: a file each would be thousands
+SHADES = 64  # steps of tint between black and an asset's own colours
+
+# build.md 15.1's water, as the Godot loader draws it.
+WATER = (0.12, 0.3, 0.38)
+SHORE_GAP = 0.02  # metres
+
+# Every key of a build this export knows, by the table that holds it, as spec/usd.md 5 and 6 list them. After
+# the colon, the type of the `via:` attribute that keeps it; `*` is a table passed through unread, each value
+# by its own type. A key with no type becomes something else in the stage, or is left out.
+KEYS = {table: dict(key.partition(":")[::2] for key in keys.split()) for table, keys in {
+    "": "format:string id:string seed:string world engine frame chunks fields materials assets instances features"
+        " outputs meets meshes exports files run locations",
+    "engine": "epoch:int name:string",
+    "frame": "axes:string bearing:string chunk:double chunks:int[] datum:string extent:double[] posts:int[]"
+             " resolution:double unit:string",
+    "chunks[]": "at:int[] bounds:double[] count:int digest:string groups:int posts:int[] triangles:int features"
+                " footprints instances meshes neighbours weights",
+    "chunks[].weights.<field>": "file materials",
+    "fields.<field>": "max:double min:double posts:int[] role:string tags:string[] taxon:string type:string"
+                      " unit:string cover cut file",
+    "materials.<material>": "colour:double[] digest:string file:string params:* repeat:double",
+    "assets.<asset>": "bounds:double[] collision:string colour:double[] footprint:double2[] origin:double[]"
+                      " pack:string params:* primitive:string size:double[] solidity:string source:string"
+                      " stand_in:bool tags:string[] taxon:string triangles:int[] files mounts to_asset",
+    "assets.<asset>.mounts.<mount>": "connector:string at face rise",
+    "instances": "count:int face names scale tint x y z",
+    "meshes[]": "collides:bool surface:string triangles:int feature file material name",
+    "exports.<step>": "output:string folder",
+    "features[]": "attrs:* authority:string kind:string layer:string shape:string at name pieces points",
+    "footprints[]": "attrs:* authority:string kind:string layer:string instance pieces",
+    "meets[]": "a:string b:string connector_a:string connector_b:string face_a:int face_b:int gap:int turn:int"
+               " z_a:double z_b:double x y",
+}.items()}
+# The files of a build this export reads or leaves out for a reason.
+FILES = re.compile(r"(manifest|features|meets)\.json|(fields|weights|instances|meshes|export)/.+")
 
 
 # ------------------------------------------------------------------------------ names and values
 
 
-def prim_name(name):
-    """A name as a USD prim name, which holds letters, digits and `_` only. Any other character, and
-    a first digit, becomes `_x`, its hexadecimal code and `_`: `bays#r3` is `bays_x23_r3`. So does a
-    `_` that would read as the start of such a group, so no two names share a prim name."""
-    return re.sub(r"^[0-9]|[^A-Za-z0-9_]|_(?=x[0-9a-f]+[^A-Za-z0-9])", lambda m: f"_x{ord(m[0]):x}_", name)
+def prim_name(text):
+    """Any text as a USD name, which holds letters, digits and `_`. An id is one as it is. Elsewhere every
+    other character, and a first digit, becomes `_X`, its hexadecimal code and `_`: `a.b` is `a_X2E_b`. So
+    does a `_` that would read as the start of such a group, so no two texts share a name."""
+    return re.sub(r"^[0-9]|[^A-Za-z0-9_]|_(?=X[0-9A-F]+[^A-Za-z0-9])", lambda m: f"_X{ord(m[0]):X}_", text)
 
 
 def via_name(name):
-    """The name prim_name was given."""
-    return re.sub(r"_x([0-9a-f]+)_", lambda m: chr(int(m[1], 16)), name)
+    """The text prim_name was given."""
+    return re.sub(r"_X([0-9A-F]+)_", lambda m: chr(int(m[1], 16)), name)
 
 
-def titled(name):
-    """The prim name of a Via name, and the display name that keeps the original in view."""
-    prim = prim_name(name)
-    return prim, None if prim == name else name
+def steps(name):
+    """A name of a build (identity.md) as the steps of a path: `town.houses#lot_3` is town, houses, lot_3."""
+    return tuple(prim_name(step) for step in re.split("[.#]", name))
+
+
+def primvar(*names):
+    """Where a ground's mesh keeps a field, or a field's one material."""
+    path = [step for name in names for step in steps(name)]
+    if path[-1] == "indices":  # USD reads such a name as the index of another primvar
+        path[-1] = "_X69_ndices"
+    return ":".join(["primvars:via", *path])
+
+
+def file_name(table, name):
+    """The part that holds a thing, below the folder and without its ending. A name Windows keeps for a
+    device gets a `-`, as build.md 3.4 has it."""
+    return "/".join([table, *(re.sub(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])$", r"\1-", step, flags=re.I)
+                              for step in steps(name))])
+
+
+def signed(number):
+    """A whole number in a name, `n` for minus (identity.md 2.2)."""
+    return f"n{-number}" if number < 0 else str(number)
 
 
 def part(name, used):
@@ -70,7 +127,8 @@ def part(name, used):
 # A value type: its code in the binary form, how one number is stored, and numbers in one value.
 TYPES = {
     "bool": (1, "?", 1), "int": (3, "i", 1), "float": (8, "f", 1), "double": (9, "d", 1),
-    "string": (10, None, 1), "token": (11, None, 1), "asset": (12, None, 1), "matrix4d": (15, "d", 16),
+    "int64": (5, "q", 1), "string": (10, None, 1), "token": (11, None, 1), "asset": (12, None, 1),
+    "matrix4d": (15, "d", 16), "double2": (19, "d", 2),
     "float2": (20, "f", 2), "texCoord2f": (20, "f", 2), "double3": (23, "d", 3), "float3": (24, "f", 3),
     "point3f": (24, "f", 3), "normal3f": (24, "f", 3), "color3f": (24, "f", 3), "float4": (28, "f", 4),
 }
@@ -86,16 +144,18 @@ def raw(values):
 
 # ------------------------------------------------------------------------------ the text form
 
-# Text and Crate write the same layer. Prims open and close depth first, each prim's properties
-# before its children. A path is a string: `/world/looks/ground.outputs:surface`.
+# Text and Crate write the same layer. Prims open and close depth first. A path is a string:
+# `/world/looks/ground.outputs:surface`. `parts` leads from the layer to the folder of parts.
 
 
 class Text:
     """The text form (.usda), for reading and comparing small worlds."""
 
-    def __init__(self, file, world):
-        self.file, self.depth, self.path = file, 0, ""
-        for line in ("#usda 1.0", "(", '    defaultPrim = "%s"' % world, '    doc = "via engines/usd"',
+    ENDING = ".usda"
+
+    def __init__(self, file, main, parts):
+        self.file, self.depth, self.path, self.parts = file, 0, "", parts
+        for line in ("#usda 1.0", "(", f'    defaultPrim = "{main}"', '    doc = "via engines/usd"',
                      "    metersPerUnit = 1", '    upAxis = "Z"', ")"):
             self.line(line)
 
@@ -106,15 +166,22 @@ class Text:
         self.path += "/" + name
         rows = []
         for key, value in sorted(meta.items()):
-            if key == "references":
-                rows.append(f"    prepend references = <{value}>")
+            if value is None:
+                continue
+            if key == "inherits":
+                rows.append(f"prepend inherits = <{value}>")
+            elif key == "payload":
+                rows.append(f"prepend payload = {self.text('asset', value[0])}<{value[1]}>")
             elif key == "apiSchemas":
-                rows.append(f"    prepend apiSchemas = [{self.text('token', value)}]")
-            elif value is not None:
-                rows.append(f"    {key} = " + ("true" if value is True else self.text("string", value)))
+                rows.append(f"prepend apiSchemas = {self.text('token[]', value)}")
+            elif key == "variants":
+                rows += ["variants = {", *(f'    string {k} = "{v}"' for k, v in value.items()), "}",
+                         f"prepend variantSets = {self.text('string[]', value)}"]
+            else:
+                rows.append(f"{key} = " + ("true" if value is True else self.text("string", value)))
         head = f'{specifier} {schema} "{name}"' if schema else f'{specifier} "{name}"'
         self.file.write(b"\n")
-        for line in [head + " (", *rows, ")", "{"] if rows else [head, "{"]:
+        for line in [head + " (", *("    " + row for row in rows), ")", "{"] if rows else [head, "{"]:
             self.line(line)
         self.depth += 1
 
@@ -130,8 +197,24 @@ class Text:
             head = ")"
         self.line(head)
 
-    def rel(self, name, target):
-        self.line(f"rel {name} = <{target}>")
+    def rel(self, name, *targets, custom=False):
+        paths = ", ".join(f"<{path}>" for path in targets)
+        self.line(("custom " if custom else "") + f"rel {name}" + (
+            f" = [{paths}]" if len(targets) > 1 else f" = {paths}" if targets else ""))
+
+    def choose(self, group, choices):
+        """A variant set on the open prim: gives each choice's item while that choice is open."""
+        self.file.write(b"\n")
+        self.line(f'variantSet "{group}" = {{')
+        self.depth += 1
+        for name, item in choices.items():
+            self.line(f'"{name}" {{')
+            self.depth += 1
+            yield item
+            self.depth -= 1
+            self.line("}")
+        self.depth -= 1
+        self.line("}")
 
     def close(self):
         self.path = self.path.rpartition("/")[0]
@@ -150,7 +233,7 @@ class Text:
         _, code, size = TYPES[kind]
         if code is None:
             if kind == "asset":
-                return f"@{value}@"
+                return f"@@@{value}@@@" if "@" in value else f"@{value}@"
             return '"' + re.sub(r'[\\"]|[\x00-\x1f]', lambda m: "\\" + m[0] if m[0] in '\\"' else
                                 f"\\x{ord(m[0]):02x}", value) + '"'
         if kind == "matrix4d":
@@ -162,7 +245,7 @@ class Text:
     @staticmethod
     def number(code, value):
         """The shortest decimal that reads back as the same number."""
-        if code in "i?":
+        if code in "iq?":
             return str(int(value))
         if code == "d":
             text = repr(float(value))
@@ -209,25 +292,40 @@ def packed_ints(values):
     return lz4(bytes(out))
 
 
+def packed_floats(values):
+    """USD's coding of numbers that repeat: `t`, how many different ones there are, those, and each value's
+    place among them. None where it would save too little."""
+    bits = array("I", values.tobytes())
+    table = {}
+    places = array("i", (table.setdefault(b, len(table)) for b in bits))
+    if len(table) * 4 > len(places):
+        return None
+    data = packed_ints(places)
+    return b"t" + struct.pack("<I", len(table)) + raw(array("I", table)) + struct.pack("<Q", len(data)) + data
+
+
 class Crate:
     """The binary form (.usdc): crate version 0.8.0 of the USD Core Specification 1.0.1, 16.3. Values
     go to the file as they come, equal ones once; the tables that follow them stay in memory."""
 
+    ENDING = ".usdc"
     ARRAY, INLINED, PACKED = 1 << 63, 1 << 62, 1 << 61
-    ATTRIBUTE, PRIM, ROOT, RELATIONSHIP = 1, 6, 7, 8  # kinds of spec
+    ATTRIBUTE, PRIM, ROOT, RELATIONSHIP, VARIANT, VARIANT_SET = 1, 6, 7, 8, 10, 11  # kinds of spec
     SPECIFIERS = {"def": 0, "over": 1, "class": 2}
+    PREPEND, REPLACE = b"\x20", b"\x03"  # what a list does to the one a weaker layer has
 
-    def __init__(self, file, world):
-        self.file, self.at = file, 88
+    def __init__(self, file, main, parts):
+        self.file, self.at, self.parts = file, 88, parts
         file.write(bytes(88))  # the header, known at the end
         self.tokens = {";-)": 0}  # a property's name is a token index below zero, so 0 names nothing
         self.strings, self.fields, self.sets, self.values, self.paths = {}, {}, {}, {}, {}
         self.flat = array("i")  # the field sets, each ended by -1
         self.order, self.names, self.jumps = array("i"), array("i"), array("i")  # the path tree
         self.set_of, self.kind_of = array("i"), array("i")  # by path index
-        self.stack, self.path = [], ""
-        self._enter("", self.token(""), [
-            self.field("defaultPrim", self.inline(11, self.token(world))),
+        self.outside = {}  # prims of other files that payloads bring
+        self.stack = []
+        self._enter("", self._place("", self.token("")), [
+            self.field("defaultPrim", self.inline(11, self.token(main))),
             self.field("documentation", self.inline(10, self.string("via engines/usd"))),
             self.field("metersPerUnit", self.value("double", 1.0)),
             self.field("upAxis", self.inline(11, self.token("Z")))])
@@ -271,29 +369,43 @@ class Crate:
         code, number, size = TYPES[kind[:-2] if kind.endswith("[]") else kind]
         if kind.endswith("[]"):
             if number is None:
-                value = array("I", map(self.string if kind == "string[]" else self.token, value))
+                value = array("I", map(self.token if kind == "token[]" else self.string, value))
             count = struct.pack("<Q", len(value) // size)
             if not len(value):
                 return self.ARRAY | code << 48
-            if kind == "int[]" and len(value) >= 16:  # the format keeps shorter ones plain
-                data = packed_ints(value)
-                return self.store(code, count + struct.pack("<Q", len(data)) + data, self.ARRAY | self.PACKED)
+            if len(value) >= 16:  # the format keeps shorter ones plain
+                if kind == "int[]":
+                    data = packed_ints(value)
+                    return self.store(code, count + struct.pack("<Q", len(data)) + data, self.ARRAY | self.PACKED)
+                if kind == "float[]":
+                    data = packed_floats(value)
+                    if data:
+                        return self.store(code, count + data, self.ARRAY | self.PACKED)
             return self.store(code, count + raw(value), self.ARRAY)
         if number is None:
             return self.inline(code, self.string(value) if kind == "string" else self.token(value))
-        if size == 1 and number != "d":
+        if size == 1 and number not in "dq":
             return self.inline(code, int.from_bytes(struct.pack("<" + number, value), "little"))
         return self.store(code, struct.pack(f"<{size}{number}", *(value if size > 1 else [value])))
+
+    def listed(self, code, how, *items):
+        return self.store(code, how + struct.pack("<Q", len(items)) + b"".join(items))
+
+    def paths_value(self, how, *paths):
+        return self.listed(34, how, *(struct.pack("<I", self.target(path)) for path in paths))
 
     def tokens_value(self, indexes):
         return self.store(41, struct.pack("<Q", len(indexes)) + raw(array("I", indexes)))
 
     # Prims and properties.
 
-    def _enter(self, path, token, fields):
-        self.stack.append(SimpleNamespace(place=self._place(path, token), last=None, fields=fields,
-                                          properties=[], children=[]))
-        self.path = path
+    def _enter(self, path, place, fields):
+        self.stack.append(SimpleNamespace(path=path, place=place, last=None, fields=fields, properties=[],
+                                          children=[]))
+
+    @property
+    def path(self):
+        return self.stack[-1].path
 
     def _place(self, path, token):
         """Add a name to the tree under the open prim. A jump is how far the next sibling lies when the
@@ -325,18 +437,39 @@ class Crate:
         if schema:
             fields.append(self.field("typeName", self.inline(11, self.token(schema))))
         for key, value in sorted(meta.items()):
-            if key == "references":  # one, prepended: no file, a path, no time offset, no custom data
-                item = struct.pack("<IIddQ", self.string(""), self.target(value), 0, 1, 0)
-                value = self.store(35, b"\x20" + struct.pack("<Q", 1) + item)
+            if value is None:
+                continue
+            if key == "inherits":
+                key, value = "inheritPaths", self.paths_value(self.PREPEND, value)
+            elif key == "payload":  # a file and a prim in it, with no time offset
+                self.outside[value[1]] = None
+                value = self.listed(55, self.PREPEND, struct.pack("<IIdd", self.string(value[0]),
+                                                                  self.target(value[1]), 0, 1))
             elif key == "apiSchemas":
-                value = self.store(32, b"\x20" + struct.pack("<QI", 1, self.token(value)))
-            elif value is not None:
+                value = self.listed(32, self.PREPEND, *(struct.pack("<I", self.token(api)) for api in value))
+            elif key == "variants":
+                sets = [struct.pack("<I", self.string(group)) for group in value]
+                fields += [
+                    self.field("variantSetChildren", self.tokens_value([self.token(group) for group in value])),
+                    self.field("variantSetNames", self.listed(33, self.PREPEND, *sets))]
+                key, value = "variantSelection", self.store(45, struct.pack("<Q", len(value)) + b"".join(
+                    struct.pack("<II", self.string(group), self.string(choice)) for group, choice in value.items()))
+            else:
                 value = self.value("bool" if value is True else "string" if key == "displayName" else "token", value)
-            if value is not None:
-                fields.append(self.field(key, value))
-        token = self.token(name)
+            fields.append(self.field(key, value))
+        token, path = self.token(name), f"{self.path}/{name}"
         self.stack[-1].children.append(token)
-        self._enter(f"{self.path}/{name}", token, fields)
+        self._enter(path, self._place(path, token), fields)
+
+    def choose(self, group, choices):
+        """A variant set on the open prim: gives each choice's item while that choice is open."""
+        self._spec(self._place(None, self.token(f"{{{group}=}}")), [
+            self.field("variantChildren", self.tokens_value([self.token(name) for name in choices]))],
+            self.VARIANT_SET)
+        for name, item in choices.items():  # a name differs between choices, so its path here need not say which
+            self._enter(self.path, self._place(None, self.token(f"{{{group}={name}}}")), [])
+            yield item
+            self.close(self.VARIANT)
 
     def _property(self, name, fields, kind):
         token = self.token(name)
@@ -356,24 +489,24 @@ class Crate:
         if value is not None:
             fields.append(self.field("default", self.value(kind, value)))
         if connect is not None:
-            fields.append(self.field("connectionPaths", self._explicit(connect)))
+            fields.append(self.field("connectionPaths", self.paths_value(self.REPLACE, connect)))
         self._property(name, fields, self.ATTRIBUTE)
 
-    def rel(self, name, target):
-        self._property(name, [self.field("variability", self.inline(44, 1)),
-                              self.field("targetPaths", self._explicit(target))], self.RELATIONSHIP)
+    def rel(self, name, *targets, custom=False):
+        fields = [self.field("variability", self.inline(44, 1))]
+        if custom:
+            fields.append(self.field("custom", self.inline(1, 1)))
+        if targets:
+            fields.append(self.field("targetPaths", self.paths_value(self.REPLACE, *targets)))
+        self._property(name, fields, self.RELATIONSHIP)
 
-    def _explicit(self, path):
-        return self.store(34, b"\x03" + struct.pack("<QI", 1, self.target(path)))
-
-    def close(self):
+    def close(self, kind=None):
         prim = self.stack.pop()
         if prim.properties:
             prim.fields.append(self.field("properties", self.tokens_value(prim.properties)))
         if prim.children:
             prim.fields.append(self.field("primChildren", self.tokens_value(prim.children)))
-        self._spec(prim.place, prim.fields, self.PRIM if self.stack else self.ROOT)
-        self.path = self.path.rpartition("/")[0]
+        self._spec(prim.place, prim.fields, kind or (self.PRIM if self.stack else self.ROOT))
 
     # The file's tail: six tables, then where each is.
 
@@ -382,9 +515,14 @@ class Crate:
         self.at += len(data)
 
     def finish(self):
+        for path in self.outside:
+            if self.set_of[self.paths[path]] < 0:
+                self._place(path, self.token(path[1:]))
         self.close()
-        if -1 in self.set_of:
-            raise ValueError("a path is pointed at and never written")
+        held = array("i", (k for k, fields in enumerate(self.set_of) if fields >= 0))
+        for path, k in self.paths.items():
+            if self.set_of[k] < 0 and path not in self.outside:
+                raise ValueError(f"{path} is pointed at and never written")
 
         def count(values):
             return struct.pack("<Q", len(values))
@@ -403,8 +541,8 @@ class Crate:
              + sized(lz4(raw(array("Q", (value for _, value in self.fields)))))),
             ("FIELDSETS", count(self.flat) + ints(self.flat)),
             ("PATHS", count(self.order) * 2 + ints(self.order) + ints(self.names) + ints(self.jumps)),
-            ("SPECS", count(self.set_of) + ints(array("i", range(len(self.set_of)))) + ints(self.set_of)
-             + ints(self.kind_of)),
+            ("SPECS", count(held) + b"".join(ints(array("i", column)) for column in (
+                held, (self.set_of[k] for k in held), (self.kind_of[k] for k in held)))),
         ]
         places = []
         for name, data in sections:
@@ -430,28 +568,61 @@ def place(stage, at=None, turn=None, scale=None, matrix=None):
     if turn is not None:
         ops.append(("float3", "xformOp:rotateXYZ", (0.0, 0.0, turn)))
     if scale is not None:
-        ops.append(("float3", "xformOp:scale", (scale, scale, scale)))
+        ops.append(("float3", "xformOp:scale", scale))
     for op in ops:
         stage.attr(*op)
     stage.attr("token[]", "xformOpOrder", [name for _, name, _ in ops], uniform=True)
 
 
-def facts(stage, values):
-    """What Via knows about a prim, as attributes named `via:`: text, or JSON for anything deeper."""
-    for key, value in values.items():
-        if value is None:
-            continue
-        if isinstance(value, bool):
-            stage.attr("bool", f"via:{key}", value, custom=True)
-        elif isinstance(value, int):
-            stage.attr("int", f"via:{key}", value, custom=True)
-        elif isinstance(value, float):
-            stage.attr("float", f"via:{key}", value, custom=True)
-        elif isinstance(value, str):
-            stage.attr("string", f"via:{key}", value, custom=True)
-        else:
-            stage.attr("string", f"via:{key}", json.dumps(value, sort_keys=True, separators=(",", ":"),
-                                                          ensure_ascii=False), custom=True)
+def flat(kind, value):
+    """A list from a build's JSON as an attribute of that type takes it: one run of numbers."""
+    code, size = TYPES[kind[:-2]][1:]
+    if code is None:
+        return value
+    return array("B" if code == "?" else code, value if size == 1 else chain.from_iterable(value))
+
+
+def keep(stage, name, value):
+    """What Via passes through unread, by the type of each value (spec/usd.md 4)."""
+    if value is None:
+        return
+    if isinstance(value, dict) and value:
+        for key in sorted(value):
+            keep(stage, f"{name}:{prim_name(key)}", value[key])
+        return
+    rows = value if isinstance(value, list) else [value]
+    kinds, kind = {type(v) for v in rows}, None
+    if len(kinds) == 1:
+        kind = {bool: "bool", int: "int", float: "double", str: "string"}.get(*kinds)
+    elif kinds == {int, float} and all(float(v) == v for v in rows):
+        kind = "double"
+    if kind == "int" and not -(1 << 31) <= min(rows) <= max(rows) < 1 << 31:
+        kind = "int64" if -(1 << 63) <= min(rows) <= max(rows) < 1 << 63 else None
+    if kind is None:
+        kind, value = "string", json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    elif rows is value:
+        kind, value = kind + "[]", flat(kind + "[]", value)
+    stage.attr(kind, name, value, custom=True)
+
+
+def nest(stage, rows, schema="", specifier="def", kind=None):
+    """For each (path, item), sorted by path: opens the prims above the last step, the groups, and gives
+    that step and the item. The caller opens and closes the item's own prim."""
+    inside, last = [], ()
+    for path, item in sorted(rows, key=lambda row: row[0]):
+        if last and path[: len(last)] == last or not all(path):
+            raise Refused(f"{'/'.join(path)}: two names of this build have one path, or a name is also a group")
+        shared = 0
+        while shared < min(len(inside), len(path) - 1) and inside[shared] == path[shared]:
+            shared += 1
+        for _ in inside[shared:]:
+            stage.close()
+        for step in path[shared:-1]:
+            stage.open(step, schema, specifier, kind=kind)
+        inside, last = list(path[:-1]), path
+        yield path[-1], item
+    for _ in inside:
+        stage.close()
 
 
 def box(points, margin=0.0):
@@ -459,17 +630,13 @@ def box(points, margin=0.0):
     return array("f", [min(points[k::3]) - margin for k in range(3)] + [max(points[k::3]) + margin for k in range(3)])
 
 
-def mesh(stage, name, points, corners, look, normals=None, colours=None, shades=None, uvs=(), double_sided=False,
-         at=None, label=None):
-    """A triangle mesh. Without normals USD draws each face flat, as glTF does. `colours` holds one for
-    each vertex, or with `shades`, each vertex's place among them."""
+def surface(stage, points, corners, normals=None, colours=None, shades=None, uvs=(), double_sided=False):
+    """In the open Mesh prim: its triangles. Without normals USD draws each face flat, as glTF does.
+    `colours` holds one for each vertex, or with `shades`, each vertex's place among them."""
     if normals is not None and level(points, normals):
         normals = None
-    stage.open(name, "Mesh", apiSchemas="MaterialBindingAPI", displayName=label)
-    stage.rel("material:binding", look)
     if double_sided:
         stage.attr("bool", "doubleSided", True, uniform=True)
-    stage.attr("float3[]", "extent", box(points))
     stage.attr("int[]", "faceVertexCounts", array("i", [3]) * (len(corners) // 3))
     stage.attr("int[]", "faceVertexIndices", corners)
     if normals is not None:
@@ -482,9 +649,26 @@ def mesh(stage, name, points, corners, look, normals=None, colours=None, shades=
     for key, values in uvs:
         stage.attr("texCoord2f[]", f"primvars:{key}", values, interpolation="vertex")
     stage.attr("token", "subdivisionScheme", "none", uniform=True)
-    if at is not None:
-        place(stage, at)
+
+
+def mesh(stage, name, points, corners, look=None, label=None, body=None, guide=False, fields=(), **shape):
+    """A Mesh prim. `body`: things bump into it, as it is (`none`) or as its hull (`convexHull`)."""
+    apis = ["MaterialBindingAPI"] if look else []
+    stage.open(name, "Mesh", apiSchemas=apis + (BODY if body else []) or None, displayName=label)
+    if look:
+        stage.rel("material:binding", look)
+    if body:
+        stage.attr("token", "physics:approximation", body, uniform=True)
+    if guide:
+        stage.attr("token", "purpose", "guide", uniform=True)
+    stage.attr("float3[]", "extent", box(points))
+    surface(stage, points, corners, **shape)
+    for key, values in fields:
+        stage.attr("float[]", key, values, interpolation="vertex")
     stage.close()
+
+
+BODY = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
 
 
 def level(points, normals):
@@ -512,10 +696,12 @@ def lines(stage, runs, width, closed=False, colour=None):
 Link = namedtuple("Link", "node output")  # an input read from another shader of the same material
 
 
-def look(stage, name, inputs, nodes=(), label=None):
+def look(stage, name, inputs, nodes=(), about=None, label=None):
     """A material: a UsdPreviewSurface with `inputs`, and the shaders those read."""
     stage.open(name, "Material", displayName=label)
     path = stage.path
+    if about:
+        about()
     stage.attr("token", "outputs:surface", connect=f"{path}/surface.outputs:surface")
     for node, shader, given, output in [("surface", "UsdPreviewSurface", inputs, ("token", "surface")), *nodes]:
         stage.open(node, "Shader")
@@ -536,29 +722,47 @@ def plain(colour, roughness=1.0, metallic=0.0):
     return [("color3f", "diffuseColor", colour), ("float", "metallic", metallic), ("float", "roughness", roughness)]
 
 
-VERTEX_COLOUR = ("vertex_colour", "UsdPrimvarReader_float3", [("string", "varname", "displayColor")],
-                 ("float3", "result"))
+def reader(node, kind, name):
+    """The shader that reads a mesh's own values by name."""
+    return node, f"UsdPrimvarReader_{kind}", [("string", "varname", name)], (kind, "result")
+
+
+VERTEX_COLOUR = reader("vertex_colour", "float3", "displayColor")
+
+
+class Paint(namedtuple("Paint", "path kind name colour rows")):
+    """A colour of an asset that its tints restate: `colour` times each of `rows`, both 1 at most."""
+
+    def put(self, stage, tint=1.0, **how):
+        stage.attr(self.kind, self.name, self.at(tint), **how)
+
+    def at(self, tint):
+        colour = [min(1.0, c * tint) for c in self.colour]
+        values = array("f", (min(1.0, v * colour[k % 3]) for k, v in enumerate(self.rows)))
+        return values + array("f", [1.0]) if self.kind == "float4" else values
 
 
 # ------------------------------------------------------------------------------ model files
 
 
 class Images:
-    """The pictures of every model, each kept once, under its name and a digest of its bytes."""
+    """The pictures of every model and material, each written once, under its name and a digest."""
 
-    def __init__(self):
-        self.files, self.names = {}, {}
+    def __init__(self, folder):
+        self.folder, self.names = folder, {}
 
     def add(self, name, data):
-        """The picture's path beside the stage, or None when USD programs do not all read its format."""
+        """The picture's file in the folder of parts, or None when USD programs do not all read its kind."""
         kind = ".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg" if data[:3] == b"\xff\xd8\xff" else None
         if kind is None:
             return None
         digest = hashlib.blake2b(data, digest_size=6).hexdigest()
         if digest not in self.names:
             self.names[digest] = f"textures/{re.sub('[^A-Za-z0-9]+', '_', name)}_{digest}{kind}"
-            self.files[self.names[digest]] = data
-        return "./" + self.names[digest]
+            os.makedirs(os.path.join(self.folder, "textures"), exist_ok=True)
+            with open(os.path.join(self.folder, self.names[digest]), "wb") as f:
+                f.write(data)
+        return self.names[digest]
 
 
 class Model:
@@ -639,27 +843,52 @@ class Model:
         below = {c for n in nodes for c in n.get("children", [])}
         return [k for k in range(len(nodes)) if k not in below]
 
+    def solid(self, matrix):
+        """Every triangle at once, taken by `matrix` out of the file's axes: points, each kept once, and
+        corners."""
+        known, corners = {}, array("i")
+        todo = [(r, matrix) for r in reversed(self.roots())]
+        while todo:
+            index, above = todo.pop()
+            n = self.doc["nodes"][index]
+            m = times(above, self.local(n)) if self.local(n) else above
+            for p in self.doc["meshes"][n["mesh"]]["primitives"] if "mesh" in n else ():
+                xyz = self.numbers(p["attributes"]["POSITION"])
+                order = self.corners(p, len(xyz) // 3)
+                if order is not None:
+                    places = [known.setdefault(tuple(m[r] * x + m[r + 1] * y + m[r + 2] * z + m[r + 3]
+                                                     for r in (0, 4, 8)), len(known))
+                              for x, y, z in zip(xyz[0::3], xyz[1::3], xyz[2::3])]
+                    corners.extend(places[v] for v in order)
+            todo += [(c, m) for c in reversed(n.get("children", []))]
+        return array("f", chain.from_iterable(known)), corners
+
+    @staticmethod
+    def local(n):
+        """A node's own transform as a 3 by 4 matrix, or None."""
+        if "matrix" in n:
+            return [n["matrix"][4 * c + r] for r in range(3) for c in range(4)]  # it comes column by column
+        if any(k in n for k in ("translation", "rotation", "scale")):
+            return trs(n.get("translation", (0, 0, 0)), n.get("rotation", (0, 0, 0, 1)), n.get("scale", (1, 1, 1)))
+        return None
+
     # Writing.
 
-    def write(self, stage, matrix, tint=1.0):
-        """In the open prim: the materials in use under `looks`, and the nodes under `model`, whose
-        matrix takes the file's axes to the stage's."""
+    def looks(self, stage, names, paints):
+        """The materials in use, in the open prim: each one's path by look_of's answer."""
         used, todo = {}, list(self.roots())
         while todo:
             node = self.doc["nodes"][todo.pop()]
             todo += node.get("children", [])
             for p in self.doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else ():
                 used[self.look_of(p)] = None
-        names = set()
-        stage.open("looks", "Scope")
-        for key in sorted(used, key=repr):
-            used[key] = self.material(stage, names, *key, tint)
-        stage.close()
-        stage.open("model", "Xform")
-        place(stage, matrix=matrix)
+        return {key: self.material(stage, names, paints, *key) for key in sorted(used, key=repr)}
+
+    def nodes(self, stage, name, looks, paints):
+        stage.open(name, "Xform")
         names = set()
         for r in self.roots():
-            self.node(stage, r, names, used, tint)
+            self.node(stage, r, names, looks, paints)
         stage.close()
 
     def look_of(self, primitive):
@@ -687,24 +916,22 @@ class Model:
             values = rgb
         return None if min(values) == 1 == max(values) else values
 
-    def factor(self, index, tint):
+    def factor(self, index):
         if index is None:
             return [*DEFAULT_COLOUR, 1.0]
-        c = self.doc["materials"][index].get("pbrMetallicRoughness", {}).get("baseColorFactor", [1, 1, 1, 1])
-        return [*(min(1.0, v * tint) for v in c[:3]), c[3]]
+        return self.doc["materials"][index].get("pbrMetallicRoughness", {}).get("baseColorFactor", [1, 1, 1, 1])
 
     def base_picture(self, index):
         """The picture that colours a material, or None."""
         pbr = self.doc["materials"][index].get("pbrMetallicRoughness", {}) if index is not None else {}
         return self.picture(pbr["baseColorTexture"])[0] if "baseColorTexture" in pbr else None
 
-    def material(self, stage, names, index, vertices, tint):
+    def material(self, stage, names, paints, index, vertices):
         m = self.doc["materials"][index] if index is not None else {"name": "default"}
         pbr = m.get("pbrMetallicRoughness", {})
         name, label = part(m.get("name") or f"material_{index}", names)
-        red, green, blue, alpha = self.factor(index, tint)
-        if vertices and vertices != "each":
-            red, green, blue = (a * b for a, b in zip((red, green, blue), vertices))
+        *colour, alpha = self.factor(index)
+        average = vertices if vertices and vertices != "each" else (1.0, 1.0, 1.0)
         nodes = {}
 
         def texture(node, info, space, scale=None, bias=None, outputs=("float3", "rgb")):
@@ -712,26 +939,30 @@ class Model:
             path, wraps = self.picture(info)
             if path is None:
                 return None
-            reader = "st" if not info.get("texCoord") else f"st{info['texCoord']}"
-            nodes[reader] = (reader, "UsdPrimvarReader_float2", [("string", "varname", reader)], ("float2", "result"))
-            given = [("asset", "file", path), ("token", "sourceColorSpace", space), ("token", "wrapS", wraps[0]),
-                     ("token", "wrapT", wraps[1]), ("float2", "st", Link(reader, "result"))]
-            if scale and scale != (1.0,) * 4:
+            uv = "st" if not info.get("texCoord") else f"st{info['texCoord']}"
+            nodes[uv] = reader(uv, "float2", uv)
+            given = [("asset", "file", stage.parts + path), ("token", "sourceColorSpace", space),
+                     ("token", "wrapS", wraps[0]), ("token", "wrapT", wraps[1]), ("float2", "st", Link(uv, "result"))]
+            if scale and tuple(scale) != (1.0,) * 4:
                 given.append(("float4", "scale", scale))
             if bias:
                 given.append(("float4", "bias", bias))
             nodes[node] = (node, "UsdUVTexture", given, outputs)
             return node
 
-        surface = plain((red, green, blue), pbr.get("roughnessFactor", 1.0), pbr.get("metallicFactor", 1.0)
-                        ) if index is not None else plain((red, green, blue))
-        base = "baseColorTexture" in pbr and texture("base_colour", pbr["baseColorTexture"], "sRGB",
-                                                     (red, green, blue, 1.0))
+        picture = Paint(f"{stage.path}/{name}/base_colour", "float4", "inputs:scale", colour, average)
+        base = "baseColorTexture" in pbr and texture("base_colour", pbr["baseColorTexture"], "sRGB", picture.at(1.0))
         if base:
-            surface[0] = ("color3f", "diffuseColor", Link(base, "rgb"))
+            paints.append(picture)
+            shown = Link(base, "rgb")
         elif vertices:
             nodes["vertex_colour"] = VERTEX_COLOUR
-            surface[0] = ("color3f", "diffuseColor", Link("vertex_colour", "result"))
+            shown = Link("vertex_colour", "result")
+        else:
+            paints.append(Paint(f"{stage.path}/{name}/surface", "color3f", "inputs:diffuseColor", colour, average))
+            shown = paints[-1].at(1.0)
+        surface = plain(shown, pbr.get("roughnessFactor", 1.0), pbr.get("metallicFactor", 1.0)
+                        ) if index is not None else plain(shown)
         mode = m.get("alphaMode", "OPAQUE")
         if mode != "OPAQUE":
             # Read apart from the colour: Blender 5.3 takes a multiplied picture's colour for its opacity.
@@ -762,10 +993,10 @@ class Model:
         if any(glow):
             node = "emissiveTexture" in m and texture("emission", m["emissiveTexture"], "sRGB", (*glow, 1.0))
             surface.append(("color3f", "emissiveColor", Link(node, "rgb") if node else glow))
-        return look(stage, name, surface, nodes.values(), label)
+        return look(stage, name, surface, nodes.values(), label=label)
 
     def picture(self, info):
-        """A texture's picture beside the stage and how it repeats, or (None, None)."""
+        """A texture's picture among the parts and how it repeats, or (None, None)."""
         t = self.doc["textures"][info["index"]]
         sampler = self.doc["samplers"][t["sampler"]] if "sampler" in t else {}
         wraps = [self.WRAPS[sampler.get(k, 10497)] for k in ("wrapS", "wrapT")]
@@ -783,26 +1014,22 @@ class Model:
         self.lost("a texture that is not PNG or JPEG")
         return None, None
 
-    def node(self, stage, index, names, looks, tint):
+    def node(self, stage, index, names, looks, paints):
         n = self.doc["nodes"][index]
         name, label = part(n.get("name") or f"node_{index}", names)
         stage.open(name, "Xform", displayName=label)
-        if "matrix" in n:
-            m = n["matrix"]  # column by column
-            place(stage, matrix=[m[4 * c + r] for r in range(3) for c in range(4)])
-        elif any(k in n for k in ("translation", "rotation", "scale")):
-            place(stage, matrix=trs(n.get("translation", (0, 0, 0)), n.get("rotation", (0, 0, 0, 1)),
-                                    n.get("scale", (1, 1, 1))))
+        if self.local(n):
+            place(stage, matrix=self.local(n))
         names = set()
         if "mesh" in n:
             source = self.doc["meshes"][n["mesh"]]
-            for k, p in enumerate(source["primitives"]):
-                self.primitive(stage, source.get("name") or f"mesh_{n['mesh']}", p, names, looks, tint)
+            for p in source["primitives"]:
+                self.primitive(stage, source.get("name") or f"mesh_{n['mesh']}", p, names, looks, paints)
         for c in n.get("children", []):
-            self.node(stage, c, names, looks, tint)
+            self.node(stage, c, names, looks, paints)
         stage.close()
 
-    def primitive(self, stage, title, p, names, looks, tint):
+    def primitive(self, stage, title, p, names, looks, paints):
         attributes = p["attributes"]
         points = self.numbers(attributes["POSITION"])
         corners = self.corners(p, len(points) // 3)
@@ -813,19 +1040,51 @@ class Model:
         for name in attributes:
             if name not in ("POSITION", "NORMAL", "COLOR_0") and not name.startswith("TEXCOORD_"):
                 self.lost(f"vertex data {name}")
-        key, colours = self.look_of(p), self.vertex_colours(p)
-        if key[1] == "each":
-            for k, f in enumerate(self.factor(p.get("material"), tint)[:3]):
-                colours[k::3] = array("f", (min(1.0, v * f) for v in colours[k::3]))
-        uvs = []
-        for name in sorted(k for k in attributes if k.startswith("TEXCOORD_")):
-            uv = self.numbers(attributes[name])
-            uv[1::2] = array("f", (1 - v for v in uv[1::2]))  # glTF counts down from the top, USD up
-            uvs.append(("st" if name == "TEXCOORD_0" else "st" + name[9:], uv))
-        normals = self.numbers(attributes["NORMAL"]) if "NORMAL" in attributes else None
         name, label = part(title, names)
-        mesh(stage, name, points, corners, looks[key], normals=normals, colours=colours, uvs=uvs, label=label,
+        key, colours, shades = self.look_of(p), self.vertex_colours(p), None
+        if colours is not None:  # each different one once, so a tint restates few
+            known = {}
+            shades = array("i", (known.setdefault(rgb, len(known)) for rgb in
+                                 zip(colours[0::3], colours[1::3], colours[2::3])))
+            colours = array("f", chain.from_iterable(known))
+            if key[1] == "each":
+                paints.append(Paint(f"{stage.path}/{name}", "color3f[]", "primvars:displayColor",
+                                    self.factor(p.get("material"))[:3], colours))
+                colours = paints[-1].at(1.0)
+        uvs = []
+        for uv in sorted(k for k in attributes if k.startswith("TEXCOORD_")):
+            values = self.numbers(attributes[uv])
+            values[1::2] = array("f", (1 - v for v in values[1::2]))  # glTF counts down from the top, USD up
+            uvs.append(("st" if uv == "TEXCOORD_0" else "st" + uv[9:], values))
+        mesh(stage, name, points, corners, looks[key], label, colours=colours, shades=shades, uvs=uvs,
+             normals=self.numbers(attributes["NORMAL"]) if "NORMAL" in attributes else None,
              double_sided="material" not in p or self.doc["materials"][p["material"]].get("doubleSided", False))
+
+
+def write_model(stage, copies, matrix, collision):
+    """In the open prim: every detail copy's materials under `looks`, its nodes under `model`, whose matrix
+    takes the file's axes to the asset's, and what things bump into. Gives the colours a tint restates."""
+    start, names, paints = len(stage.path) + 1, set(), []
+    stage.open("looks", "Scope")
+    looks = [copy.looks(stage, names, paints) for copy in copies]
+    stage.close()
+    every, many = {f"LOD{k}": k for k in range(len(copies))}, len(copies) > 1
+    stage.open("model", "Xform", variants={"LOD": "LOD0"} if many else None)
+    place(stage, matrix=matrix)
+    for k in stage.choose("LOD", every) if many else every.values():
+        copies[k].nodes(stage, f"lod{k}", looks[k], paints)
+    stage.close()
+    if collision in ("hull", "mesh"):
+        points, corners = copies[0].solid(matrix)
+        if corners:
+            mesh(stage, "collision", points, corners, body="convexHull" if collision == "hull" else "none", guide=True)
+    return [paint._replace(path=paint.path[start:]) for paint in paints]
+
+
+def times(a, b):
+    """Two 3 by 4 matrices as one: what `a` does to what `b` did."""
+    return [a[r] * b[c] + a[r + 1] * b[4 + c] + a[r + 2] * b[8 + c] + (a[r + 3] if c == 3 else 0.0)
+            for r in (0, 4, 8) for c in range(4)]
 
 
 def trs(t, q, s):
@@ -840,44 +1099,88 @@ def trs(t, q, s):
 # ------------------------------------------------------------------------------ the ground
 
 
-class Ground:
-    """The surface field as one mesh per chunk, split and cut as build.md 15.1 draws it."""
+BYTES = array("f", (b / 255 for b in range(256)))  # a weight as written, as a part of 1
 
-    def __init__(self, build, manifest, field, weights):
-        frame, entry = manifest["frame"], manifest["fields"][field]
+
+class Ground:
+    """Each chunk's ground: the surface field as a mesh, split and cut as build.md 15.1 draws it, every
+    other field on its posts, and the water over it."""
+
+    def __init__(self, build, m):
+        frame, self.build, self.fields = m["frame"], build, m.get("fields", {})
         self.x0, self.y0 = frame["extent"][:2]
         (self.nx, self.ny), self.step = frame["posts"], frame["resolution"]
-        self.build, self.weights = build, weights
-        self.colours = {k: v.get("colour", DEFAULT_COLOUR) for k, v in manifest.get("materials", {}).items()}
-        shape, self.heights = gltf.read_npy(os.path.join(build, entry["file"]))
-        if shape != (self.ny, self.nx):
-            raise Refused(f"{entry['file']}: shape {shape}, posts {(self.ny, self.nx)}")
-        self.cut = None
-        if entry.get("cut"):
-            shape, self.cut = gltf.read_npy(os.path.join(build, entry["cut"]))
-            if shape != (self.ny - 1, self.nx - 1):
-                raise Refused(f"{entry['cut']}: shape {shape}")
+        self.colours = {k: v.get("colour") or DEFAULT_COLOUR for k, v in m.get("materials", {}).items()}
+        whole = [k for k, f in sorted(self.fields.items()) if f.get("file") and not f.get("posts")]
+        drawn = next((k for k in whole if self.fields[k].get("role") == "surface"), None)
+        self.heights = self.read(self.fields[drawn]["file"], (self.ny, self.nx)) if drawn else None
+        cut = drawn and self.fields[drawn].get("cut")
+        self.cut = self.read(cut, (self.ny - 1, self.nx - 1)) if cut else None
+        self.others = {k: self.read(self.fields[k]["file"], (self.ny, self.nx)) for k in whole if k != drawn}
+        self.water = next((v for k, v in self.others.items() if "water_level" in (self.fields[k].get("tags") or ())
+                           ), None) if drawn else None
+        weights = [k for k, f in sorted(self.fields.items()) if f.get("type") == "weights"]
+        self.painted = next((k for k in weights if self.fields[k].get("role") == "material"), None)
+        self.any = bool(whole or weights)
         self.whole = {}  # (columns, rows) -> the corners of a chunk with no quad cut
 
+    def read(self, file, shape):
+        found, values = gltf.read_npy(os.path.join(self.build, file))
+        if found != shape:
+            raise Refused(f"{file}: shape {found}, not {shape}")
+        return values
+
     def height(self, x, y):
+        """The ground's height as drawn, 0 where the build has none."""
+        if self.heights is None:
+            return 0.0
         return gltf.drawn_height(self.heights, self.nx, self.ny, self.step, self.x0, self.y0, x, y)
 
-    def chunk(self, stage, chunk, look):
-        i0, j0, i1, j1 = chunk["posts"]
-        corners = self.corners(i0, j0, i1, j1)
-        if not corners:
-            return
+    def window(self, values, posts):
+        """A field's values at a chunk's posts."""
+        i0, j0, i1, j1 = posts
+        out = array("f")
+        for row in range(j0 * self.nx, (j1 + 1) * self.nx, self.nx):
+            out.extend(values[row + i0 : row + i1 + 1])
+        return out
+
+    def write(self, stage, chunk, water):
+        """In the open prim, which stands at the chunk's south-west post: `ground`, and `water` where there
+        is some, drawn with the material at that path. Gives the least box around both."""
+        posts = i0, j0, i1, j1 = chunk["posts"]
         columns, rows = i1 - i0 + 1, j1 - j0 + 1
         points = array("f", bytes(12 * columns * rows))
-        normals = array("f")
         points[0::3] = array("f", [i * self.step for i in range(columns)]) * rows
         points[1::3] = array("f", [j * self.step for j in range(rows) for _ in range(columns)])
-        h, nx, last = self.heights, self.nx, self.nx - 1
+        if self.heights is not None:
+            points[2::3] = self.window(self.heights, posts)
+        corners = self.corners(*posts)
+        fields = [(primvar(k), self.window(values, posts)) for k, values in self.others.items()]
+        colours = shades = None
+        for name, w in sorted(chunk.get("weights", {}).items()):
+            n, planes = columns * rows, ()
+            if w["file"]:
+                planes = self.read(w["file"], (len(w["materials"]), rows, columns))
+                fields += [(primvar(name, material), array("f", map(BYTES.__getitem__, planes[k * n : (k + 1) * n])))
+                           for k, material in enumerate(w["materials"])]
+            if name == self.painted:
+                colours, shades = self.paint(w["materials"], planes, n)
+        if self.heights is None:
+            colours = shades = None  # nothing to see: a level sheet that keeps the fields
+        mesh(stage, "ground", points, corners, colours=colours, shades=shades, fields=fields,
+             normals=self.normals(*posts) if self.heights is not None else None, guide=self.heights is None,
+             body="none" if corners and self.heights is not None else None)
+        bounds = box(points)
+        over = self.surf(stage, posts, water) if self.water else None
+        if over:
+            bounds = array("f", [*map(min, bounds[:3], over[:3]), *map(max, bounds[3:], over[3:])])
+        return bounds, bool(over)
+
+    def normals(self, i0, j0, i1, j1):
+        """Slopes from the whole field's neighbours, so shading runs on across chunks."""
+        h, nx, last, columns, out = self.heights, self.nx, self.nx - 1, i1 - i0 + 1, array("f")
         for j in range(j0, j1 + 1):
-            row = j * nx
-            points[2 + 3 * columns * (j - j0) : 3 * columns * (j - j0 + 1) : 3] = h[row + i0 : row + i1 + 1]
-            # Slopes from the whole field's neighbours, so shading runs on across chunks.
-            south, north = max(j - 1, 0), min(j + 1, self.ny - 1)
+            row, south, north = j * nx, max(j - 1, 0), min(j + 1, self.ny - 1)
             west = [h[row + max(i0 - 1, 0)], *h[row + i0 : row + i1]]
             east = [*h[row + i0 + 1 : row + i1 + 1], h[row + min(i1 + 1, last)]]
             across = [2 * self.step] * columns
@@ -890,10 +1193,8 @@ class Ground:
                                       h[north * nx + i0 : north * nx + i1 + 1]):
                 a, b = (w - e) / dx, (s - n) / along
                 length = sqrt(a * a + b * b + 1)
-                normals.extend((a / length, b / length, 1 / length))
-        colours, shades = self.paint(chunk, columns, rows)
-        mesh(stage, "c_%d_%d" % tuple(chunk["at"]), points, corners, look, normals=normals, colours=colours,
-             shades=shades, at=(self.x0 + i0 * self.step, self.y0 + j0 * self.step, 0.0))
+                out.extend((a / length, b / length, 1 / length))
+        return out
 
     def corners(self, i0, j0, i1, j1):
         """Two triangles a quad, south-west to north-east, leaving out the quads marked as cut."""
@@ -915,19 +1216,13 @@ class Ground:
             self.whole[key] = out
         return out
 
-    def paint(self, chunk, columns, rows):
-        """The chunk's colours and which of them each post has: its materials' colours by weight, the
-        default where nothing is painted."""
-        if not self.weights:
-            return None, None
-        w = chunk["weights"][self.weights]
-        if not w["file"]:
-            return array("f", DEFAULT_COLOUR), array("i", [0]) * (columns * rows)
-        shape, planes = gltf.read_npy(os.path.join(self.build, w["file"]))
-        if shape != (len(w["materials"]), rows, columns):
-            raise Refused(f"{w['file']}: shape {shape}")
-        colours = [self.colours.get(k, DEFAULT_COLOUR) for k in w["materials"]]
-        n, mixes, out = columns * rows, {}, array("f")
+    def paint(self, materials, planes, n):
+        """The colours of a chunk's `n` posts and which of them each has: its materials' colours by weight,
+        the default where nothing is painted."""
+        if not planes:
+            return array("f", DEFAULT_COLOUR), array("i", [0]) * n
+        colours = [self.colours.get(k, DEFAULT_COLOUR) for k in materials]
+        mixes, out = {}, array("f")
         shades = array("i", (mixes.setdefault(parts, len(mixes)) for parts in
                              zip(*(planes[k * n : (k + 1) * n] for k in range(len(colours))))))
         for parts in mixes:
@@ -935,8 +1230,48 @@ class Ground:
             out.extend(mix if any(parts) else DEFAULT_COLOUR)
         return out, shades
 
+    def surf(self, stage, posts, look):
+        """The water over a chunk, in each quad with a wet post, clearer where it is shallow. Gives the box
+        around it, or None."""
+        i0, j0, i1, j1 = posts
+        h, w, nx = self.heights, self.water, self.nx
+        if not any(map(gt, self.window(w, posts), self.window(h, posts))):
+            return None
+        used, corners = {}, array("i")  # a post -> its vertex
+        for row in range(j0 * nx, j1 * nx, nx):
+            for k in range(row + i0, row + i1):
+                quad = k, k + 1, k + nx + 1, k + nx
+                if any(w[q] > h[q] for q in quad):
+                    sw, se, ne, nw = (used.setdefault(q, len(used)) for q in quad)
+                    corners.extend((sw, se, ne, sw, ne, nw))
+        points, opacity = array("f"), array("f")
+        for k in used:
+            j, i = divmod(k, nx)
+            z = w[k] if w[k] > h[k] else self.shore(i, j)
+            points.extend(((i - i0) * self.step, (j - j0) * self.step, z))
+            opacity.append(min(0.85, max(0.3, 0.3 + 1.2 * (z - h[k]))))
+        mesh(stage, "water", points, corners, look, normals=array("f", (0, 0, 1)) * len(used), double_sided=True,
+             fields=[("primvars:displayOpacity", opacity)])
+        return box(points)
+
+    def shore(self, i, j):
+        """The water's height at a dry post beside wet ones: under the post's own ground, so that the edge
+        lies between them. It runs on level under a bank, and beside a falling stream it falls too."""
+        h, w = self.heights, self.water
+        level, depth, n = 0.0, 0.0, 0
+        for b in range(max(j - 1, 0), min(j + 2, self.ny)):
+            for k in range(b * self.nx + max(i - 1, 0), b * self.nx + min(i + 2, self.nx)):
+                if w[k] > h[k]:
+                    level, depth, n = level + w[k], depth + (w[k] - h[k]), n + 1
+        ground = h[j * self.nx + i]
+        return level / n if level / n <= ground - SHORE_GAP else ground - max(depth / n, SHORE_GAP)
+
 
 # ------------------------------------------------------------------------------ the export
+
+
+PARTS = re.compile(r"(ground/n?\d+_n?\d+|(assets|meshes)/[\w/-]+)\.usd[ac]|textures/\w+_[0-9a-f]{12}\.(png|jpg)"
+                   r"|exports/.+|reports/(diagnostics|changes)\.json|(.*/)?(\.DS_Store|Thumbs\.db|desktop\.ini)")
 
 
 def export(build, out, pack=None):
@@ -944,138 +1279,605 @@ def export(build, out, pack=None):
         m = json.load(f)
     if m.get("format") != "via-build-1":
         raise Refused(f"manifest format {m.get('format')!r} is not via-build-1")
-    images = Images()
-    draft = f"{out}.part"
-    try:
+    folder, title = os.path.split(out)
+    form, package = Text if out.lower().endswith(".usda") else Crate, out.lower().endswith(".usdz")
+    beside = f"{out}.parts"
+    if not package:
+        if os.path.lexists(beside) and not os.path.isdir(beside):
+            raise Refused(f"{beside} is not a folder: move it, or write elsewhere")
+        for here, _, files in os.walk(beside):
+            for file in files:
+                path = os.path.relpath(os.path.join(here, file), beside).replace(os.sep, "/")
+                if not PARTS.fullmatch(path):
+                    raise Refused(f"{beside} holds {path}, which this export did not write: move it, or write"
+                                  " elsewhere")
+    with tempfile.TemporaryDirectory(prefix=f".{title}.", dir=folder or ".") as work:
+        draft, parts = os.path.join(work, "stage"), os.path.join(work, "parts")
+        os.mkdir(parts)
         with open(draft, "w+b") as f:
-            stage = (Text if out.lower().endswith(".usda") else Crate)(f, prim_name(m["world"]))
-            info = write_world(stage, build, m, pack, images)
+            stage = form(f, prim_name(m["world"]), "./" if package else f"./{title}.parts/")
+            info = World(build, m, pack, stage, parts, package).write()
             stage.finish()
-        if out.lower().endswith(".usdz"):
-            with open(draft, "rb") as layer:
-                bundle(f"{draft}z", f"{prim_name(m['world'])}.usdc", layer, images.files)
-            os.replace(f"{draft}z", draft)
-        else:
-            for name, data in images.files.items():
-                path = os.path.join(os.path.dirname(out), name)
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "wb") as f:
-                    f.write(data)
-        os.replace(draft, out)
-    except zipfile.LargeZipFile:
-        raise Refused("this world is too large for one .usdz package: write .usdc") from None
-    finally:
-        for path in (draft, f"{draft}z"):
-            if os.path.exists(path):
-                os.remove(path)
-    return {**info, "bytes": os.path.getsize(out), "textures": len(images.files)}
+        if package:
+            bundle(os.path.join(work, "package"), f"{prim_name(m['world'])}.usdc", draft, parts)
+            draft = os.path.join(work, "package")
+        size = os.path.getsize(draft) + (0 if package else sum(
+            os.path.getsize(os.path.join(here, file)) for here, _, files in os.walk(parts) for file in files))
+        if package or not os.listdir(parts):
+            shutil.rmtree(parts)
+        moves = [] if package else [(beside, os.path.join(work, "old")), (parts, beside)]
+        done = []
+        try:
+            for move in [*moves, (draft, out)]:
+                if os.path.lexists(move[0]):
+                    os.replace(*move)
+                    done.append(move)
+        except OSError:  # on Windows, a file that another program holds open
+            for source, target in reversed(done):
+                os.replace(target, source)
+            raise
+    return {**info, "bytes": size}
 
 
-def bundle(path, name, layer, files):
+def bundle(path, name, layer, folder):
     """A .usdz package: a zip that stores its files whole, the stage first, each starting at a multiple
     of 64 bytes so a program can read it in place."""
-    contents = [(name, layer), *((k, io.BytesIO(v)) for k, v in files.items())]
+    pictures = os.path.join(folder, "textures")
+    files = [(name, layer)] + [(f"textures/{file}", os.path.join(pictures, file))
+                               for file in sorted(os.listdir(pictures) if os.path.isdir(pictures) else ())]
     at = 0
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED, allowZip64=False) as z:
-        for title, source in contents:
-            entry = zipfile.ZipInfo(title)  # dated 1980, whenever it is written
-            entry.create_system = 3
-            head = 34 + len(title)  # the entry's header, its name and the four bytes before the padding
-            pad = -(at + head) % 64
-            entry.extra = struct.pack("<HH", 0x1986, pad) + bytes(pad)
-            entry.file_size = source.seek(0, io.SEEK_END)
-            source.seek(0)
-            with z.open(entry, "w") as f:
-                shutil.copyfileobj(source, f, 1 << 20)
-            at += head + pad + entry.file_size
+    try:
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED, allowZip64=False) as z:
+            for title, source in files:
+                entry = zipfile.ZipInfo(title)  # dated 1980, whenever it is written
+                entry.create_system = 3
+                head = 34 + len(title)  # the entry's header, its name and the four bytes before the padding
+                pad = -(at + head) % 64
+                entry.extra = struct.pack("<HH", 0x1986, pad) + bytes(pad)
+                entry.file_size = os.path.getsize(source)
+                with open(source, "rb") as f, z.open(entry, "w") as to:
+                    shutil.copyfileobj(f, to, 1 << 20)
+                at += head + pad + entry.file_size
+    except zipfile.LargeZipFile:
+        raise Refused("this world is too large for one .usdz package: write .usdc") from None
 
 
-def write_world(stage, build, m, pack, images):
-    if pack is None and m.get("locations", {}).get("pack_root") is not None:
-        pack = os.path.join(build, m["locations"]["pack_root"])
-    fields = m.get("fields", {})
-    surface = next((k for k, v in fields.items() if v.get("role") == "surface"), None)
-    weights = next((k for k, v in fields.items() if v.get("role") == "material" and v.get("type") == "weights"), None)
-    ground = Ground(build, m, surface, weights) if surface else None
-    ground_at = ground.height if ground else lambda x, y: 0.0
+class World:
+    """One export of one build: its root layer, the folder for the parts, and what neither could hold."""
 
-    names, columns, asset_of = instances(build, m)
-    members = gltf.linear_members(build, m, names)
-    lost = not_carried(m, {surface, weights})
+    def __init__(self, build, m, pack, stage, folder, package):
+        self.build, self.m, self.stage, self.folder, self.package = build, m, stage, folder, package
+        root = m.get("locations", {}).get("pack_root")
+        self.pack = pack if pack is not None or root is None else os.path.join(build, root)
+        self.root, self.lost, self.images = "/" + prim_name(m["world"]), set(), Images(folder)
+        self.names, self.columns, self.asset_of = instances(build, m)
+        self.spans, taken = {}, list(self.names)
+        for step, entry in sorted(m.get("exports", {}).items()):  # these may add assets of their own
+            self.spans[step] = gltf.linear_members(build, {"assets": m["assets"], "exports": {step: entry}}, taken)
+            taken += self.spans[step]
+        self.ground = Ground(build, m)
+        self.paints = {}  # an asset -> the colours its tints restate
+        self.side = round(m["frame"]["chunk"] * 1000)
+        self.corner = [round(v * 1000) for v in m["frame"]["extent"][:2]]
+        self.post = round(m["frame"]["resolution"] * 1000)
+        self.near = {tuple(chunk["at"]): self.chunk_name(chunk) for chunk in m.get("chunks", [])}
+        self.features = {f["name"]: f for f in self.listed("features", "features")}
+        self.footprints = {f["instance"]: f for f in self.listed("features", "footprints")}
+        self.lost.update(name for name in m.get("files", {}) if not FILES.fullmatch(name))
 
-    # Prototypes come first, so the root can say what the models lost.
-    prototypes = {(a, columns["tint"][r]) for r, a in enumerate(asset_of)}
-    prototypes |= {(row["asset"], 1.0) for row in members.values() if row["kind"] == "stock"}
-    stage.open("_prototypes", specifier="class")
-    paths = {}
-    for aid, tint in sorted(prototypes, key=lambda p: (p[0], p[1])):
-        name, label = titled(aid if tint == 1 else f"{aid}*{Text.number('f', tint)}")
-        stage.open(name, "Xform", kind="component", displayName=label)
-        paths[aid, tint] = stage.path
-        facts(stage, {"asset": aid, "tint": tint})
-        prototype(stage, build, m, aid, tint, pack, images, lost)
+    def listed(self, file, table):
+        """The records of one table of features.json or meets.json. A table neither should have is not carried."""
+        name = self.m.get(file)
+        if not name:
+            return []
+        with open(os.path.join(self.build, name), "rb") as f:
+            data = json.load(f)
+        self.lost.update(f"{name}: {key}" for key in data if key not in ("features", "footprints", "meets"))
+        return data.get(table, [])
+
+    def write(self):
+        stage, m = self.stage, self.m
+        stage.open(self.root[1:], "Xform", kind="assembly")
+        self.fact("string", "stage", "via-usd-1")
+        self.facts("", m)
+        self.facts("engine", m.get("engine", {}), "engine:")
+        self.facts("frame", m["frame"], "frame:")
+        for table in (self.write_looks, self.write_assets, self.write_tints, self.write_materials, self.write_chunks,
+                      self.write_instances, self.write_fields, self.write_meshes, self.write_features,
+                      self.write_outputs, self.write_meets, self.write_exports, self.write_reports):
+            table()
+        stage.attr("string[]", "via:not_carried", sorted(self.lost), custom=True)
         stage.close()
-    stage.close()
+        return {"assets": len(m.get("assets", {})), "instances": len(self.names), "not_carried": sorted(self.lost),
+                "textures": len(self.images.names)}
 
-    stage.open(prim_name(m["world"]), "Xform", kind="assembly")
-    facts(stage, {"id": m["id"], "format": m["format"], "frame": m["frame"], "seed": m["seed"]})
-    stage.attr("string[]", "via:not_carried", sorted(lost), custom=True)
+    # What every table uses.
 
-    if ground:
+    def at(self, table, name):
+        """The path of a thing in the stage."""
+        return "/".join([self.root, table, *steps(name)])
+
+    def fact(self, kind, key, value):
+        self.stage.attr(kind, f"via:{key}", value, custom=True)
+
+    def facts(self, table, values, under=""):
+        """One table of the build as attributes of the open prim, or what this export does not know of it."""
+        for key, value in sorted(values.items()):
+            kind = KEYS[table].get(key)
+            if kind is None:
+                self.lost.add(f"{table}.{key}".lstrip("."))
+            elif kind == "*":
+                keep(self.stage, f"via:{under}{key}", value or None)
+            elif kind and value is not None:
+                self.fact(kind, under + key, flat(kind, value) if kind.endswith("[]") else value)
+
+    def payload(self, name, prim):
+        """What brings a prim of a part, or None in a package, which has no parts."""
+        return None if self.package else (f"{self.stage.parts}{name}{self.stage.ENDING}", f"/{prim}")
+
+    @contextmanager
+    def part(self, name, main):
+        """The layer a part is written to: a file of its own, or in a package the root layer."""
+        if self.package:
+            yield self.stage
+            return
+        path = os.path.join(self.folder, *name.split("/")) + self.stage.ENDING
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w+b") as f:
+            layer = type(self.stage)(f, main, "../" * name.count("/"))
+            yield layer
+            layer.finish()
+
+    @contextmanager
+    def loaded(self, layer, prim, schema="Xform"):
+        """The prim a payload brings, open in its part, or in a package the prim that is open already."""
+        if not self.package:
+            layer.open(prim, schema)
+        yield layer
+        if not self.package:
+            layer.close()
+
+    def copied(self, path, name):
+        """A file of the build among the parts, as an address."""
+        target = os.path.join(self.folder, *name.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(path, target)
+        return self.stage.parts + name
+
+    # The tables, in the order they are written.
+
+    def write_looks(self):
+        stage, ground = self.stage, self.ground
+        plainly = any(entry.get("material") is None for entry in self.m.get("meshes", []))
+        if ground.heights is None and not plainly:
+            return
         stage.open("looks", "Scope")
-        path = look(stage, "ground", plain(Link("vertex_colour", "result")), [VERTEX_COLOUR]
-                    ) if weights else look(stage, "ground", plain(DEFAULT_COLOUR))
-        stage.close()
-        stage.open("ground", "Xform", kind="component")
-        facts(stage, {"field": surface})
-        for chunk in m.get("chunks", []):
-            ground.chunk(stage, chunk, path)
+        if ground.heights is not None and ground.painted:
+            look(stage, "ground", plain(Link("vertex_colour", "result")), [VERTEX_COLOUR])
+        elif ground.heights is not None:
+            look(stage, "ground", plain(DEFAULT_COLOUR))
+        if plainly:
+            look(stage, "plain", plain(DEFAULT_COLOUR))
+        if ground.water:
+            depth = ("float", "opacity", Link("depth", "result"))
+            look(stage, "water", [*plain(WATER, 0.25), ("float", "ior", 1.33), depth],
+                 [reader("depth", "float", "displayOpacity")])
         stage.close()
 
-    # By name and not by chunk: a thing keeps its path when it moves, so notes written over the
-    # export in another layer still find it.
-    stage.open("instances", "Xform", kind="group")
-    for r in sorted(range(len(names)), key=names.__getitem__):
-        name, label = titled(names[r])
-        prototype_path = paths[asset_of[r], columns["tint"][r]]
-        stage.open(name, "Xform", displayName=label, instanceable=True, references=prototype_path)
-        facts(stage, {"instance": names[r]})
-        place(stage, (columns["x"][r] / 1000, columns["y"][r] / 1000, columns["z"][r]),
-              -columns["face"][r] / 1000 or 0.0, columns["scale"][r])
-        stage.close()
-    stage.close()
+    def write_assets(self):
+        assets = self.m.get("assets", {})
+        if assets:
+            self.stage.open("assets", specifier="class")
+            for prim, aid in nest(self.stage, [(steps(aid), aid) for aid in assets], specifier="class"):
+                self.write_asset(prim, aid, assets[aid])
+            self.stage.close()
 
-    if members:
-        stage.open("spans", "Xform", kind="group")
-        for key, row in sorted(members.items()):
-            name, label = titled(key)
-            about = {"instance": key, "from": row["from"], "to": row["to"]}
-            if row["kind"] == "stock":
-                stage.open(name, "Xform", displayName=label, instanceable=True, references=paths[row["asset"], 1.0])
-                facts(stage, about)
+    def write_asset(self, prim, aid, a):
+        stage, name, kind = self.stage, file_name("assets", aid), a.get("collision")
+        model = a.get("source") == "model" and not a.get("stand_in")
+        stage.open(prim, "Xform", "class", apiSchemas=["GeomModelAPI"], kind="component",
+                   payload=self.payload(name, prim) if model else None)
+        self.fact("string", "asset", aid)
+        self.facts("assets.<asset>", a)
+        self.fact("double", "tint", 1.0)
+        if a.get("files"):
+            self.fact("string[]", "files", [file["path"] for file in a["files"]])
+            self.fact("string[]", "digests", [file.get("digest", "") for file in a["files"]])
+            if not model:  # a stand-in's box lies in the asset's own axes already
+                self.fact("double[]", "to_asset", flat("double[]", a["to_asset"]))
+        if a.get("bounds"):
+            stage.attr("float3[]", "extentsHint", array("f", a["bounds"]))
+        if a.get("mounts"):
+            stage.open("mounts", "Scope")
+            for key, mount in sorted(a["mounts"].items()):
+                stage.open(prim_name(key), "Xform")
+                self.facts("assets.<asset>.mounts.<mount>", mount)
+                place(stage, (*mount["at"], mount.get("rise", 0)), -mount["face"] / 1000 or 0.0)
+                stage.close()
+            stage.close()
+        if kind == "box":
+            x0, y0, z0, x1, y1, z1 = a["bounds"]
+            stage.open("collision", "Cube", apiSchemas=BODY[:1])
+            stage.attr("float3[]", "extent", array("f", [-0.5] * 3 + [0.5] * 3))
+            stage.attr("token", "purpose", "guide", uniform=True)
+            stage.attr("double", "size", 1.0)
+            place(stage, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), scale=(x1 - x0, y1 - y0, z1 - z0))
+            stage.close()
+        if model:
+            root = self.pack
+            if isinstance(a.get("pack"), str):  # an import's pack binds it (build.md 4, 7)
+                root = self.m.get("locations", {}).get("pack_roots", {}).get(a["pack"])
+                root = os.path.join(self.build, root) if root is not None else None
+            if root is None:
+                raise Refused(f"asset `{aid}` is a model and its pack's root is not known (--pack)")
+            copies = [Model(os.path.join(root, file["path"]), f"model {aid}", self.images, self.lost)
+                      for file in a["files"]]
+            with self.part(name, prim) as layer, self.loaded(layer, prim):
+                self.paints[aid] = write_model(layer, copies, a["to_asset"], kind)
+        else:
+            self.paints[aid] = write_shape(stage, a, kind)
+        stage.close()
+
+    def model(self, aid, tint):
+        """The class a thing inherits: its asset, or the asset in a tint."""
+        shade = int(tint * SHADES + 0.5)
+        return "/".join([self.root, *(("assets", *steps(aid)) if shade == SHADES else
+                                      ("tints", *steps(aid), f"t{shade}"))])
+
+    def write_tints(self):
+        stage = self.stage
+        used = {(aid, int(tint * SHADES + 0.5)) for aid, tint in zip(self.asset_of, self.columns.get("tint", ()))}
+        rows = [((*steps(aid), f"t{shade}"), (aid, shade)) for aid, shade in used if shade != SHADES]
+        if not rows:
+            return
+        stage.open("tints", specifier="class")
+        for prim, (aid, shade) in nest(stage, rows, specifier="class"):
+            stage.open(prim, "Xform", "class", inherits=self.at("assets", aid))
+            for over, paint in nest(stage, [(tuple(p.path.split("/")), p) for p in self.paints[aid]], specifier="over"):
+                stage.open(over, specifier="over")
+                paint.put(stage, shade / SHADES)
+                stage.close()
+            stage.close()
+        stage.close()
+
+    def write_materials(self):
+        stage, materials = self.stage, self.m.get("materials", {})
+        if not materials:
+            return
+        stage.open("materials", "Scope")
+        for prim, name in nest(stage, [(steps(name), name) for name in materials], "Scope"):
+            entry, nodes = materials[name], []
+            inputs = plain(entry.get("colour") or DEFAULT_COLOUR, 0.85)  # as build.md 10 has a mesh's
+            if entry.get("file"):
+                if self.pack is None:
+                    raise Refused(f"material `{name}` has a picture and its pack's root is not known (--pack)")
+                with open(os.path.join(self.pack, entry["file"]), "rb") as f:
+                    path = self.images.add(name, f.read())
+                if path is None:
+                    self.lost.add(f"material {name}: a picture that is not PNG or JPEG")
+                else:
+                    tile = 1 / entry["repeat"]
+                    nodes = [reader("st", "float2", "st"),
+                             ("tile", "UsdTransform2d", [("float2", "in", Link("st", "result")),
+                                                         ("float2", "scale", (tile, tile))], ("float2", "result")),
+                             ("picture", "UsdUVTexture", [
+                                 ("asset", "file", stage.parts + path), ("token", "sourceColorSpace", "sRGB"),
+                                 ("float2", "st", Link("tile", "result")), ("token", "wrapS", "repeat"),
+                                 ("token", "wrapT", "repeat")], ("float3", "rgb"))]
+                    inputs[0] = ("color3f", "diffuseColor", Link("picture", "rgb"))
+
+            def about(name=name, entry=entry):
+                self.fact("string", "name", name)
+                self.facts("materials.<material>", entry)
+
+            look(stage, prim, inputs, nodes, about)
+        stage.close()
+
+    def chunk_name(self, chunk):
+        """A chunk by its ground: its side and its south-west post, in millimetres."""
+        x, y = self.chunk_corner(chunk)
+        return f"c{self.side}_{signed(x)}_{signed(y)}"
+
+    def chunk_corner(self, chunk):
+        return [corner + post * self.post for corner, post in zip(self.corner, chunk["posts"])]
+
+    def write_chunks(self):
+        stage, ground, chunks = self.stage, self.ground, self.m.get("chunks", [])
+        drawn = ground.heights is not None
+        stage.open("chunks", "Xform", kind="group", apiSchemas=["MaterialBindingAPI"] if drawn else None)
+        if drawn:
+            stage.rel("material:binding", self.at("looks", "ground"))
+        tiles = {}  # by place and not by index, so the ground a file holds stays in it when a world grows
+        for chunk in chunks:
+            x, y = (v // (self.side * TILE) for v in self.chunk_corner(chunk))
+            tiles.setdefault((y, x), []).append(chunk)
+        for (y, x), some in sorted(tiles.items()):
+            name = f"ground/{signed(x)}_{signed(y)}"
+            if ground.any:
+                with self.part(name, self.chunk_name(some[0])) as layer:
+                    for chunk in some:
+                        self.write_chunk(chunk, name, layer)
+            else:
+                for chunk in some:
+                    self.write_chunk(chunk)
+        stage.close()
+
+    def write_chunk(self, chunk, name=None, layer=None):
+        stage, prim, water = self.stage, self.chunk_name(chunk), self.root + "/looks/water"
+        stage.open(prim, "Xform", apiSchemas=["GeomModelAPI"] if layer else None, kind="component",
+                   payload=self.payload(name, prim) if layer else None)
+        self.facts("chunks[]", chunk)
+        for w in chunk.get("weights", {}).values():
+            self.facts("chunks[].weights.<field>", w)
+        rows = chain.from_iterable(self.names[first : first + n] for first, n in chunk.get("instances", {}).values())
+        for key, table, things in (("instances", "instances", rows), ("meshes", "meshes", chunk.get("meshes", ())),
+                                   ("features", "features", chunk.get("features", ())),
+                                   ("footprints", "footprints", chunk.get("footprints", ()))):
+            stage.rel(f"via:{key}", *(self.at(table, thing) for thing in things), custom=True)
+        stage.rel("via:neighbours",
+                  *(f"{self.root}/chunks/{self.near[tuple(at)]}" for at in chunk.get("neighbours", ())),
+                  custom=True)
+        place(stage, [v / 1000 for v in self.chunk_corner(chunk)] + [0.0])
+        if layer:
+            with self.loaded(layer, prim):
+                bounds, wet = self.ground.write(layer, chunk, water if self.package else None)
+            stage.attr("float3[]", "extentsHint", bounds)
+            if wet and not self.package:  # a part cannot point at a material outside it
+                stage.open("water", specifier="over", apiSchemas=["MaterialBindingAPI"])
+                stage.rel("material:binding", water)
+                stage.close()
+        stage.close()
+
+    def write_instances(self):
+        # By name and not by chunk: a thing keeps its path when it moves, so an edit in another layer finds it.
+        stage, columns = self.stage, self.columns
+        stage.open("instances", "Xform", kind="group")
+        self.facts("instances", self.m.get("instances") or {})
+        for prim, r in nest(stage, [(steps(name), r) for r, name in enumerate(self.names)], "Xform", kind="group"):
+            tint = columns["tint"][r]
+            stage.open(prim, "Xform", inherits=self.model(self.asset_of[r], tint), instanceable=True)
+            self.fact("string", "name", self.names[r])
+            if tint != 1:
+                self.fact("double", "tint", tint)
+            place(stage, (columns["x"][r] / 1000, columns["y"][r] / 1000, columns["z"][r]),
+                  -columns["face"][r] / 1000 or 0.0, (columns["scale"][r],) * 3)
+            stage.close()
+        stage.close()
+
+    def write_fields(self):
+        stage, fields = self.stage, self.m.get("fields", {})
+        if not fields:
+            return
+        stage.open("fields", "Scope")
+        for prim, name in nest(stage, [(steps(name), name) for name in fields], "Scope"):
+            entry = fields[name]
+            stage.open(prim, "Scope")
+            self.fact("string", "name", name)
+            self.facts("fields.<field>", entry)
+            if entry.get("posts"):
+                i0, j0, i1, j1 = entry["posts"]
+                shape = j1 - j0 + 1, i1 - i0 + 1
+                self.fact("float[]", "values", self.ground.read(entry["file"], shape))
+                self.fact("bool[]", "cover", self.ground.read(entry["cover"], shape))
+            stage.close()
+        stage.close()
+
+    def write_meshes(self):
+        stage, entries, materials = self.stage, self.m.get("meshes", []), self.m.get("materials", {})
+        if not entries:
+            return
+        stage.open("meshes", "Xform", kind="group")
+        for prim, entry in nest(stage, [(steps(entry["name"]), entry) for entry in entries], "Xform", kind="group"):
+            name, bound, body = file_name("meshes", entry["name"]), entry.get("material"), entry.get("collides")
+            # One node, one primitive, in glTF's axes (build.md 10): turned to Via's, (x, -z, y).
+            file = Model(os.path.join(self.build, entry["file"]), f"mesh {entry['name']}", self.images, self.lost)
+            node = file.doc["nodes"][file.roots()[0]]
+            source = file.doc["meshes"][node["mesh"]]["primitives"][0]
+            points, normals = (turned(file.numbers(source["attributes"][key])) for key in ("POSITION", "NORMAL"))
+            corners = file.corners(source, len(points) // 3)
+            x, y, z = node.get("translation", (0, 0, 0))
+            at, uvs = (x, 0.0 - z, y), []
+            if materials.get(bound, {}).get("file"):
+                plan = array("f", bytes(len(points) // 3 * 8))
+                for k in (0, 1):
+                    plan[k::2] = array("f", (at[k] + v for v in points[k::3]))
+                uvs = [("st", plan)]
+            stage.open(prim, "Mesh", apiSchemas=["MaterialBindingAPI"] + (BODY if body else []), kind="component",
+                       payload=self.payload(name, prim))
+            self.fact("string", "name", entry["name"])
+            self.facts("meshes[]", entry)
+            stage.rel("via:feature", self.at("features", entry["feature"]), custom=True)
+            stage.rel("material:binding",
+                      self.at("materials", bound) if bound in materials else self.at("looks", "plain"))
+            if body:
+                stage.attr("token", "physics:approximation", "none", uniform=True)
+            stage.attr("float3[]", "extent", box(points))
+            place(stage, at)
+            with self.part(name, prim) as layer, self.loaded(layer, prim, "Mesh"):
+                surface(layer, points, corners, normals=normals, uvs=uvs, double_sided=True)
+            stage.close()
+        stage.close()
+
+    def runs(self, f):
+        """A feature's lines: one for a path, a ring each for a region, or a point alone. A ring holds no
+        height and a vertex off the extent has none either (build.md 9.1): those lie on the ground as drawn."""
+        if "pieces" in f:
+            runs = [[(*p, None) for p in ring] for piece in f["pieces"] for ring in [piece["outer"], *piece["holes"]]]
+        else:
+            runs = [f["points"] if "points" in f else [f["at"]]]
+        return [[(x, y, self.ground.height(x, y) if z is None else z) for x, y, z in run] for run in runs]
+
+    def write_features(self):
+        for table, items in (("features", self.features), ("footprints", self.footprints)):
+            if items:
+                self.stage.open(table, "Xform")
+                self.stage.attr("token", "purpose", "guide", uniform=True)
+                for prim, name in nest(self.stage, [(steps(name), name) for name in items], "Xform"):
+                    self.write_feature(prim, table, name, items[name])
+                self.stage.close()
+
+    def write_feature(self, prim, table, name, f):
+        stage, runs = self.stage, self.runs(f)
+        drawn = bool(runs) and "at" not in f
+        stage.open(prim, "BasisCurves" if drawn else "Xform")
+        self.fact("string", "name", name)
+        self.facts(f"{table}[]", f)
+        if "pieces" in f:
+            self.fact("int[]", "pieces", array("i", (1 + len(piece["holes"]) for piece in f["pieces"])))
+        if table == "footprints":
+            stage.rel("via:instance", self.at("instances", name), custom=True)
+        if drawn:
+            lines(stage, [[[a - b for a, b in zip(p, runs[0][0])] for p in run] for run in runs], LINE_WIDTH,
+                  "pieces" in f, (1.0, 0.9, 0.1))
+        if runs:
+            place(stage, runs[0][0])
+        stage.close()
+
+    def write_outputs(self):
+        stage, outputs = self.stage, self.m.get("outputs", {})
+        if not outputs:
+            return
+        stage.open("outputs", "Xform")
+        for key, names in sorted(outputs.items()):
+            stage.open(prim_name(key), "Xform")
+            for prim, name in nest(stage, [(steps(name), name) for name in names], "Xform"):
+                if name not in self.features:
+                    raise Refused(f"output `{key}` names `{name}`, which features.json does not hold")
+                runs, view = self.runs(self.features[name]), eye(self.features[name]) if key == "bookmark" else None
+                stage.open(prim, "Camera" if view else "Xform")
+                self.fact("string", "name", name)
+                stage.rel("via:feature", self.at("features", name), custom=True)
+                if view:  # 75 degrees from top to bottom, and as far as Godot's (build.md 15.1)
+                    x0, y0, x1, y1 = self.m["frame"]["extent"]
+                    across = sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+                    stage.attr("float2", "clippingRange", (0.05, across + 100))
+                    stage.attr("float", "focalLength", 13.1951)
+                    stage.attr("float", "horizontalAperture", 36.0)
+                    stage.attr("float", "verticalAperture", 20.25)
+                    place(stage, matrix=view)
+                elif runs:
+                    place(stage, runs[0][0])
+                stage.close()
+            stage.close()
+        stage.close()
+
+    def write_meets(self):
+        meets = self.listed("meets", "meets")
+        if not meets:
+            return
+        stage, things = self.stage, set(self.names)
+        stage.open("meets", "Xform")
+        for prim, row in nest(stage, [((prim_name(f"{row['a']}+{row['b']}"),), row) for row in meets]):
+            name, between = f"{row['a']}+{row['b']}", {}
+            for mount in (row["a"], row["b"]):  # a thing's mount is its name and one step more
+                for owner in (mount, mount.rpartition(".")[0]):
+                    table = "features" if owner in self.features else "instances" if owner in things else None
+                    if table:
+                        between[self.at(table, owner)] = None
+                        break
+            stage.open(prim, "Xform", displayName=name)
+            self.fact("string", "name", name)
+            self.facts("meets[]", row)
+            stage.rel("via:between", *between, custom=True)
+            place(stage, (row["x"], row["y"], row["z_a"]))
+            stage.close()
+        stage.close()
+
+    def write_exports(self):
+        stage, exports = self.stage, self.m.get("exports", {})
+        if not exports:
+            return
+        stage.open("exports", "Xform", kind="group")
+        for prim, step in nest(stage, [(steps(step), step) for step in exports], "Xform", kind="group"):
+            entry, found = exports[step], []
+            for here, _, files in os.walk(os.path.join(self.build, entry["folder"])):
+                found += [os.path.join(here, file) for file in files]
+            stage.open(prim, "Xform", kind="group")
+            self.fact("string", "name", step)
+            self.facts("exports.<step>", entry)
+            if self.package and found:
+                self.lost.add(f"the files of export step {step}")
+            elif not self.package:
+                names = sorted(os.path.relpath(path, self.build).replace(os.sep, "/").partition("/")[2]
+                               for path in found)
+                top = entry["folder"].partition("/")[0]
+                self.fact("asset[]", "files", [self.copied(os.path.join(self.build, top, name), f"exports/{name}")
+                                               for name in names])
+            self.write_spans(self.spans[step])
+            stage.close()
+        stage.close()
+
+    def write_spans(self, members):
+        stage = self.stage
+        for prim, key in nest(stage, [(steps(key), key) for key in members], "Xform", kind="group"):
+            row = members[key]
+            stock = row["kind"] == "stock"
+            stage.open(prim, "Xform" if stock else "BasisCurves",
+                       inherits=self.model(row["asset"], 1) if stock else None,
+                       instanceable=stock or None)
+            for about, value in (("name", key), ("from", row["from"]), ("to", row["to"])):
+                self.fact("string", about, value)
+            if stock:
                 place(stage, matrix=row["transform"])
             else:
-                stage.open(name, "BasisCurves", displayName=label)
-                facts(stage, about)
                 first = row["points"][0]
                 lines(stage, [[[a - b for a, b in zip(p, first)] for p in row["points"]]], CORD_WIDTH)
                 place(stage, first)
             stage.close()
-        stage.close()
 
-    if m.get("meshes"):
-        stage.open("meshes", "Xform", kind="group")
-        for entry in m["meshes"]:
-            name, label = titled(entry["name"])
-            stage.open(name, "Xform", kind="component", displayName=label)
-            facts(stage, {k: entry.get(k) for k in ("feature", "surface", "collides", "material", "triangles")})
-            Model(os.path.join(build, entry["file"]), f"mesh {entry['name']}", images, lost).write(stage, GLTF_TO_WORLD)
-            stage.close()
-        stage.close()
+    def write_reports(self):
+        found = [key for key in ("changes", "diagnostics") if os.path.isfile(os.path.join(self.build, f"{key}.json"))]
+        if found and self.package:
+            self.lost.add("the build's reports")
+        elif found:
+            self.stage.open("reports", "Scope")
+            for key in found:
+                self.fact("asset", key, self.copied(os.path.join(self.build, f"{key}.json"), f"reports/{key}.json"))
+            self.stage.close()
 
-    write_features(stage, build, m, ground_at)
+
+def turned(values):
+    """Points or directions in glTF's axes, in Via's: (x, -z, y)."""
+    out = array("f", bytes(4 * len(values)))
+    out[0::3], out[1::3], out[2::3] = values[0::3], array("f", (0.0 - z for z in values[2::3])), values[1::3]
+    return out
+
+
+def eye(f):
+    """The view a bookmark asks for, as build.md 15.1 has it: a camera's matrix, or None."""
+    attrs = f.get("attrs") or {}
+    at, toward, rise = f.get("at"), attrs.get("toward"), attrs.get("eye_height")
+    aim = toward.get("at") if isinstance(toward, dict) else None
+    if not (at and aim and None not in at and None not in aim and type(rise) in (int, float)):
+        return None
+    x, y, z = aim[0] - at[0], aim[1] - at[1], aim[2] - at[2] - rise
+    flat_, length = sqrt(x * x + y * y), sqrt(x * x + y * y + z * z)
+    if flat_ < 0.001:
+        return None
+    ahead, right = (x / length, y / length, z / length), (y / flat_, 0.0 - x / flat_, 0.0)
+    up = (right[1] * ahead[2], 0.0 - right[0] * ahead[2], right[0] * ahead[1] - right[1] * ahead[0])
+    return [v for k in range(3) for v in (right[k], up[k], 0.0 - ahead[k], at[k] + (rise if k == 2 else 0))]
+
+
+def write_shape(stage, a, collision):
+    """In the open prim: a primitive, or the box that stands for a model this build has none of."""
+    colour = a.get("colour") or DEFAULT_COLOUR
+    stage.open("looks", "Scope")
+    path = look(stage, "colour", plain(colour))
     stage.close()
-    return {"instances": len(names), "prototypes": len(prototypes), "not_carried": sorted(lost)}
+    shape = a["primitive"] if a.get("source") == "primitive" and not a.get("stand_in") else "box"
+    known, corners = {}, array("i")
+    for triangle in gltf.primitive_triangles(shape, a["bounds"]):
+        corners.extend(known.setdefault(p, len(known)) for p in triangle)
+    points = array("f", chain.from_iterable(known))
+    stage.open("model", "Xform")
+    stage.open("lod0", "Xform")
+    mesh(stage, shape, points, corners, path)
+    stage.close()
+    stage.close()
+    if collision in ("hull", "mesh"):
+        mesh(stage, "collision", points, corners, body="convexHull" if collision == "hull" else "none", guide=True)
+    return [Paint("looks/colour/surface", "color3f", "inputs:diffuseColor", colour, (1.0, 1.0, 1.0))]
 
 
 def instances(build, m):
@@ -1095,100 +1897,6 @@ def instances(build, m):
     if len(asset_of) != len(names) or None in asset_of:
         raise Refused(f"the chunks do not place all {len(names)} instances")
     return names, columns, asset_of
-
-
-def not_carried(m, drawn):
-    """What this build holds and the stage does not, in words. Models add their own as they are read."""
-    lost = {f"field {k}" for k in m.get("fields", {}) if k not in drawn}
-    lost |= {f"material {k}: its texture" for k, v in m.get("materials", {}).items() if v.get("file")}
-    lost |= {f"step output {k}" for k, v in m.get("exports", {}).items() if v.get("output") != "linear_spans"}
-    for a in m.get("assets", {}).values():
-        if a.get("collision", "none") != "none":
-            lost.add("collision shapes")
-        if len(a.get("files", [])) > 1:
-            lost.add("lower-detail copies")
-    return lost
-
-
-def prototype(stage, build, m, aid, tint, pack, images, lost):
-    """In the open prim: what every instance of one asset in one tint shares."""
-    a = m["assets"][aid]
-    if a.get("source") == "model" and not a.get("stand_in"):
-        if isinstance(a.get("pack"), str):  # an import's pack binds it (build.md 4, 7)
-            root = m.get("locations", {}).get("pack_roots", {}).get(a["pack"])
-            pack = os.path.join(build, root) if root is not None else None
-        if pack is None:
-            raise Refused(f"asset `{aid}` is a model and its pack's root is not known (--pack)")
-        Model(os.path.join(pack, a["files"][0]["path"]), f"model {aid}", images, lost).write(stage, a["to_asset"], tint)
-        return
-    stage.open("looks", "Scope")
-    path = look(stage, "colour", plain([min(1.0, c * tint) for c in a.get("colour", DEFAULT_COLOUR)]))
-    stage.close()
-    shape = a["primitive"] if a.get("source") == "primitive" and not a.get("stand_in") else "box"
-    points, corners = {}, array("i")
-    for triangle in gltf.primitive_triangles(shape, a["bounds"]):
-        corners.extend(points.setdefault(p, len(points)) for p in triangle)
-    mesh(stage, shape, array("f", (v for p in points for v in p)), corners, path)
-
-
-def write_features(stage, build, m, ground_at):
-    """Features and footprints as guides, which programs hide until asked, and named points for outputs."""
-    with open(os.path.join(build, "features.json"), "rb") as f:
-        data = json.load(f)
-    known = {f["name"]: f for f in data.get("features", [])}
-
-    def on_ground(p):
-        return p[0], p[1], ground_at(p[0], p[1]) if p[2] is None else p[2]
-
-    def draw(name, f):
-        """A path or region as lines, a point as an empty transform. A region's rings hold no height
-        and a vertex off the extent has none either (9.1): those lie on the ground as drawn."""
-        about = {k: f.get(k) for k in ("kind", "authority", "layer", "shape")}
-        about.update(footprint_of=f.get("instance"), attrs=f.get("attrs", {}))
-        runs = []
-        if f["shape"] == "path":
-            runs = [f["points"]]
-        elif f["shape"] == "region":
-            rings = [ring for piece in f.get("pieces", []) for ring in [piece["outer"], *piece.get("holes", [])]]
-            runs = [[(x, y, None) for x, y in ring] for ring in rings]
-        runs = [[on_ground(p) for p in run] for run in runs]
-        name, label = titled(name)
-        stage.open(name, "BasisCurves" if runs else "Xform", displayName=label)
-        facts(stage, about)
-        if runs:
-            first = runs[0][0]
-            lines(stage, [[[a - b for a, b in zip(p, first)] for p in run] for run in runs], LINE_WIDTH,
-                  f["shape"] == "region", (1.0, 0.9, 0.1))
-            place(stage, first)
-        elif f["shape"] == "point":
-            place(stage, on_ground(f["at"]))
-        stage.close()
-
-    footprints = [(f["instance"], dict(f, shape="region")) for f in data.get("footprints", [])]
-    for group, items in (("features", list(known.items())), ("footprints", footprints)):
-        if items:
-            stage.open(group, "Xform")
-            stage.attr("token", "purpose", "guide", uniform=True)
-            for name, f in items:
-                draw(name, f)
-            stage.close()
-    if m.get("outputs"):
-        stage.open("outputs", "Xform")
-        for key, names in sorted(m["outputs"].items()):
-            title, label = titled(key)
-            stage.open(title, "Xform", displayName=label)
-            for name in names:
-                f = known.get(name)
-                if f is None:
-                    raise Refused(f"output `{key}` names `{name}`, which features.json does not hold")
-                title, label = titled(name)
-                stage.open(title, "Xform", displayName=label)
-                facts(stage, {"kind": f.get("kind"), "shape": f["shape"], "attrs": f.get("attrs", {})})
-                if f["shape"] != "region":
-                    place(stage, on_ground(f["at"] if f["shape"] == "point" else f["points"][0]))
-                stage.close()
-            stage.close()
-        stage.close()
 
 
 def main(argv=None):

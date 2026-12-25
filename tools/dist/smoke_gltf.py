@@ -28,6 +28,13 @@ def fixture(work, name, inputs):
     return target
 
 
+def stage_files(path):
+    """An OpenUSD stage: its file, and those of the folder beside it."""
+    parts = path.with_name(path.name + ".parts")
+    return {p.relative_to(path.parent).as_posix(): p.read_bytes()
+            for p in (path, *sorted(parts.rglob("*"))) if p.is_file()}
+
+
 def verify_exports(bundle, python, via, work, run, build, base, moved):
     exporter, usd_exporter = installed_exporter(bundle), installed_exporter(bundle, USD_EXPORTER)
     # These are output inspectors in the test process. Neither exports a scene.
@@ -72,20 +79,25 @@ def verify_exports(bundle, python, via, work, run, build, base, moved):
         if summary != json.loads(reference) or out.read_bytes() != control.read_bytes():
             raise ValueError(f"{label}: installed and source exports differ")
         print(f"GLB {label}: {count} placements, {summary['bytes']} bytes match source", flush=True)
-        return out, compare_usd(folder, label, count, args)
+        return out.read_bytes(), compare_usd(folder, label, count, args)
 
     def compare_usd(folder, label, count, args):
         """The same build as an OpenUSD stage. The exporter's own tests read what a stage holds."""
-        out, control = work / f"{label}.usdc", work / f"{label}.source.usdc"
+        # The first file names the folder beside it, so exports to compare have one name.
+        out, control = work / f"{label} usd/world.usdc", work / f"{label} source usd/world.usdc"
+        out.parent.mkdir()
+        control.parent.mkdir()
         summary, reference = (json.loads(run(python, "-ISB", script, folder, "--out", path, *args))
                               for script, path in ((usd_exporter, out), (ROOT / USD_EXPORTER, control)))
-        data = out.read_bytes()
-        if not data.startswith(b"PXR-USDC") or (summary["bytes"], summary["instances"]) != (len(data), count):
+        files = stage_files(out)
+        size = sum(map(len, files.values()))
+        if (not files[out.name].startswith(b"PXR-USDC") or len(files) == 1
+                or (summary["bytes"], summary["instances"]) != (size, count)):
             raise ValueError(f"{label}: wrong OpenUSD stage: {summary}")
-        if summary != reference or data != control.read_bytes():
+        if summary != reference or files != stage_files(control):
             raise ValueError(f"{label}: installed and source OpenUSD exports differ")
-        print(f"USD {label}: {count} placements, {len(data)} bytes match source", flush=True)
-        return out
+        print(f"USD {label}: {count} placements, {size} bytes in {len(files)} files match source", flush=True)
+        return files
 
     for script in (exporter, usd_exporter):
         run(python, "-ISB", script, base, expect=2)
@@ -110,12 +122,13 @@ def verify_exports(bundle, python, via, work, run, build, base, moved):
     for script, name in ((exporter, "missing.glb"), (usd_exporter, "missing.usdc")):
         missing = work / name
         error = run(python, "-ISB", script, halls, "--out", missing, expect=1)
-        if not error.startswith("export.py:") or "timber" not in error or ".glb" not in error or missing.exists():
+        if (not error.startswith("export.py:") or "timber" not in error or ".glb" not in error
+                or any(work.glob("missing.*"))):
             raise ValueError(f"Expected refusal for missing timber models: {error}")
     explicit = compare(halls, 311, pack=relocated, label="relocated")
-    for before, after in zip(inferred, explicit):
-        if before.read_bytes() != after.read_bytes():
-            raise ValueError(f"Moving the timber pack changed {after.name}")
+    for form, before, after in zip(("GLB", "OpenUSD stage"), inferred, explicit):
+        if before != after:
+            raise ValueError(f"Moving the timber pack changed the {form}")
 
     garden = fixture(work, "linear-spans", ["world.toml", "parent.toml", "pack.toml", "rail.gltf"])
     world = garden / "world.toml"
