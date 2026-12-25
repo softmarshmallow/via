@@ -490,6 +490,22 @@ class ExportTest(unittest.TestCase):
                 build = hamlet(Path(folder), things={**THINGS, more: THINGS["cottage"]})
                 with self.assertRaisesRegex(usd.Refused, "town"):
                     usd.export(str(build), str(Path(folder) / "x.usdc"))
+        with tempfile.TemporaryDirectory() as folder:
+            build, out = hamlet(Path(folder)), Path(folder) / "hamlet.usda"
+            m = json.loads((build / "manifest.json").read_text())
+            m["chunks"][0]["neighbours"] *= 2  # says no more than once
+            (build / "manifest.json").write_text(json.dumps(m))
+            usd.export(str(build), str(out))
+            self.assertEqual(out.read_bytes(), (self.work / "hamlet.usda").read_bytes())
+            chunk = m["chunks"][0]
+            mix = {**chunk["weights"]["mix"], "materials": ["grass", "grass"]}
+            for chunks, path in (([chunk, chunk], "/c2x2_2000_n4000_0"),
+                                 ([{**chunk, "weights": {**chunk["weights"], "mix": mix}}],
+                                  "/ground.primvars:via:mix:grass")):
+                (build / "manifest.json").write_text(json.dumps({**m, "chunks": chunks + m["chunks"][1:]}))
+                for form in FORMS:
+                    with self.subTest(path, form=form), self.assertRaisesRegex(usd.Refused, "have one path: .*" + path):
+                        usd.export(str(build), str(Path(folder) / f"x.{form}"))
 
     def test_a_chunk_is_named_by_its_ground(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -568,19 +584,20 @@ class ExportTest(unittest.TestCase):
             layer.attr("int", "via:params:", 1)
         with tempfile.TemporaryDirectory() as folder:
             build = hamlet(Path(folder))
-            text = (build / "manifest.json").read_text()
-            for name in ("west side", "spawn point", "grass.wet"):  # a mount, an output and a material
-                (build / "manifest.json").write_text(text.replace(f'"{name}": ', '"": '))
+            for file, pattern, instead, reason in (
+                    ("manifest.json", '"west side": ', '"": ', "has an empty name"),  # a mount
+                    ("manifest.json", '"spawn point": ', '"": ', "has an empty name"),  # an output
+                    ("manifest.json", '"grass.wet": ', '"": ', "has an empty name"),  # a material
+                    ("manifest.json", r'"colour": \[0.9, ', '"colour": [0.9, 0.9, ', ""),  # four numbers
+                    ("meets.json", r'"gap": [-0-9]+', '"gap": 2147483648', "")):  # past 32 bits
+                text = (build / file).read_text()
+                spoiled, n = re.subn(pattern, instead, text)
+                self.assertGreater(n, 0)
+                (build / file).write_text(spoiled)
                 for form in FORMS:
-                    with self.subTest(name, form=form), self.assertRaisesRegex(usd.Refused, "has an empty name"):
+                    with self.subTest(instead, form=form), self.assertRaisesRegex((usd.Refused, struct.error), reason):
                         usd.export(str(build), str(Path(folder) / f"x.{form}"))
-            (build / "manifest.json").write_text(text)
-            meets = (build / "meets.json").read_text()
-            (build / "meets.json").write_text(re.sub('"gap": [-0-9]+', '"gap": 2147483648', meets))
-            for form in FORMS:
-                with self.subTest("a whole number past 32 bits", form=form), self.assertRaises(struct.error):
-                    usd.export(str(build), str(Path(folder) / f"x.{form}"))
-            (build / "meets.json").write_text(meets)
+                (build / file).write_text(text)
             if os.name != "nt":  # which has no such name
                 odd = build / "export/maps.chart/line\nbreak.txt"
                 odd.write_text("")

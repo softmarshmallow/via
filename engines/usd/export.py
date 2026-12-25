@@ -134,6 +134,12 @@ def followed(path):
     return path
 
 
+def once(path, names):
+    """What a prim holds, each name once: USD's library opens no file in which one is there twice."""
+    if len(set(names)) < len(names):
+        raise Refused(f"two things of this build have one path: {path}{Counter(names).most_common(1)[0][0]}")
+
+
 def signed(number):
     """A whole number in a name, `n` for minus (identity.md 2.2)."""
     return f"n{-number}" if number < 0 else str(number)
@@ -181,6 +187,7 @@ class Text:
 
     def __init__(self, file, main, parts):
         self.file, self.depth, self.path, self.parts = file, 0, "", parts
+        self.held = [[]]  # in each open prim, `/` before a prim's name and `.` before a property's
         for line in ("#usda 1.0", "(", f'    defaultPrim = "{main}"', '    doc = "via engines/usd"',
                      "    metersPerUnit = 1", '    upAxis = "Z"', ")"):
             self.line(line)
@@ -189,6 +196,8 @@ class Text:
         self.file.write(("    " * self.depth + text + "\n").encode("utf-8"))
 
     def open(self, name, schema="", specifier="def", **meta):
+        self.held[-1].append("/" + name)
+        self.held.append([])
         self.path += "/" + name
         rows = []
         for key, value in sorted(meta.items()):
@@ -212,6 +221,7 @@ class Text:
         self.depth += 1
 
     def attr(self, kind, name, value=None, custom=False, uniform=False, interpolation=None, connect=None):
+        self.held[-1].append("." + name)
         head = ("custom " if custom else "") + ("uniform " if uniform else "") + f"{kind} {name}"
         if connect is not None:
             head += f".connect = <{connect}>"
@@ -224,6 +234,8 @@ class Text:
         self.line(head)
 
     def rel(self, name, *targets, custom=False):
+        self.held[-1].append("." + name)
+        targets = dict.fromkeys(targets)  # the library reads no list with one path twice either
         paths = ", ".join(f"<{path}>" for path in targets)
         self.line(("custom " if custom else "") + f"rel {name}" + (
             f" = [{paths}]" if len(targets) > 1 else f" = {paths}" if targets else ""))
@@ -236,43 +248,49 @@ class Text:
         for name, item in choices.items():
             self.line(f'"{name}" {{')
             self.depth += 1
+            self.held.append([])
             yield item
+            once(self.path, self.held.pop())
             self.depth -= 1
             self.line("}")
         self.depth -= 1
         self.line("}")
 
     def close(self):
+        once(self.path, self.held.pop())
         self.path = self.path.rpartition("/")[0]
         self.depth -= 1
         self.line("}")
 
     def finish(self):
-        pass
+        once(self.path, self.held.pop())
 
     def text(self, kind, value):
-        if kind.endswith("[]"):
-            kind = kind[:-2]
-            size = TYPES[kind][2]
-            rows = value if size == 1 else zip(*[iter(value)] * size)
-            return "[" + ", ".join(self.text(kind, v) for v in rows) + "]"
+        kind, listed = kind.partition("[")[::2]
         _, code, size = TYPES[kind]
         if code is None:
-            if kind == "asset":
-                return "@@@" + value.replace("@@@", "\\@@@") + "@@@" if "@" in value else f"@{value}@"
-            return '"' + re.sub(r'[\\"]|[\x00-\x1f]', lambda m: "\\" + m[0] if m[0] in '\\"' else
-                                f"\\x{ord(m[0]):02x}", sound(value)) + '"'
-        if kind == "matrix4d":
-            return "( " + ", ".join(self.text("double4", value[k : k + 4]) for k in (0, 4, 8, 12)) + " )"
-        if size > 1:
-            return "(" + ", ".join(self.number(code, v) for v in value) + ")"
-        return self.number(code, value)
+            rows = [self.quoted(kind, text) for text in (value if listed else [value])]
+        else:
+            if not listed:  # packed as the binary form packs it, so that both refuse what the type cannot hold
+                packed = struct.pack(f"{size}{code}", *(value if size > 1 else [value]))
+                value = struct.unpack(f"{size}{code}", packed)
+            rows = [self.number(code, v) for v in value]
+            if kind == "matrix4d":
+                return "( " + ", ".join(f"({', '.join(rows[k : k + 4])})" for k in (0, 4, 8, 12)) + " )"
+            if size > 1:
+                rows = [f"({', '.join(rows[k : k + size])})" for k in range(0, len(rows) // size * size, size)]
+        return f"[{', '.join(rows)}]" if listed else rows[0]
+
+    @staticmethod
+    def quoted(kind, text):
+        if kind == "asset":
+            return "@@@" + text.replace("@@@", "\\@@@") + "@@@" if "@" in text else f"@{text}@"
+        return '"' + re.sub(r'[\\"]|[\x00-\x1f]', lambda m: "\\" + m[0] if m[0] in '\\"' else
+                            f"\\x{ord(m[0]):02x}", sound(text)) + '"'
 
     @staticmethod
     def number(code, value):
-        """The shortest decimal that reads back as the same number. As in the binary form, one that the type
-        cannot hold is an error."""
-        value = struct.unpack(code, struct.pack(code, value))[0]
+        """The shortest decimal that reads back as the same number."""
         if code in "iq?":
             return str(int(value))
         if code == "d":
@@ -283,9 +301,6 @@ class Text:
                 if struct.unpack("f", struct.pack("f", float(text)))[0] == value:
                     break
         return text[:-2] if text.endswith(".0") else text
-
-
-TYPES["double4"] = (27, "d", 4)  # a matrix row, in the text form only
 
 
 # ------------------------------------------------------------------------------ the binary form
@@ -425,8 +440,8 @@ class Crate:
     def paths_value(self, how, *paths):
         return self.listed(34, how, *(struct.pack("<I", self.target(path)) for path in paths))
 
-    def tokens_value(self, indexes):
-        return self.store(41, struct.pack("<Q", len(indexes)) + raw(array("I", indexes)))
+    def tokens_value(self, names):
+        return self.store(41, struct.pack("<Q", len(names)) + raw(array("I", map(self.token, names))))
 
     # Prims and properties.
 
@@ -481,21 +496,21 @@ class Crate:
             elif key == "variants":
                 sets = [struct.pack("<I", self.string(group)) for group in value]
                 fields += [
-                    self.field("variantSetChildren", self.tokens_value([self.token(group) for group in value])),
+                    self.field("variantSetChildren", self.tokens_value(value)),
                     self.field("variantSetNames", self.listed(33, self.PREPEND, *sets))]
                 key, value = "variantSelection", self.store(45, struct.pack("<Q", len(value)) + b"".join(
                     struct.pack("<II", self.string(group), self.string(choice)) for group, choice in value.items()))
             else:
                 value = self.value("bool" if value is True else "string" if key == "displayName" else "token", value)
             fields.append(self.field(key, value))
-        token, path = self.token(name), f"{self.path}/{name}"
-        self.stack[-1].children.append(token)
-        self._enter(path, self._place(path, token), fields)
+        path = f"{self.path}/{name}"
+        self.stack[-1].children.append(name)
+        self._enter(path, self._place(path, self.token(name)), fields)
 
     def choose(self, group, choices):
         """A variant set on the open prim: gives each choice's item while that choice is open."""
         self._spec(self._place(None, self.token(f"{{{group}=}}")), [
-            self.field("variantChildren", self.tokens_value([self.token(name) for name in choices]))],
+            self.field("variantChildren", self.tokens_value(choices))],
             self.VARIANT_SET)
         for name, item in choices.items():  # a name differs between choices, so its path here need not say which
             self._enter(self.path, self._place(None, self.token(f"{{{group}={name}}}")), [])
@@ -505,11 +520,10 @@ class Crate:
     def _property(self, name, fields, kind):
         if not all(name.split(":")):
             raise Refused(f"{self.path}.{name}: USD has no property with an empty name")
-        token = self.token(name)
-        self.stack[-1].properties.append(token)
+        self.stack[-1].properties.append(name)
         # Only an output is ever pointed at, so no other property's path is kept.
         path = f"{self.path}.{name}" if name.startswith("outputs:") else None
-        self._spec(self._place(path, -token), fields, kind)
+        self._spec(self._place(path, -self.token(name)), fields, kind)
 
     def attr(self, kind, name, value=None, custom=False, uniform=False, interpolation=None, connect=None):
         fields = [self.field("typeName", self.inline(11, self.token(kind)))]
@@ -526,6 +540,7 @@ class Crate:
         self._property(name, fields, self.ATTRIBUTE)
 
     def rel(self, name, *targets, custom=False):
+        targets = dict.fromkeys(targets)
         fields = [self.field("variability", self.inline(44, 1))]
         if custom:
             fields.append(self.field("custom", self.inline(1, 1)))
@@ -535,6 +550,8 @@ class Crate:
 
     def close(self, kind=None):
         prim = self.stack.pop()
+        once(prim.path + ".", prim.properties)
+        once(prim.path + "/", prim.children)
         if prim.properties:
             prim.fields.append(self.field("properties", self.tokens_value(prim.properties)))
         if prim.children:

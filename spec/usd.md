@@ -433,7 +433,7 @@ rest need Python alone and run on every system.
 | `test_every_key_has_a_row` | The exporter knows the keys that have a row above, no more and no fewer. The made-up build the other cases use holds every one. |
 | `test_same_build_same_bytes` | That build gives the pinned bytes in all three forms, twice. |
 | `test_a_name_is_a_path` | Section 3's table and its respelled names, a name that is one step and shows as written, and a file name Windows would refuse. No two texts share a spelling, and each spelling reads back as its text. |
-| `test_two_names_on_one_path_are_refused` | Two names on one path, and a thing that is also a group. |
+| `test_two_names_on_one_path_are_refused` | Two names on one path, a thing that is also a group, and a chunk or a ground's material listed twice. |
 | `test_a_chunk_is_named_by_its_ground` | The world grows to the south-west: each chunk keeps its path and its file while `via:at` changes. A narrower chunk at the edge, the same one grown, and finer squares each have another path. |
 | `test_a_thing_is_a_copy_at_its_place` | What each thing inherits, and its place, turn, scale and name. |
 | `test_a_tint_restates_the_colours` | Tinted pictures, vertex colours and plain colours, in every detail copy, and 1 at most. |
@@ -450,7 +450,7 @@ rest need Python alone and run on every system.
 | `test_the_command_line` | A file in the folder one is in, `--pack` for a pack that has moved, the summary, and a build of another format. |
 | `test_files_of_steps_and_reports_come_along` | They are copied unchanged. |
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
-| `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, and a path the library does not follow. One with `@@@` in it is written so that it does. |
+| `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, a whole number or a colour its type has no room for, and a path the library does not follow. One with `@@@` in it is written so that it does. |
 | `test_a_refusal_leaves_the_earlier_export` | A missing model, a number no float holds, a missing folder, and a file another program holds open. |
 | `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named, nothing changes, and once it is away the export goes on. |
 | `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
