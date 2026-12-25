@@ -141,6 +141,7 @@ source cites it most (counted 2026-11-18).
 | `spec/assets.md` | mechanisms | contract | Assets and packs; read mostly by `via-model` |
 | `spec/craft.md` | concepts | contract | Offline construction, edit comparison and delivery through ordinary packs |
 | `spec/build.md` | mechanisms | contract | The build directory; read mostly by `via-cli` and `via-model` |
+| `spec/usd.md` | mechanisms | contract | The OpenUSD form a finished world leaves in; read by `engines/usd` |
 | `spec/protocol.md` | mechanisms | contract | The step protocol; read mostly by `via-cli` |
 | `spec/conformance.md` | - | proof | What a conformance case is |
 | `spec/cases` | - | proof | The conformance cases |
