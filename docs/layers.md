@@ -192,7 +192,7 @@ a row, and every name in backticks exists.
 | Guidance | None in the engine. A library kind carries a view (`review.bookmark`) | `build.md 9` |
 | Measure | A lint step under `checks`; a `[budget]` per chunk | `protocol.md 1`, `build.md 11` |
 | Markup | Free attributes and `tags`, handed on unread; a kind's `output` | `documents.md 7`, `build.md 9` |
-| Delivery | The build directory, cut by `chunk` | `build.md 2`, `build.md 5` |
+| Delivery | The build directory, cut by `chunk`; for other programs, an OpenUSD stage of it | `build.md 2`, `build.md 5`, `usd.md 2` |
 
 ## What the layout shows
 
@@ -227,7 +227,7 @@ Counted over 867 ledger rows, 70 kinds, 46 steps, 49 example worlds and 1037 con
 | Guidance | 1, 2, 61 | build 60 | 0 | 0 | 0 |
 | Measure | 7, 5, 18 | protocol 91, build 60 | 0 | 23 | 18 |
 | Markup | 3, 2, 7 | documents 76, build 60 | 6 | 0 | 39 |
-| Delivery | 5, 6, 23 | build 60 | 0 | 5 | 5 |
+| Delivery | 5, 6, 23 | build 60, usd 0 | 0 | 5 | 5 |
 
 **Archetypes with no form in the engine:** Grammar, Guidance.
 

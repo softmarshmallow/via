@@ -45,6 +45,8 @@ ford.usdc.parts/
 - **Ground files go by place.** `ground/<x>_<y>` covers a square of 8 by 8 chunks, counted from the
   origin with `n` for minus, so a square keeps its file when the world grows. A file for each chunk
   would leave a large world with thousands to copy, sync and scan.
+- An asset's and a mesh's file has the name's path (section 3). A step of it that Windows keeps for a
+  device, such as `con`, gets a `-` in the file's name only, as in a build (`build.md` 3.4).
 - **A `.usdz` is one file**: the same prims at the same paths with nothing to load later. A package
   may hold only layers, pictures and sounds, so the files under `exports` and `reports` are left
   out and named in `via:not_carried`.
@@ -401,7 +403,7 @@ rest need Python alone and run on every system.
 |---|---|
 | `test_every_key_has_a_row` | The exporter knows the keys that have a row above, no more and no fewer. The made-up build the other cases use holds every one. |
 | `test_same_build_same_bytes` | That build gives the pinned bytes in all three forms, twice. |
-| `test_a_name_is_a_path` | Section 3's table. No two texts share a spelling, and each spelling reads back as its text. |
+| `test_a_name_is_a_path` | Section 3's table, and a file name Windows would refuse. No two texts share a spelling, and each spelling reads back as its text. |
 | `test_two_names_on_one_path_are_refused` | Two names on one path, and a thing that is also a group. |
 | `test_a_chunk_is_named_by_its_ground` | The world grows to the south-west: each chunk keeps its path and its file while `via:at` changes. |
 | `test_a_thing_is_a_copy_at_its_place` | What each thing inherits, and its place, turn, scale and name. |

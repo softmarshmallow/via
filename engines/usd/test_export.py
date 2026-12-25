@@ -424,6 +424,7 @@ class ExportTest(unittest.TestCase):
         for text, prim in (("lot_x2_y3", "lot_x2_y3"), ("max-speed", "max_X2D_speed"), ("1st", "_X31_st"),
                            ("a:b", "a_X3A_b"), ("lane_east.start+ford", "lane_east_X2E_start_X2B_ford")):
             self.assertEqual(usd.prim_name(text), prim)
+        self.assertEqual(usd.file_name("assets", "con.aux.console.com0.com1"), "assets/con-/aux-/console/com0/com1-")
         self.holds(self.text("hamlet", "meets", "lane_X2E_end_X2B_pond_X2E_start"),
                    'displayName = "lane.end+pond.start"', 'custom string via:name = "lane.end+pond.start"')
 

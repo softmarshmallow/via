@@ -493,7 +493,7 @@ means we have not faced the question.
 | | Question | Mark | Answer |
 |---|---|---|---|
 | S | Is this meant to replace our world editor, sit in front of it, or run beside it? | Decided | In front of it: the text is the only source (principle 1); the editor opens what the loader made, and nothing reads its changes back (`docs/charter.md`). |
-| B | Someone moves a rock by hand in the engine editor. What happens on the next rebuild? | Decided | It is lost (principle 1). Make the move in the text, as a pin or a new `at` (R3), or ask the agent to. |
+| B | Someone moves a rock by hand in the engine editor. What happens on the next rebuild? | Decided | It is lost (principle 1). Make the move in the text, as a pin or a new `at` (R3), or ask the agent to. A program that edits OpenUSD can instead keep the move in a layer over the export, which the next build does not touch (`spec/usd.md` 7, R89). |
 | S | How does a level artist nudge a rock 30 cm in a text file? | Shown, partly | By asking the agent, or editing one number, or a pin on a scattered rock (R3, `example`). Open, for real users: whether an artist accepts it. |
 | B | Can I lock an area as finished while the rest keeps regenerating? | Decided | Yes. A lock is a replayed record, and a rule change reports what it would have done there (R4). |
 | B | I change one line. How do I see what changed before I accept it? | Shown | New diagnostics, a change report of what moved (`changes.json`, `spec/graph.md` 6.4), and every named view rendered before and after (`engines/godot/sheet.sh`). |
