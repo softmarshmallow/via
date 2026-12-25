@@ -325,18 +325,18 @@ def packed_ints(values):
         steps = array("i", map(sub, values, before))
     except OverflowError:  # neighbours far apart: the step wraps round 32 bits, as a reader's sum does
         steps = array("i", ((a - b + (1 << 31)) % (1 << 32) - (1 << 31) for a, b in zip(values, before)))
-    counts = Counter(steps)
-    common = max(counts.items(), key=lambda item: (item[1], item[0]))[0]
-    code, data = {common: 0}, {common: b""}
-    for step in counts.keys() - {common}:
-        code[step] = 1 if -128 <= step < 128 else 2 if -32768 <= step < 32768 else 3
-        data[step] = struct.pack("<" + " bhi"[code[step]], step)
-    codes = bytes(map(code.__getitem__, steps))
+    common = max(Counter(steps).items(), key=lambda item: (item[1], item[0]))[0]
+    codes, data = bytearray(), bytearray()
+    for k in range(0, len(steps), 1 << 16):  # by blocks: a large world's tables take a million different steps
+        block = steps[k : k + (1 << 16)]
+        code, kept = {common: 0}, {common: b""}
+        for step in set(block) - {common}:
+            code[step] = 1 if -128 <= step < 128 else 2 if -32768 <= step < 32768 else 3
+            kept[step] = struct.pack("<" + " bhi"[code[step]], step)
+        codes += bytes(map(code.__getitem__, block))
+        data += b"".join(map(kept.__getitem__, block))
     bits = sum(int.from_bytes(codes[k::4], "little") << 2 * k for k in range(4))
-    out = bytearray(struct.pack("<i", common) + bits.to_bytes((len(codes) + 3) // 4, "little"))
-    for k in range(0, len(steps), 1 << 16):  # by blocks: join holds some 90 bytes for every piece it is given
-        out += b"".join(map(data.__getitem__, steps[k : k + (1 << 16)]))
-    return lz4(bytes(out))
+    return lz4(struct.pack("<i", common) + bits.to_bytes((len(codes) + 3) // 4, "little") + data)
 
 
 def packed_floats(values):

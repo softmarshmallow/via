@@ -26,6 +26,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -1021,6 +1022,14 @@ class ExportTest(unittest.TestCase):
         for values in ([7], [0] * 5, [3, -1, 300, -70000, 70000, 70001, 70002], list(range(50)), [2**31 - 1, 0, 5],
                        [-2**31, 2**31 - 1, -1, 2**31 - 1, -2**31, 5], ATTRS["seeds"]):
             self.assertEqual(self.read_ints(usd.packed_ints(array("i", values)), len(values)), values)
+        values = array("i", (k * k % 1000003 for k in range(200000)))  # few steps twice, as a large world's tables
+        tracemalloc.start()
+        try:
+            data, (_, most) = usd.packed_ints(values), tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(self.read_ints(data, len(values)), list(values))
+        self.assertLess(most, 200 * len(values))  # a million things pack ten million numbers at once
         values = array("f", [0.5, -0.0, 0.0, 1e9] * 8)  # floats that repeat: each once, then where each stands
         data = usd.packed_floats(values)
         self.assertEqual(data[:5], b"t" + struct.pack("<I", 4))
