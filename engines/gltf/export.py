@@ -16,6 +16,7 @@ import os
 import struct
 import sys
 from array import array
+from urllib.parse import unquote, unquote_to_bytes
 
 DEFAULT_COLOUR = [0.8, 0.8, 0.8]  # assets.md 2.4's default colour
 LITTLE = sys.byteorder == "little"
@@ -211,9 +212,12 @@ def read_gltf(path):
 
 
 def _uri(path, uri):
+    """The bytes a model names, read as the compiler reads them (assets.md 2.2): a file's name is
+    percent-decoded, and data in the model is base64, its padding optional, or percent-decoded."""
     if uri.startswith("data:"):
-        return base64.b64decode(uri.split(",", 1)[1])
-    with open(os.path.join(os.path.dirname(path), uri.replace("%20", " ")), "rb") as f:
+        media, data = uri.split(",", 1)
+        return base64.b64decode(data + "==") if media.endswith(";base64") else unquote_to_bytes(data)
+    with open(os.path.join(os.path.dirname(path), unquote(uri)), "rb") as f:
         return f.read()
 
 

@@ -126,7 +126,7 @@ def fir():
              "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}},
             {"name": "wood", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.5, 0.25, 1]},
              "extensions": {"KHR_materials_sheen": {}}}],
-        textures=[{"source": 0}], images=[{"name": "leaf-spray", "uri": "leaf%20spray.png"}],
+        textures=[{"source": 0}], images=[{"name": "leaf-spray", "uri": "leaf%20%28spray%29.png"}],
         extensionsUsed=["KHR_materials_sheen"])
 
 
@@ -137,7 +137,7 @@ def hamlet(root):
     (build / "spans").mkdir(parents=True)
     pack.mkdir()
     (pack / "fir.gltf").write_text(fir())
-    (pack / "leaf spray.png").write_bytes(PNG)
+    (pack / "leaf (spray).png").write_bytes(PNG)
     npy(build / "height.npy", "<f4", (3, 5), [0, 1, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 4, 1, 0.1])
     npy(build / "cut.npy", "|u1", (2, 4), [0, 0, 0, 1, 0, 0, 0, 0])
     npy(build / "paint.npy", "|u1", (2, 3, 3), [255, 0, 0, 0, 55, 0, 0, 0, 0, 0, 255, 0, 0, 200, 0, 0, 0, 0])
@@ -332,6 +332,12 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(list(file.corners({"mode": 5}, 5)), [0, 1, 2, 1, 3, 2, 2, 3, 4])  # a strip
         self.assertEqual(list(file.corners({"mode": 6}, 4)), [0, 1, 2, 0, 2, 3])  # a fan
         self.assertIsNone(file.corners({"mode": 1}, 4))
+
+    def test_files_and_data_a_model_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "leaf (old) 5%.png").write_bytes(b"\x01\x02")
+            for uri in ("leaf%20%28old%29%205%25.png", "data:;base64,AQI=", "data:;base64,AQI", "data:,%01%02"):
+                self.assertEqual(usd.gltf._uri(str(Path(folder) / "model.gltf"), uri), b"\x01\x02", uri)
 
     def test_packed_integers_read_back(self):
         for values in ([7], [0] * 5, [3, -1, 300, -70000, 70000, 70001, 70002], list(range(50)), [2**31 - 1, 0, 5]):
