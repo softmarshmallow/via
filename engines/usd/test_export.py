@@ -41,7 +41,7 @@ usd = SimpleNamespace(**runpy.run_path(str(EXPORTER)))
 FORMS = ("usda", "usdc", "usdz")
 APPLE_CHECKER = Path("/usr/bin/usdchecker")  # a second reader, on a Mac with its developer tools
 BUILDS = []
-DIGEST = "f8b39989a5da932efbe1383eed4fa3623acd6052bcfa49e050bde00feb0d26c5"  # of the three forms in turn
+DIGEST = "7159ceb3cb46684249885c7c7c1a641985067b3a92773cceb6edca53dad3d053"  # of the three forms in turn
 
 
 # ------------------------------------------------------------------------------ a small build
@@ -130,17 +130,21 @@ def fir():
         [("leaves", [(leaves, [0, 1, 2, 0, 2, 3], {"material": 0})]),
          ("pole", [(pole, None, {"material": 1, "mode": 6, "targets": [{}]}),
                    ({"POSITION": pole["POSITION"]}, [0, 1], {"mode": 1})])],
+        asset={"version": "2.0", "copyright": NOTICE},
         materials=[
             {"name": "leaf", "alphaMode": "MASK", "alphaCutoff": 0.4, "doubleSided": True,
+             "occlusionTexture": {"index": 0},
              "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}},
             {"name": "wood", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.5, 0.25, 1]},
              "extensions": {"KHR_materials_sheen": {}}}],
         textures=[{"source": 0}], images=[{"name": "leaf-spray", "uri": "leaf%20%28spray%29.png"}],
-        extensionsUsed=["KHR_materials_sheen"], animations=[{}], cameras=[{}], skins=[{}])
+        extensionsUsed=["KHR_materials_sheen"], animations=[{}], cameras=[{}], skins=[{}],
+        scenes=[{"nodes": [0]}, {"nodes": [2], "extras": {"season": "winter"}}])
 
 
 def fir_low():
-    """Its coarser copy, with a material that uses every kind of picture a glTF material may."""
+    """Its coarser copy, with a material that uses every kind of picture a glTF material may, and a node
+    turned about two axes."""
     face = {"POSITION": ("VEC3", "f", FACE), "NORMAL": ("VEC3", "f", [0, 1, 0] * 3)}
     green = {**face, "COLOR_0": ("VEC3", "f", [0.5, 1, 0.25] * 3)}
     lit = {**face, "TEXCOORD_0": ("VEC2", "f", [0, 0, 1, 0, 1, 1]), "TEXCOORD_1": ("VEC2", "f", [0, 0, 2, 0, 2, 2])}
@@ -150,20 +154,25 @@ def fir_low():
             "occlusionTexture": {"index": 0, "strength": 0.25},
             "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 0.5, 0.5], "metallicFactor": 0.5, "roughnessFactor": 0.75,
                                      "metallicRoughnessTexture": {"index": 0}}}
-    return model([{"name": "fir", "mesh": 0}, {"name": "fir"}], [("fir", [(green, None, {"material": 0}), (lit, None, {"material": 1})])],
+    turned = {"rotation": [0.5, -0.5, 0.5, 0.5], "scale": [1, 2, 3], "translation": [4, 5, 6]}
+    return model([{"name": "fir", "mesh": 0}, {"name": "fir", **turned}],
+                 [("fir", [(green, None, {"material": 0}), (lit, None, {"material": 1})])],
+                 asset={"version": "2.0", "copyright": NOTICE},
                  materials=[{"name": "leaf"}, lamp], textures=[{"source": 0, "sampler": 0}],
-                 samplers=[{"wrapS": 33071, "wrapT": 33648}], images=[{"bufferView": PNG + b"lamp"}],
+                 samplers=[{"wrapS": 33071, "wrapT": 33648, "magFilter": 9728}],
+                 images=[{"bufferView": PNG + b"lamp"}],
                  extensionsUsed=["KHR_materials_emissive_strength"], scenes=[{"nodes": [0, 1]}])
 
 
 CHAPTER = Path(__file__).resolve().parents[2] / "spec" / "usd.md"
+NOTICE = "\u00a9 2026 Ann, CC BY 4.0"
 # What Via passes through unread: a value of every kind.
 ATTRS = {
     "big": 5000000000, "days": ["mon", "tue"], "empty": [], "exact": [9007199254740993, 0.5], "gone": None,
     "grade": 0.5, "lit": True, "max-speed": 30, "mixed": [1, "a"], "nested": {"a:b": {"1st": [1, 2]}, "none": {}},
     "note": "say \"hi\"\\\n", "seeds": [(-1) ** k * (2147483647 - 1000003 * k) for k in range(20)], "sizes": [1, 2.5],
     "unnamed": {"in": {"": 7, "x": 1}}, "width": 3, "zero": "a\0b", "zeros": ["a\0b", "c"]}
-VIEW = {"eye_height": 1.7, "toward": {"at": [2, 2, 1], "name": "well"}}
+VIEW = {"eye_height": 1.7, "toward": {"at": [2, 1, 1], "name": "well"}}
 THINGS = {  # by name: asset, x and y in millimetres, z, bearing in thousandths of a degree, scale, tint
     "cottage": ("hut", -1000, 1000, 0.5, 0, 1, 1),
     "north.gate": ("north.post", 1000, 2000, 0.1, 270000, 2, 1),
@@ -182,7 +191,8 @@ def height(i, j):
 
 def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
     """A build that uses every row of spec/usd.md, and its two packs. Posts are 2 m apart and a chunk is
-    4 m wide. The land east of the origin has a quad cut away, the land west of it water and paint."""
+    4 m wide, less at an edge that comes sooner. The land east of the origin has a quad cut away, the land
+    west of it water and paint."""
     build, pack, north = root / "build", root / "pack", root / "north"
     for folder in ("fields", "weights", "instances", "meshes", "export/rails", "export/maps.chart/tiles"):
         (build / folder).mkdir(parents=True)
@@ -193,9 +203,13 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
     (pack / "clay.png").write_bytes(PNG + b"clay")
     (pack / "fir_low.gltf").write_text(fir_low())
     face = {"POSITION": ("VEC3", "f", FACE), "NORMAL": ("VEC3", "f", [0, 1, 0] * 3)}
-    (north / "post.gltf").write_text(model(  # a part, its mirror image, and that one's
-        [{"name": "post", "mesh": 0, "children": [1]}, {"name": "back", "mesh": 0, "scale": [-1, 1, 1], "children": [2]},
-         {"name": "top", "mesh": 0, "scale": [-1, 1, 1], "translation": [0, 0, -2]}], [("post", [(face, [0, 1, 2], {})])]))
+    post = json.loads(model([  # a part, its mirror image, and that one's
+        {"name": "post", "mesh": 0, "children": [1]},
+        {"name": "back", "mesh": 0, "scale": [-1, 1, 1], "children": [2]},
+        {"name": "top", "mesh": 0, "scale": [-1, 1, 1], "translation": [0, 0, -2]}],
+        [("post", [(face, [0, 1, 2], {})])], extras={}))
+    post["meshes"][0]["primitives"].insert(0, {"attributes": {"NORMAL": 1}})  # which glTF allows, and has no shape
+    (north / "post.gltf").write_text(json.dumps(post))
 
     columns, rows = (range(extent[k] // 2, extent[k + 2] // 2 + 1) for k in (0, 1))
     for name, code, value in (("height", "<f4", height), ("indices", "<f4", lambda i, j: i + j / 2),
@@ -215,14 +229,16 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
         order += [name for _, name in here]
         weights = {name: {"file": None, "materials": []} for name in ("mix", "paint")}
         if i < 0:
-            weights = {"mix": {"file": f"weights/mix_{i}_{j}.npy", "materials": ["wood.indices"]},
+            weights = {"mix": {"file": f"weights/mix_{i}_{j}.npy", "materials": ["grass.wet", "indices"]},
                        "paint": {"file": f"weights/paint_{i}_{j}.npy", "materials": ["clay", "grass"]}}
-            npy(build / weights["mix"]["file"], "|u1", (1, 3, 3), range(0, 90, 10))
+            npy(build / weights["mix"]["file"], "|u1", (2, 3, 3), range(0, 180, 10))
             npy(build / weights["paint"]["file"], "|u1", (2, 3, 3),
                 [255, 0, 0, 0, 55, 0, 0, 0, 0, 0, 255, 0, 0, 200, 0, 0, 0, 0])
         i0, j0, main = i - columns[0], j - rows[0], (i, j) == (0, 0)
+        i1, j1 = min(i0 + 2, len(columns) - 1), min(j0 + 2, len(rows) - 1)
         chunks.append({
-            "at": [i0 // 2, j0 // 2], "posts": [i0, j0, i0 + 2, j0 + 2], "bounds": [2 * i, 2 * j, 2 * i + 4, 2 * j + 4],
+            "at": [i0 // 2, j0 // 2], "posts": [i0, j0, i1, j1],
+            "bounds": [2 * i, 2 * j, 2 * (i1 + columns[0]), 2 * (j1 + rows[0])],
             "count": len(here), "groups": len({asset for asset, _ in here}), "triangles": 8, "digest": f"of {i} {j}",
             "instances": {asset: [first + k, sum(a == asset for a, _ in here)] for k, (asset, _) in
                           reversed(list(enumerate(here)))},
@@ -230,22 +246,24 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
                            if max(abs(a - i), abs(b - j)) == 2],
             "features": ["green.a", "lane", "pond", "view", "well"] if main else [], "weights": weights,
             "footprints": ["cottage"] if "cottage" in order[first:] else [],
-            "meshes": ["pond.deck", "pond.edge"] if main else []})
+            "meshes": ["pond.deck", "pond.edge", "pond.rim"] if main else []})
     names = ("x", "y", "z", "face", "scale", "tint")
     for k, key in enumerate(names, 1):
         npy(build / f"instances/{key}.npy", "<i4" if key in ("x", "y", "face") else "<f4", (len(order),),
             [things[name][k] for name in order])
     (build / "instances/names.txt").write_bytes("".join(name + "\n" for name in order).encode())
 
-    for name in ("deck", "edge"):
-        (build / f"meshes/pond.{name}.glb").write_text(model(
-            [{"name": f"pond.{name}", "mesh": 0, "translation": [3, 1, -2]}], [(name, [(face, [0, 1, 2], {})])]))
+    for name in ("deck", "edge", "rim"):
+        made = json.loads(model([{"name": f"pond.{name}", "mesh": 0, "translation": [3, 1, -2]}],
+                                [(name, [(face, [0, 1, 2], {})])]))
+        made["meshes"][0]["extras"] = {"via": {"feature": "pond", "surface": name}}  # as every build has it
+        (build / f"meshes/pond.{name}.glb").write_text(json.dumps(made))
     ends = {"from": "a.top", "to": "b.top"}
     stretched = [1.5, 0.5, 0, 1, 0.5, 1.5, 0, 2, 0, 0, 1, 3]  # along a diagonal, which glTF needs two nodes for
     (build / "export/rails/spans.json").write_text(json.dumps({
         "format": "via.linear-spans/1", "gaps": ["gate"], "assets": {}, "members": {
             "rail#1": {"kind": "stock", "asset": "fir", "transform": stretched, **ends},
-            "wire": {"kind": "cord", "points": [[1, 1, 3], [2, 1, 2.5], [3, 1, 3]], **ends}}}))
+            "rail": {"kind": "cord", "points": [[1, 1, 3], [2, 1, 2.5], [3, 1, 3]], **ends}}}))
     (build / "export/maps.chart/map.json").write_text("{}")
     (build / "export/maps.chart/tiles/a.png").write_bytes(PNG)
     (build / "diagnostics.json").write_text('{"diagnostics": []}')
@@ -253,7 +271,7 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
 
     made = {"authority": "made", "layer": "land"}
     region = [{"outer": RING, "holes": [[[1.5, 1.5], [1.5, 2], [2, 2]]]},
-              {"outer": [[-3, 1], [-2, 1], [-2, 2]], "holes": []}]
+              {"outer": [[-3, 1], [-2, 1], [-2, 2]], "holes": [], "storey": 2}]
     (build / "features.json").write_text(json.dumps({
         "features": [
             {"name": "green.a", "kind": None, "shape": "region", "pieces": region, "attrs": {}, **made},
@@ -267,6 +285,7 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
     turns = {"face_a": 90000, "face_b": 270000, "turn": 0, "connector_a": "foot", "connector_b": "foot"}
     (build / "meets.json").write_text(json.dumps({"meets": [
         {"a": "lane.end", "b": "pond.start", "gap": 3, "x": 2.5, "y": 1, "z_a": 0.5, "z_b": 0.503, **turns},
+        {"a": "lane.start", "b": "town.houses", "gap": 0, "x": 0, "y": 1, "z_a": 0, "z_b": 0, **turns},
         {"a": "north.gate.top", "b": "well", "gap": 0, "x": 1, "y": 2, "z_a": 1, "z_b": 1, **dict.fromkeys(turns)}],
         "tides": []}))
 
@@ -298,15 +317,17 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
         "materials": {
             "clay": {"colour": [0.5, 0.3, 0.2], "params": {"": 2}, "file": "clay.png", "digest": "c1a7", "repeat": 2.5},
             "grass": {"colour": [0.1, 0.4, 0.1], "params": {"grain size": 2}},
-            "wood.indices": {"colour": None, "params": {}}},
+            "grass.wet": {"colour": None, "params": {}}, "indices": {"colour": None, "params": {}}},
         "assets": {
             "fir": {**asset, **turned, "collision": "hull",
-                    "files": [{"digest": "f1", "path": "fir.gltf"}, {"digest": "f2", "path": "fir_low.gltf"}],
+                    "files": [{"digest": "f1", "path": "fir.gltf"},
+                              {"digest": "f2", "path": "fir_low.gltf", "season": 1}],
                     "params": ATTRS, "taxon": "flora/fir", "tags": ["tall"], "triangles": [4, 1],
                     "mounts": {"top": {"at": [0.5, 0.25], "face": 90000, "rise": 2, "connector": "wire"},
-                               "west": {"at": [0, 0.5], "face": 270000}}},
+                               "west side": {"at": [0, 0.5], "face": 270000}}},
             "hut": {**asset, "source": "primitive", "primitive": "cone", "size": [2, 2, 2], "collision": "box",
-                    "bounds": [-1, -1, 0, 1, 1, 2]},  # a cone, since round shapes need sines
+                    "bounds": [-1.5, -0.5, 0, 0.5, 1.5, 2]},  # a cone, since round shapes need sines
+            "bale": {**asset, "source": "engine", "size": [1, 1, 2], "collision": "hull"},
             "north.post": {**asset, "files": [{"digest": "a1", "path": "post.gltf"}], "pack": "north",
                            "collision": "mesh"},
             "oak": {**asset, **turned, "files": [{"digest": "0a", "path": "oak.glb"}], "stand_in": True,
@@ -315,10 +336,10 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
         "instances": {"count": len(order), "names": "instances/names.txt",
                       **{key: f"instances/{key}.npy" for key in names}},
         "features": "features.json", "meets": "meets.json",
-        "outputs": {"bookmark": ["view"], "region": ["green.a"], "spawn": ["well"]},
+        "outputs": {"bookmark": ["view"], "region": ["green.a"], "spawn point": ["well"]},
         "meshes": [{"name": f"pond.{name}", "file": f"meshes/pond.{name}.glb", "feature": "pond", "surface": name,
                     "material": bound, "collides": bool(bound), "triangles": 1}
-                   for name, bound in (("deck", "clay"), ("edge", None))],
+                   for name, bound in (("deck", "clay"), ("edge", None), ("rim", "grass.wet"))],
         "exports": {"maps.chart": {"output": None, "folder": "export/maps.chart/"},
                     "rails": {"output": "linear_spans", "folder": "export/rails/"}},
         "files": {"fields/height.npy": {}, "sounds/bell.wav": {}}, "run": {},
@@ -338,23 +359,36 @@ def records(build):
     for table, record in (("", m), ("engine", m["engine"]), ("frame", m["frame"])):
         yield table, "", record
     for c in m["chunks"]:
-        side, *corner = (f"{1000 * v:.0f}".replace("-", "n") for v in (m["frame"]["chunk"], *c["bounds"][:2]))
-        yield "chunks[]", f"chunks/c{side}_{corner[0]}_{corner[1]}", c
+        i0, j0, i1, j1 = c["posts"]
+        side, x, y = (f"{1000 * v:.0f}".replace("-", "n") for v in (m["frame"]["resolution"], *c["bounds"][:2]))
+        ground = f"chunks/c{i1 - i0}x{j1 - j0}_{side}_{x}_{y}"
+        yield "chunks[]", ground, c
         for w in c["weights"].values():
-            yield "chunks[].weights.<field>", f"chunks/c{side}_{corner[0]}_{corner[1]}", w
+            yield "chunks[].weights.<field>", ground, w
     for table, one in (("fields", "field"), ("materials", "material"), ("assets", "asset"), ("exports", "step")):
         for name, record in m.get(table, {}).items():
-            yield f"{table}.<{one}>", path(table, name), record
+            at = "materials/" + usd.prim_name(name) if table == "materials" else path(table, name)
+            yield f"{table}.<{one}>", at, record
             for mount, place in record.get("mounts", {}).items():
-                yield "assets.<asset>.mounts.<mount>", path(table, name) + "/mounts/" + mount, place
+                yield "assets.<asset>.mounts.<mount>", f"{at}/mounts/{usd.prim_name(mount)}", place
+            for file in record.get("files", ()):
+                yield "assets.<asset>.files[]", at, file
     yield "instances", "instances", m["instances"]
     for table, key, found in (("meshes", "name", m["meshes"]), ("features", "name", features["features"]),
                               ("footprints", "instance", features["footprints"])):
         for record in found:
             yield f"{table}[]", path(table, record[key]), record
+            for piece in record.get("pieces", ()):
+                yield f"{table}[].pieces[]", path(table, record[key]), piece
     for record in meets["meets"]:
         name = "{a}+{b}".format(**record)
         yield "meets[]", "meets/" + name.replace(".", "_X2E_").replace("#", "_X23_").replace("+", "_X2B_"), record
+
+
+def command(folder, *args):
+    """What the exporter says to a person who runs it in a folder."""
+    return subprocess.run([sys.executable, "-ISB", str(EXPORTER), *map(str, args)], cwd=str(folder),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
 
 
 def chapter_tables():
@@ -418,20 +452,37 @@ class ExportTest(unittest.TestCase):
                          "The files changed. Run the second command at the top of this file, then pin the new digest.")
 
     def test_a_name_is_a_path(self):
-        for name, path in zip(chapter_tables()["Name"], ("cottage", "trees/s7000_12_n3", "town/houses/lot_3")):
+        text = CHAPTER.read_text(encoding="utf-8")
+        table = re.findall(r"^\| `([^`]+)` \| `/\w+/instances/([^`]+)` \|$", text, re.M)
+        self.assertEqual(table, [("cottage", "cottage"), ("trees#s7000_12_n3", "trees/s7000_12_n3"),
+                                 ("town.houses#lot_3", "town/houses/lot_3")])
+        for name, path in table:
             self.assertEqual("/".join(usd.steps(name)), path)
+        spelled = re.findall(r"`([^`]+)`\s+is\s+`(\w*_X\w+)`", text)
+        self.assertEqual([name for name, _ in spelled], ["lane_east.start+ford", "max-speed", "stone.wet"])
+        for name, prim in spelled:
+            self.assertEqual(usd.prim_name(name), prim)
         names = ["".join(letters) for n in range(1, 8) for letters in product("X2E_.a", repeat=n)]
         prims = {usd.prim_name(name): name for name in names}
         self.assertEqual(len(prims), len(names))  # no two texts share a spelling
         for prim, name in prims.items():
             self.assertRegex(prim, r"\A[A-Za-z_][A-Za-z0-9_]*\Z")
             self.assertEqual(usd.via_name(prim), name)
-        for text, prim in (("lot_x2_y3", "lot_x2_y3"), ("max-speed", "max_X2D_speed"), ("1st", "_X31_st"),
-                           ("a:b", "a_X3A_b"), ("lane_east.start+ford", "lane_east_X2E_start_X2B_ford")):
+        for text, prim in (("lot_x2_y3", "lot_x2_y3"), ("1st", "_X31_st"), ("a:b", "a_X3A_b")):
             self.assertEqual(usd.prim_name(text), prim)
         self.assertEqual(usd.file_name("assets", "con.aux.console.com0.com1"), "assets/con-/aux-/console/com0/com1-")
         self.holds(self.text("hamlet", "meets", "lane_X2E_end_X2B_pond_X2E_start"),
                    'displayName = "lane.end+pond.start"', 'custom string via:name = "lane.end+pond.start"')
+        self.holds(self.text("hamlet", "meets", "lane_X2E_start_X2B_town_X2E_houses"),  # a placed set has the mount
+                   "custom rel via:between = [</hamlet/features/lane>, </hamlet/instances/town/houses>]")
+        # Names that are no ids are one step each: `rail#1` is a member beside `rail`, not a thing inside it.
+        for path, name in (
+                (("exports", "rails", "rail_X23_1"), "rail#1"), (("materials", "grass_X2E_wet"), "grass.wet"),
+                (("assets", "fir", "mounts", "west_X20_side"), "west side"),
+                (("outputs", "spawn_X20_point"), "spawn point")):
+            self.holds(self.text("hamlet", *path), f'displayName = "{name}"')
+        for path in (("exports", "rails", "rail"), ("materials", "grass"), ("assets", "fir", "mounts", "top")):
+            self.assertNotIn("displayName", self.text("hamlet", *path))
 
     def test_two_names_on_one_path_are_refused(self):
         for more in ("town.houses.lot_3", "town"):  # the second is a group already
@@ -445,14 +496,28 @@ class ExportTest(unittest.TestCase):
             grown = hamlet(Path(folder), extent=(-8, -4, 4, 4))
             usd.export(str(grown), str(self.work / "grown.usda"))
         for prim, before, after, bounds, file in (
-                ("c4000_n4000_0", "[0, 0]", "[1, 1]", "[-4, 0, 0, 4]", "ground/n1_0.usda"),
-                ("c4000_0_0", "[1, 0]", "[2, 1]", "[0, 0, 4, 4]", "ground/0_0.usda")):
+                ("c2x2_2000_n4000_0", "[0, 0]", "[1, 1]", "[-4, 0, 0, 4]", "ground/n1_0.usda"),
+                ("c2x2_2000_0_0", "[1, 0]", "[2, 1]", "[0, 0, 4, 4]", "ground/0_0.usda")):
             for world, at in (("hamlet", before), ("grown", after)):
                 self.holds(self.text("hamlet", "chunks", prim, file=f"{world}.usda"), f"custom int[] via:at = {at}",
                            f"custom double[] via:bounds = {bounds}",
                            f"prepend payload = @./{world}.usda.parts/{file}@</{prim}>")
-        self.holds(self.text("hamlet", "chunks", "c4000_n8000_n4000", file="grown.usda"),
+        self.holds(self.text("hamlet", "chunks", "c2x2_2000_n8000_n4000", file="grown.usda"),
                    "custom int[] via:at = [0, 0]")
+        # Other posts, another name: a narrower chunk at the edge, which then grows, and land in finer squares.
+        for extent, frame, names in (
+                ((-4, 0, 6, 4), {}, ["c2x2_2000_n4000_0", "c2x2_2000_0_0", "c1x2_2000_4000_0"]),
+                ((-4, 0, 8, 4), {}, ["c2x2_2000_n4000_0", "c2x2_2000_0_0", "c2x2_2000_4000_0"]),
+                ((-4, 0, 4, 4), {"extent": [-2, 0, 2, 2], "resolution": 1, "chunk": 2},
+                 ["c2x2_1000_n2000_0", "c2x2_1000_0_0"])):
+            with self.subTest(names[-1]), tempfile.TemporaryDirectory() as folder:
+                build = hamlet(Path(folder), extent)
+                m = json.loads((build / "manifest.json").read_bytes())
+                m["frame"].update(frame)
+                (build / "manifest.json").write_text(json.dumps(m))
+                usd.export(str(build), str(self.work / "other.usda"))
+                chunks = self.text("hamlet", "chunks", file="other.usda")
+                self.assertEqual(re.findall(r'def Xform "(c\d\w+)"', chunks), names)
 
     def test_a_thing_is_a_copy_at_its_place(self):
         for path, name, model, at, turn, scale in (
@@ -491,8 +556,10 @@ class ExportTest(unittest.TestCase):
                 self.holds(facts, "custom " + line.format(f"via:{under}"))
             self.assertNotIn("gone", facts)
         self.holds(self.text("hamlet", "assets", "fir"),
-                   "custom double2[] via:footprint = [(0, 0), (1, 0), (1, 1)]", "custom int[] via:triangles = [4, 1]")
-        self.holds(self.text("hamlet", "features", "view"), "custom int[] via:attrs:toward:at = [2, 2, 1]")
+                   "custom double2[] via:footprint = [(0, 0), (1, 0), (1, 1)]", "custom int[] via:triangles = [4, 1]",
+                   f'custom string[] via:copyright = ["{NOTICE}"]')  # its files', once
+        self.assertNotIn("copyright", self.text("hamlet", "assets", "north", "post"))
+        self.holds(self.text("hamlet", "features", "view"), "custom int[] via:attrs:toward:at = [2, 1, 1]")
         self.holds(self.text("hamlet", "materials", "clay"), 'custom string via:params = "{\\"\\":2}"')
 
     def test_what_usd_cannot_hold_is_refused(self):
@@ -501,6 +568,19 @@ class ExportTest(unittest.TestCase):
             layer.attr("int", "via:params:", 1)
         with tempfile.TemporaryDirectory() as folder:
             build = hamlet(Path(folder))
+            text = (build / "manifest.json").read_text()
+            for name in ("west side", "spawn point", "grass.wet"):  # a mount, an output and a material
+                (build / "manifest.json").write_text(text.replace(f'"{name}": ', '"": '))
+                for form in FORMS:
+                    with self.subTest(name, form=form), self.assertRaisesRegex(usd.Refused, "has an empty name"):
+                        usd.export(str(build), str(Path(folder) / f"x.{form}"))
+            (build / "manifest.json").write_text(text)
+            meets = (build / "meets.json").read_text()
+            (build / "meets.json").write_text(re.sub('"gap": [-0-9]+', '"gap": 2147483648', meets))
+            for form in FORMS:
+                with self.subTest("a whole number past 32 bits", form=form), self.assertRaises(struct.error):
+                    usd.export(str(build), str(Path(folder) / f"x.{form}"))
+            (build / "meets.json").write_text(meets)
             if os.name != "nt":  # which has no such name
                 odd = build / "export/maps.chart/line\nbreak.txt"
                 odd.write_text("")
@@ -521,7 +601,7 @@ class ExportTest(unittest.TestCase):
 
     def test_the_ground_holds_every_field(self):
         west, east = (self.text(prim, "ground", part=f"ground/{file}_0.usda") for prim, file in
-                      (("c4000_n4000_0", "n1"), ("c4000_0_0", "0")))
+                      (("c2x2_2000_n4000_0", "n1"), ("c2x2_2000_0_0", "0")))
         self.holds(west, "point3f[] points = [(0, 0, 0.4), (2, 0, 0.1), (4, 0, 0), (0, 2, 0), (2, 2, 0.4), "
                          "(4, 2, 0.3), (0, 4, 0.3), (2, 4, 0), (4, 4, 0.6)]",
                    "color3f[] primvars:displayColor = [(0.5, 0.3, 0.2), (0.1, 0.4, 0.1), (0.8, 0.8, 0.8), "
@@ -530,7 +610,8 @@ class ExportTest(unittest.TestCase):
                    "float[] primvars:via:_X69_ndices = [-2, -1, 0, -1.5, -0.5, 0.5, -1, 0, 1] (",
                    "float[] primvars:via:town:wet = [0, 0, 0, -0.2, -0.1, 0, -0.4, -0.2, 0] (",
                    "float[] primvars:via:paint:grass = [0, 1, 0, 0, 0.78431374, 0, 0, 0, 0] (")
-        self.assertIn("float[] primvars:via:mix:wood:_X69_ndices = [0, 0.039215688, ", west)
+        self.assertIn("float[] primvars:via:mix:grass_X2E_wet = [0, 0.039215688, ", west)
+        self.assertIn("float[] primvars:via:mix:_X69_ndices = [0.3529412, 0.39215687, ", west)
         west_normals, east_normals = (
             [tuple(map(float, n)) for n in re.findall(r"\(([-\d.e]+), ([-\d.e]+), ([-\d.e]+)\)", text)] for text in
             (re.search(r"normal3f\[\] normals = (.*)", ground)[1] for ground in (west, east)))
@@ -563,19 +644,19 @@ class ExportTest(unittest.TestCase):
                    'custom string via:attrs:taxon = "house"')
 
     def test_water_ends_under_its_shore(self):
-        water = self.text("c4000_n4000_0", "water", part="ground/n1_0.usda")
+        water = self.text("c2x2_2000_n4000_0", "water", part="ground/n1_0.usda")
         # Wet posts stand at 0.25. A dry one is there too where its ground is higher; at (4, 0) it lies lower,
         # and the water ends as far under it as the wet post beside it is deep.
         self.holds(water, "point3f[] points = [(0, 0, 0.25), (2, 0, 0.25), (2, 2, 0.25), (0, 2, 0.25), "
                           "(4, 0, -0.15), (4, 2, 0.25), (2, 4, 0.25), (0, 4, 0.25), (4, 4, 0.25)]",
                    "float[] primvars:displayOpacity = [0.3, 0.48, 0.3, 0.6, 0.3, 0.3, 0.6, 0.3, 0.3] (")
-        self.holds(self.text("hamlet", "chunks", "c4000_n4000_0", "water"),
+        self.holds(self.text("hamlet", "chunks", "c2x2_2000_n4000_0", "water"),
                    "rel material:binding = </hamlet/looks/water>")
-        self.assertNotIn('"water"', self.text("c4000_0_0", part="ground/0_0.usda"))
+        self.assertNotIn('"water"', self.text("c2x2_2000_0_0", part="ground/0_0.usda"))
 
     def test_what_things_bump_into(self):
         self.holds(self.text("hamlet", "assets", "hut", "collision"), 'def Cube "collision" (',
-                   'prepend apiSchemas = ["PhysicsCollisionAPI"]', "double3 xformOp:translate = (0, 0, 1)",
+                   'prepend apiSchemas = ["PhysicsCollisionAPI"]', "double3 xformOp:translate = (-0.5, 0.5, 1)",
                    "float3 xformOp:scale = (2, 2, 2)", 'uniform token purpose = "guide"')
         self.holds(self.text("fir", "collision", part="assets/fir.usda"),
                    'uniform token physics:approximation = "convexHull"',
@@ -583,10 +664,13 @@ class ExportTest(unittest.TestCase):
         self.holds(self.text("post", "collision", part="assets/north/post.usda"),  # the mirrored one runs the other way
                    "point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 0, -1), (-1, 0, 0), (-1, 0, -1), (0, 0, -2), "
                    "(1, 0, -2), (1, 0, -3)]", "int[] faceVertexIndices = [0, 1, 2, 4, 3, 0, 5, 6, 7]")
+        for shape, how in (("bale", "convexHull"), ("oak", "none")):  # a shape Via draws, and a stand-in
+            self.holds(self.text("hamlet", "assets", shape, "collision"),
+                       f'uniform token physics:approximation = "{how}"')
         self.assertNotIn("collision\"", self.text("hamlet", "assets", "shed"))
         for text, solid in ((self.text("hamlet", "meshes", "pond", "deck"), True),
                             (self.text("hamlet", "meshes", "pond", "edge"), False),
-                            (self.text("c4000_0_0", "ground", part="ground/0_0.usda"), True)):
+                            (self.text("c2x2_2000_0_0", "ground", part="ground/0_0.usda"), True)):
             self.assertEqual('"PhysicsCollisionAPI"' in text, solid)
 
     def test_a_model_carries_what_usd_can_say(self):
@@ -604,6 +688,10 @@ class ExportTest(unittest.TestCase):
         self.assertEqual({p.name.rpartition("_")[0]: p.read_bytes() for p in
                           (self.work / "hamlet.usda.parts/textures").iterdir()},
                          {"clay": PNG + b"clay", "fir": PNG + b"lamp", "leaf_spray": PNG})
+        self.assertNotRegex(self.text("fir", "looks", "leaf", "occlusion", part="assets/fir.usda"),
+                            "inputs:(scale|bias)")  # no strength given: as strong as the picture has it
+        self.holds(self.text("fir", "model", "lod1", part="assets/fir.usda"),  # x turned to z, y to -x and z to -y
+                   "matrix4d xformOp:transform = ( (0, 0, 1, 0), (-2, 0, 0, 0), (0, -3, 0, 0), (4, 5, 6, 1) )")
         self.assertLess(fir.index('"LOD0" {'), fir.index('def Xform "lod0"'))
         self.assertLess(fir.index('"LOD1" {'), fir.index('def Xform "lod1"'))
         lamp = self.text("fir", "looks", "lamp", part="assets/fir.usda")
@@ -641,21 +729,59 @@ class ExportTest(unittest.TestCase):
         view = re.search("xformOp:transform = (.*)", self.text("hamlet", "outputs", "bookmark", "view"))[1]
         right, up, back, at = ([float(v) for v in row.split(",")] for row in re.findall(r"\(([^()]+)\)", view))
         self.assertEqual(at, [-1, 3, 2.2, 1])  # 1.7 m over the ground
-        length = math.sqrt(3 * 3 + 1 + 1.2 * 1.2)  # a camera looks along its own -z: here at (2, 2, 1)
-        self.assertLess(math.dist(back[:3], (-3 / length, 1 / length, 1.2 / length)), 1e-9)
+        length = math.sqrt(3 * 3 + 2 * 2 + 1.2 * 1.2)  # a camera looks along its own -z: here at (2, 1, 1)
+        self.assertLess(math.dist(back[:3], (-3 / length, 2 / length, 1.2 / length)), 1e-9)
         self.assertEqual((right[2], up[2] > 0), (0, True))
-        self.holds(self.text("hamlet", "outputs", "spawn", "well"), 'def Xform "well"')
+        self.holds(self.text("hamlet", "outputs", "spawn_X20_point", "well"), 'def Xform "well"')
 
     def test_what_is_left_out_is_named(self):
-        lost = ["features[].mood", "meets.json: tides", "model fir: animations", "model fir: cameras",
-                "model fir: extension KHR_materials_sheen", "model fir: points and lines", "model fir: shape keys",
-                "model fir: skins",
+        lost = ["assets.<asset>.files[].season", "features[].mood", "features[].pieces[].storey", "meets.json: tides",
+                "model fir: a texture's nearest filter", "model fir: animations", "model fir: cameras",
+                "model fir: extension KHR_materials_sheen", "model fir: extras", "model fir: other scenes",
+                "model fir: points and lines", "model fir: shape keys", "model fir: skins",
                 "model fir: vertex colours over a texture, drawn as their average",
-                "model fir: vertex colours' opacity", "model fir: vertex data _SWAY", "sounds/bell.wav", "weather"]
+                "model fir: vertex colours' opacity", "model fir: vertex data _SWAY",
+                "model north.post: a part without positions", "sounds/bell.wav", "weather"]
         packed = sorted([*lost, "the build's reports", "the files of export step maps.chart",
                          "the files of export step rails"])
         self.assertEqual([self.said[form]["not_carried"] for form in FORMS], [lost, lost, packed])
         self.holds(self.text("hamlet"), "custom string[] via:not_carried = [" + ", ".join(f'"{k}"' for k in lost) + "]")
+
+    def test_a_picture_is_png_or_jpeg(self):
+        with tempfile.TemporaryDirectory() as folder:
+            images = usd.Images(folder)
+            self.assertRegex(images.add("a (b) c", b"\xff\xd8\xff\xe0"), r"\Atextures/a_b_c_[0-9a-f]{12}\.jpg\Z")
+            self.assertRegex(images.add("long" * 80, PNG), r"\Atextures/(long){16}_[0-9a-f]{12}\.png\Z")
+            self.assertIsNone(images.add("c", b"GIF89a"))
+            build = hamlet(Path(folder))
+            (Path(folder) / "pack/clay.png").write_bytes(b"GIF89a")
+            said = usd.export(str(build), str(self.work / "gif.usda"))
+        self.assertIn("material clay: a picture that is not PNG or JPEG", said["not_carried"])
+        self.holds(self.text("hamlet", "materials", "clay", file="gif.usda"),
+                   "color3f inputs:diffuseColor = (0.5, 0.3, 0.2)")
+
+    def test_the_command_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            build, out = hamlet(Path(folder)), Path(folder) / "out"
+            m = json.loads((build / "manifest.json").read_bytes())
+            root = os.path.join(str(build), m["locations"].pop("pack_root"))  # built on another machine
+
+            def run(*args, **more):
+                (build / "manifest.json").write_text(json.dumps({**m, **more}))
+                return command(out, build, "--out", "hamlet.usda", *args)
+
+            out.mkdir()
+            for args, more, reason in (
+                    ((), {}, "root is not known (--pack)"),
+                    (("--pack", root), {"format": "via-build-2"}, "'via-build-2' is not via-build-1")):
+                refused = run(*args, **more)
+                self.assertEqual((refused.returncode, refused.stdout), (1, ""))
+                self.assertIn(reason, refused.stderr)
+            written = run("--pack", root)
+            self.assertEqual((written.returncode, written.stderr), (0, ""))
+            self.assertEqual(json.loads(written.stdout), self.said["usda"])
+            for file in (p.relative_to(out) for p in out.rglob("*") if p.is_file()):
+                self.assertEqual((out / file).read_bytes(), (self.work / file).read_bytes(), file)
 
     def test_files_of_steps_and_reports_come_along(self):
         for form in ("usda", "usdc"):
@@ -688,7 +814,8 @@ class ExportTest(unittest.TestCase):
             build = hamlet(folder)
             usd.export(str(build), str(folder / "x.usdc"))
             (folder / "y.usdc.parts").write_text("")
-            for name, said in (("y", r"y\.usdc\.parts is not a folder"), ("none/x", "none is not a folder: make it first")):
+            for name, said in (("y", r"y\.usdc\.parts is not a folder"),
+                               ("none/x", "none is not a folder: make it first")):
                 with self.assertRaisesRegex(usd.Refused, said):
                     usd.export(str(build), str(folder / f"{name}.usdc"))
             before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
@@ -705,13 +832,19 @@ class ExportTest(unittest.TestCase):
             shutil.rmtree(folder / "later")
             self.assertEqual({p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}, before)
 
+            def run(*args):
+                got = command(folder, build, *args)
+                self.assertIn("export.py: ", got.stderr)  # a reason, and no traceback
+                return got.returncode
+
+            low = folder / "pack/fir_low.gltf"
+            low.write_text(low.read_text().replace('"strength": 0.25', '"strength": 1e99'))  # more than a float holds
+            self.assertEqual(run("--out", "x.usdc"), 1)
+            low.write_bytes(before[low])
             (folder / "pack/fir.gltf").unlink()
             del before[folder / "pack/fir.gltf"]
-            for args, code in ((["--out", "x.usdc"], 1), (["--out", "x.usdz"], 1), (["--out", "x.glb"], 2), ([], 2)):
-                run = subprocess.run([sys.executable, "-ISB", str(EXPORTER), str(build), *args], cwd=str(folder),
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
-                self.assertEqual(run.returncode, code, run.stderr)
-                self.assertIn("export.py: ", run.stderr)
+            self.assertEqual([run("--out", "x.usdc"), run("--out", "x.usdz")], [1, 1])
+            self.assertEqual([run("--out", "x.glb"), run()], [2, 2])
             self.assertEqual({p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}, before)
 
     def test_a_persons_work_is_not_replaced(self):
@@ -722,6 +855,8 @@ class ExportTest(unittest.TestCase):
             def files():
                 return {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
+            (folder / "x.usdz.parts").mkdir()  # no part of a package, so no export's business
+            (folder / "x.usdz.parts/mine.usda").write_text("")
             for form in FORMS:
                 usd.export(str(build), str(folder / f"x.{form}"))
             before, other, more = files(), io.BytesIO(), io.BytesIO((folder / "x.usdz").read_bytes())
@@ -744,6 +879,7 @@ class ExportTest(unittest.TestCase):
                     self.assertEqual(files(), mine)
                     (folder / name).unlink()  # moved away: the rest is ours to replace
                     usd.export(str(build), out)
+                    self.assertIn(folder / "x.usdz.parts/mine.usda", files())
             (folder / "x.usdc.parts/written.json").unlink()
             with self.assertRaisesRegex(usd.Refused, r"(?s)x\.usdc\n.*fir\.usdc\n.*0_0\.usdc\n"):
                 usd.export(str(build), str(folder / "x.usdc"))
@@ -842,7 +978,7 @@ Z_UP = [list(row) for row in zip(*Y_UP)]
 def gltf_scene(path):
     """What the glTF export holds, by group and name: a transform in Via's axes, and a function giving
     the triangles' corners in the world."""
-    doc, (data,) = usd.gltf.read_gltf(str(path))
+    doc, buffers = usd.gltf.read_gltf(str(path))
     nodes, scene = doc["nodes"], {}
 
     def values(index):
@@ -850,7 +986,7 @@ def gltf_scene(path):
         view, size = doc["bufferViews"][a["bufferView"]], usd.Model.SIZES[a["type"]]
         row = struct.Struct("<" + {5123: "H", 5125: "I", 5126: "f"}[a["componentType"]] * size)
         start, step = view.get("byteOffset", 0) + a.get("byteOffset", 0), view.get("byteStride", row.size)
-        rows = [row.unpack_from(data, start + step * k) for k in range(a["count"])]
+        rows = [row.unpack_from(buffers[0], start + step * k) for k in range(a["count"])]
         return rows if size > 1 else [value for value, in rows]
 
     def local(n):
@@ -862,6 +998,8 @@ def gltf_scene(path):
     def corners(node, m):
         out = []
         for p in doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else ():
+            if "POSITION" not in p["attributes"]:
+                continue
             mode, points = p.get("mode", 4), [moved(m, q) for q in values(p["attributes"]["POSITION"])]
             order = values(p["indices"]) if "indices" in p else range(len(points))
             if mode == 6:
@@ -872,7 +1010,7 @@ def gltf_scene(path):
         return out
 
     root = nodes[doc["scenes"][0]["nodes"][0]]
-    for branch in (nodes[c] for c in root["children"]):
+    for branch in (nodes[c] for c in root.get("children", [])):
         above = times(Z_UP, times(local(root), local(branch)))
         for node in (nodes[c] for c in branch.get("children", [])):
             m, via = times(above, local(node)), node.get("extras", {}).get("via", {})
@@ -902,8 +1040,9 @@ def usd_scene(stage):
 
     for table, group in (("chunks", "ground"), ("instances", "instances"), ("exports", "spans"), ("meshes", "meshes")):
         for prim in Usd.PrimRange(world.GetChild(table)) if world.GetChild(table) else ():
-            name = prim.GetAttribute("via:name").Get()
-            if table == "chunks" and prim.HasAttribute("via:at") and prim.GetChild("ground"):
+            name, ground = prim.GetAttribute("via:name").Get(), UsdGeom.Mesh(prim.GetChild("ground"))
+            # glTF has no ground that shows nothing: one that is all cut away, or that only holds fields.
+            if ground and ground.GetFaceVertexIndicesAttr().Get() and ground.ComputePurpose() == "default":
                 name = "c_{}_{}".format(*prim.GetAttribute("via:at").Get())
             if name and (table != "exports" or prim.HasAttribute("via:from")):
                 scene[group, name] = matrix(prim), lambda prim=prim: corners(prim)
@@ -914,7 +1053,7 @@ def chapter_code(section):
     """The code of one section of the chapter, about the made-up build and one of its chunks."""
     text = CHAPTER.read_text(encoding="utf-8").split(f"\n## {section}. ")[1].split("\n## ")[0]
     blocks = re.findall(r"^```\w*\n(.*?)^```", text, re.M | re.S)
-    for theirs, ours in (("ford", "hamlet"), ("c64000_64000_128000", "c4000_0_0"), ("house_low", "hut")):
+    for theirs, ours in (("ford", "hamlet"), ("c128x128_500_64000_128000", "c2x2_2000_0_0"), ("house_low", "hut")):
         blocks = [block.replace(theirs, ours) for block in blocks]
     return blocks
 
@@ -1027,7 +1166,12 @@ class OfficialReaderTest(unittest.TestCase):
                 leads(prim(path), "feature", "features", [record["feature"]])
         for output, names in m["outputs"].items():
             for name in names:
-                leads(prim("/".join(["outputs", output, *re.split("[.#]", name)])), "feature", "features", [name])
+                at = "/".join(["outputs", usd.prim_name(output), *re.split("[.#]", name)])
+                leads(prim(at), "feature", "features", [name])
+
+        def primvar(field, *material):
+            name = ":".join(["primvars:via", *re.split("[.#]", field), *map(usd.prim_name, material)])
+            return re.sub(":indices$", ":_X69_ndices", name)
 
         inst, fields, (nx, _) = m["instances"], m["fields"], m["frame"]["posts"]
         names = (build / inst["names"]).read_text().split("\n") if inst["count"] else []
@@ -1049,18 +1193,17 @@ class OfficialReaderTest(unittest.TestCase):
             i0, j0, i1, j1 = c["posts"]
             held, ground = {}, chunk.GetChild("ground")
             for name, values in whole.items():
-                held[name] = b"".join(values[j * nx + i0 : j * nx + i1 + 1].tobytes() for j in range(j0, j1 + 1))
+                held[primvar(name)] = b"".join(values[j * nx + i0 : j * nx + i1 + 1].tobytes()
+                                               for j in range(j0, j1 + 1))
             for name, w in c["weights"].items():
                 size = (i1 - i0 + 1) * (j1 - j0 + 1)
                 planes = (build / w["file"]).read_bytes()[-len(w["materials"]) * size:] if w["file"] else b""
                 for k, material in enumerate(w["materials"]):
                     part = (b / 255 for b in planes[k * size : (k + 1) * size])
-                    held[f"{name}.{material}"] = array("f", part).tobytes()
+                    held[primvar(name, material)] = array("f", part).tobytes()
             shown = {a.GetName(): memoryview(a.Get()).tobytes() for a in ground.GetAttributes()
                      if a.GetName().startswith("primvars:via:")} if ground else {}
-            self.assertEqual(shown, {
-                re.sub(":indices$", ":_X69_ndices", "primvars:via:" + re.sub("[.#]", ":", name)): data
-                for name, data in held.items()})
+            self.assertEqual(shown, held)
 
     def test_the_validators_can_fail(self):
         stage = Usd.Stage.CreateInMemory()
@@ -1073,8 +1216,10 @@ class OfficialReaderTest(unittest.TestCase):
             if prim.IsA(UsdGeom.Mesh) and UsdGeom.Imageable(prim).ComputePurpose() == "default":
                 self.assertTrue(UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()[0], prim.GetPath())
         between = [[str(t) for t in stage.GetRelationshipAtPath(f"/hamlet/meets/{name}.via:between").GetTargets()]
-                   for name in ("lane_X2E_end_X2B_pond_X2E_start", "north_X2E_gate_X2E_top_X2B_well")]
+                   for name in ("lane_X2E_end_X2B_pond_X2E_start", "lane_X2E_start_X2B_town_X2E_houses",
+                                "north_X2E_gate_X2E_top_X2B_well")]
         self.assertEqual(between, [["/hamlet/features/lane", "/hamlet/features/pond"],
+                                   ["/hamlet/features/lane", "/hamlet/instances/town/houses"],  # a set, placed as one
                                    ["/hamlet/instances/north/gate", "/hamlet/features/well"]])
 
         def faces(purpose):  # one post's triangles in the world, each from its lowest corner on, the outside kept
@@ -1122,7 +1267,7 @@ class OfficialReaderTest(unittest.TestCase):
         (build / "manifest.json").write_text(json.dumps({**whole, "world": "unbound", "materials": unbound}))
         usd.export(str(build), str(self.work / "unbound.usdc"))
         stage = self.open("unbound.usdc")
-        ground = UsdGeom.Mesh(stage.GetPrimAtPath("/unbound/chunks/c4000_n4000_0/ground"))
+        ground = UsdGeom.Mesh(stage.GetPrimAtPath("/unbound/chunks/c2x2_2000_n4000_0/ground"))
         self.assertEqual({tuple(round(v, 6) for v in c) for c in ground.GetDisplayColorAttr().Get()}, {(0.8, 0.8, 0.8)})
 
     def rebuild(self, later, name="hamlet.usdc"):
@@ -1136,34 +1281,59 @@ class OfficialReaderTest(unittest.TestCase):
 
     def edits(self):
         """Section 7's layer, and two more edits written through the library: on the ground, and on the oak."""
-        layer, _, script = chapter_code(7)
-        (self.work / "edits.usda").write_text(layer, encoding="utf-8")
+        (self.work / "edits.usda").write_text(chapter_code(7)[0], encoding="utf-8")
         stage = Usd.Stage.Open(str(self.work / "edits.usda"))
-        ground = stage.GetPrimAtPath("/hamlet/chunks/c4000_0_0")
+        ground = stage.GetPrimAtPath("/hamlet/chunks/c2x2_2000_0_0")
         UsdShade.MaterialBindingAPI.Apply(ground).Bind(UsdShade.Material(stage.GetPrimAtPath("/hamlet/red")),
                                                        UsdShade.Tokens.strongerThanDescendants)
         stage.GetPrimAtPath("/hamlet/instances/old_oak").SetActive(False)
         stage.GetRootLayer().Save()
-        return script.replace("edits.usda", str(self.work / "edits.usda"))
+
+    def lost(self):
+        """What section 7's script prints of those edits."""
+        with redirect_stdout(io.StringIO()) as said:
+            exec(chapter_code(7)[2].replace("edits.usda", str(self.work / "edits.usda")), {})
+        return said.getvalue().split()
 
     def test_edits_outlive_a_rebuild(self):
         for later, cottage, chunk, lost in ((False, (-1, 7, 0.5), [0, 0], []),
                                             (True, (2, 9.5, 0.25), [2, 1], ["/hamlet/instances/old_oak"])):
             self.rebuild(later)
             if not later:
-                script = self.edits()
+                self.edits()
             with self.subTest(later=later):
                 stage = self.open("edits.usda")
                 self.assertEqual(position(stage, "/hamlet/instances/cottage"), cottage)  # 6 m north of Via's place
                 self.assertEqual(look(stage, "/hamlet/instances/cottage"), "/hamlet/red")
                 self.assertNotEqual(look(stage, "/hamlet/instances/trees/s8000_1_n1"), "/hamlet/red")  # the same model
-                self.assertEqual(look(stage, "/hamlet/chunks/c4000_0_0"), "/hamlet/red")
-                self.assertEqual(position(stage, "/hamlet/chunks/c4000_0_0"), (0, 0, 0))  # the same ground
-                self.assertNotEqual(look(stage, "/hamlet/chunks/c4000_n4000_0"), "/hamlet/red")
-                with redirect_stdout(io.StringIO()) as said:
-                    exec(script, {})
-                self.assertEqual(said.getvalue().split(), lost)
+                self.assertEqual(look(stage, "/hamlet/chunks/c2x2_2000_0_0"), "/hamlet/red")
+                self.assertEqual(position(stage, "/hamlet/chunks/c2x2_2000_0_0"), (0, 0, 0))  # the same ground
+                self.assertNotEqual(look(stage, "/hamlet/chunks/c2x2_2000_n4000_0"), "/hamlet/red")
+                self.assertEqual(self.lost(), lost)
                 del stage
+
+    def test_an_edit_of_the_ground_fits_or_is_named(self):
+        edge = "/hamlet/chunks/c1x2_2000_4000_0"
+        for width, lost in ((6, []), (8, [edge, f"{edge}/ground"])):  # the world ends half a chunk on, then a whole one
+            with tempfile.TemporaryDirectory() as folder:
+                usd.export(str(hamlet(Path(folder), (-4, 0, width, 4))), str(self.work / "hamlet.usdc"))
+            if not lost:
+                stage = Usd.Stage.CreateNew(str(self.work / "edits.usda"))
+                stage.GetRootLayer().subLayerPaths.append("./hamlet.usdc")
+                points = UsdGeom.Mesh(stage.GetPrimAtPath(f"{edge}/ground")).GetPointsAttr()
+                points.Set([(x, y, z + 1) for x, y, z in points.Get()])  # a person raises the edge by a metre
+                stage.GetRootLayer().Save()
+                del points, stage
+            stage = Usd.Stage.Open(str(self.work / "edits.usda"))
+            for prim in stage.GetPrimAtPath("/hamlet/chunks").GetChildren():
+                ground = UsdGeom.Mesh(prim.GetChild("ground"))
+                if prim.IsDefined():
+                    fits, why = UsdGeom.Mesh.ValidateTopology(
+                        ground.GetFaceVertexIndicesAttr().Get(), ground.GetFaceVertexCountsAttr().Get(),
+                        len(ground.GetPointsAttr().Get()))
+                    self.assertTrue(fits, why)
+            self.assertEqual(sorted(self.lost()), lost)
+            del prim, ground, stage
 
     def test_each_kind_of_edit(self):
         self.rebuild(False)
@@ -1220,8 +1390,8 @@ class OfficialReaderTest(unittest.TestCase):
         names, (script,) = {"Usd": Usd}, chapter_code(8)
         exec(script.replace("hamlet.usdc", str(self.work / "hamlet.usdc")), names)
         loaded = sorted(str(p) for p in names["stage"].GetLoadSet() if "Prototype" not in str(p))
-        self.assertIn("/hamlet/chunks/c4000_0_0", loaded)
-        self.assertNotIn("/hamlet/chunks/c4000_n4000_0", loaded)
+        self.assertIn("/hamlet/chunks/c2x2_2000_0_0", loaded)
+        self.assertNotIn("/hamlet/chunks/c2x2_2000_n4000_0", loaded)
         self.assertIn("/hamlet/meshes/pond/deck", loaded)
         self.assertIn("/hamlet/instances/north/gate", loaded)
         self.assertNotIn("/hamlet/instances/town/houses/lot_x2_y3", loaded)
@@ -1265,11 +1435,10 @@ class OfficialReaderTest(unittest.TestCase):
     def test_ford_rebuilt_under_edits(self):
         """The chapter's own example, on the real world it is about: Ford as it is, with its change
         `downstream`, and grown by a chunk to the west and the south."""
-        world = self.work / "ford"
+        world, chunk = self.work / "ford", "/ford/chunks/c128x128_500_64000_128000"
         shutil.copytree(CHAPTER.parents[1] / "examples" / "ford", world, ignore=shutil.ignore_patterns(".via"))
         text = (world / "world.toml").read_text(encoding="utf-8")
-        layer, _, script = (code.replace("hamlet", "ford") for code in chapter_code(7))
-        (self.work / "edits.usda").write_text(layer, encoding="utf-8")
+        (self.work / "edits.usda").write_text(chapter_code(7)[0].replace("hamlet", "ford"), encoding="utf-8")
         for name, extent, args in (("as it is", "[0, 0, 256, 256]", []),
                                    ("downstream", "[0, 0, 256, 256]", ["--change", "downstream"]),
                                    ("grown", "[-64, -64, 256, 256]", [])):
@@ -1279,7 +1448,7 @@ class OfficialReaderTest(unittest.TestCase):
             usd.export(str(self.work / "build"), str(self.work / "ford.usdc"))
             if name == "as it is":
                 stage = Usd.Stage.Open(str(self.work / "edits.usda"))
-                ground = stage.GetPrimAtPath("/ford/chunks/c64000_64000_128000")
+                ground = stage.GetPrimAtPath(chunk)
                 UsdShade.MaterialBindingAPI.Apply(ground).Bind(UsdShade.Material(stage.GetPrimAtPath("/ford/red")),
                                                                UsdShade.Tokens.strongerThanDescendants)
                 stage.GetRootLayer().Save()
@@ -1289,11 +1458,9 @@ class OfficialReaderTest(unittest.TestCase):
                 x, y, z = position(plain, "/ford/instances/cottage")
                 self.assertLess(math.dist(position(stage, "/ford/instances/cottage"), (x, y + 6, z)), 1e-6)
                 self.assertEqual(look(stage, "/ford/instances/cottage"), "/ford/red")
-                self.assertEqual(look(stage, "/ford/chunks/c64000_64000_128000"), "/ford/red")
-                self.assertEqual(position(stage, "/ford/chunks/c64000_64000_128000"), (64, 128, 0))
-                with redirect_stdout(io.StringIO()) as said:
-                    exec(script.replace("edits.usda", str(self.work / "edits.usda")), {})
-                self.assertEqual(said.getvalue().split(), [])
+                self.assertEqual(look(stage, chunk), "/ford/red")
+                self.assertEqual(position(stage, chunk), (64, 128, 0))
+                self.assertEqual(self.lost(), [])
             stage = plain = None
 
     def test_given_builds(self):

@@ -87,17 +87,23 @@ loaded whole.
   another chunk.
 - **No two names share a path**, and no thing is also a group, because an id is unique across the
   world, whatever its table (`documents.md` 3). The exporter refuses a build where one would.
-- **A chunk is named by its ground**: its side and its south-west post in whole millimetres, spelled
-  as a scatter's key is (`identity.md` 2), so `/ford/chunks/c64000_n64000_128000` starts 64 m west
-  and 128 m north of the origin. An index would count from the extent's corner, and a world that
-  grows to the south-west would hand every chunk's path to other ground. Growth by whole chunks
-  keeps the paths. Any other growth, or a new `chunk`, cuts the ground elsewhere and gives new ones.
-- Ids and place keys are legal prim names as they are. In any other text (a meeting's name, which is
-  two names; a key of `params` or `attrs`) a character USD refuses, `:` and a first digit included,
-  becomes `_X`, its hexadecimal code and `_`, in capitals because no id has them:
-  `lane_east.start+ford` is `lane_east_X2E_start_X2B_ford`, and `max-speed` is `max_X2D_speed`.
-- `via:name` on the prim holds the name as Via writes it. Where a character was respelled, so does
-  `displayName`, which programs show.
+- **A chunk is named by its ground**: how many squares it has each way, then their side and its
+  south-west post in whole millimetres, spelled as a scatter's key is (`identity.md` 2). So
+  `/ford/chunks/c128x128_500_n64000_128000` has 128 by 128 squares of half a metre and starts 64 m
+  west and 128 m north of the origin. An index would count from the extent's corner, and a world that
+  grows to the south-west would hand every chunk's path to other ground. Growth by whole chunks keeps
+  the paths. A narrower chunk at the edge gets a new one when it grows, and so does every chunk when
+  growth of another size, a new `chunk` or a new `resolution` cuts the ground differently. One path
+  never stands for other posts. So an edit of a ground's points either fits or lands on nothing, and
+  section 7's list names it then.
+- Ids and place keys are legal prim names as they are. Any other text is one step, whatever is in it:
+  a meeting's name, which is two names; the name of a material, a mount, an output or a member of a
+  span; a key of `params` or `attrs`. A character USD refuses, `:` and a first digit included, becomes
+  `_X`, its hexadecimal code and `_`, in capitals because no id has them: `lane_east.start+ford` is
+  `lane_east_X2E_start_X2B_ford`, `max-speed` is `max_X2D_speed`, and the material `stone.wet` is
+  `stone_X2E_wet`. An empty name is refused.
+- `via:name` on a prim holds the name as Via writes it (`via:asset` on an asset). Where a character
+  was respelled, so does `displayName`, which programs show; a mount and an output have that alone.
 - The promise covers every path in section 5. Inside a model, names come from the model's file and
   last as long as it does.
 
@@ -168,14 +174,14 @@ Paths below are under the world's prim. A key that ends in a name in angle brack
 | `chunks[].neighbours` | The relationship `via:neighbours`, to the chunks. |
 | `chunks[].instances.<asset>` | The relationship `via:instances`, to each thing that stands in the chunk. |
 | `chunks[].meshes`, `chunks[].features`, `chunks[].footprints` | The relationships `via:meshes`, `via:features` and `via:footprints`. |
-| `chunks[].weights.<field>.file`, `chunks[].weights.<field>.materials` | One primvar on the chunk's `ground` for each material the chunk holds: `primvars:via:<field>:<material>`, a byte of the file over 255. An id `indices`, a name USD keeps for itself, is `_X69_ndices` there. |
+| `chunks[].weights.<field>.file`, `chunks[].weights.<field>.materials` | One primvar on the chunk's `ground` for each material the chunk holds: `primvars:via:<field>:<material>`, a byte of the file over 255. The name `indices`, which USD keeps for itself, is `_X69_ndices` there. |
 | `fields.<field>.file` | The field with the role `surface` is the height of the points of each `ground`. Any other is a primvar on it, `primvars:via:<field>`, a value for each post, with `.` and `#` in the name as `:` and `indices` as above. |
 | `fields.<field>.cut` | The quads marked 1 are left out of `ground`, so they are neither drawn nor collided. |
 | `fields.<field>.role`, `fields.<field>.type`, `fields.<field>.unit`, `fields.<field>.taxon`, `fields.<field>.tags`, `fields.<field>.min`, `fields.<field>.max` | `via:role` and so on, on `fields/<field>`. |
 | `fields.<field>.posts`, `fields.<field>.cover` | A bounded field is for sampling and no reader draws it (`build.md` 6.3): `via:posts`, `via:cover` and its values, `via:values`, on `fields/<field>`. |
 | `materials.<material>.colour`, `materials.<material>.file`, `materials.<material>.repeat` | A material, `materials/<material>`: the picture, a tile every `repeat` metres across the plan, or else the colour. Also `via:colour`, `via:file` and `via:repeat`. |
 | `materials.<material>.digest`, `materials.<material>.params` | `via:digest`, `via:params:<key>`. |
-| `assets.<asset>.files` | The geometry of the class `assets/<asset>` (section 4), the first file as `LOD0`. Also `via:files` and `via:digests`. |
+| `assets.<asset>.files[].path`, `assets.<asset>.files[].digest` | The geometry of the class `assets/<asset>` (section 4), the first file as `LOD0`. Also `via:files` and `via:digests`. |
 | `assets.<asset>.to_asset` | The matrix of `assets/<asset>/model`. Under it are the file's own nodes, in the file's axes. A stand-in's box lies in the asset's axes already, and the matrix is `via:to_asset`. |
 | `assets.<asset>.bounds` | `via:bounds`, and `extentsHint`, so a program knows the size before it loads the model. |
 | `assets.<asset>.collision` | `via:collision`, and the prim `assets/<asset>/collision` (section 4). |
@@ -200,14 +206,14 @@ Paths below are under the world's prim. A key that ends in a name in angle brack
 | Key of `features.json` | In the stage |
 |---|---|
 | `features[].name` | The prim `features/<name>`, a guide. |
-| `features[].shape`, `features[].at`, `features[].points`, `features[].pieces` | `via:shape`; a point is an empty prim, a path a curve and a region one closed curve for each ring, lines 0.1 m wide (ours). `via:pieces` holds how many rings each piece has, its outer ring first. A height the build does not give is the ground's as drawn. |
+| `features[].shape`, `features[].at`, `features[].points`, `features[].pieces[].outer`, `features[].pieces[].holes` | `via:shape`; a point is an empty prim, a path a curve and a region one closed curve for each ring, lines 0.1 m wide (ours). `via:pieces` holds how many rings each piece has, its outer ring first. A height the build does not give is the ground's as drawn. |
 | `features[].kind`, `features[].authority`, `features[].layer`, `features[].attrs` | `via:kind` and so on; `via:attrs:<key>`. |
 | `footprints[].instance` | The prim `footprints/<instance>`, a guide, whose relationship `via:instance` leads to the thing. |
-| `footprints[].pieces`, `footprints[].kind`, `footprints[].authority`, `footprints[].layer`, `footprints[].attrs` | As a feature's. |
+| `footprints[].pieces[].outer`, `footprints[].pieces[].holes`, `footprints[].kind`, `footprints[].authority`, `footprints[].layer`, `footprints[].attrs` | As a feature's. |
 
 | Key of `meets.json` | In the stage |
 |---|---|
-| `meets[].a`, `meets[].b` | The prim `meets/<a+b>`, with `via:a` and `via:b`. The relationship `via:between` leads to the thing or feature that owns each mount. |
+| `meets[].a`, `meets[].b` | The prim `meets/<a+b>`, with `via:a` and `via:b`. The relationship `via:between` leads to the thing, the placed set or the feature that owns each mount. |
 | `meets[].x`, `meets[].y`, `meets[].z_a` | Where the prim stands. |
 | `meets[].z_b`, `meets[].gap`, `meets[].face_a`, `meets[].face_b`, `meets[].turn`, `meets[].connector_a`, `meets[].connector_b` | `via:z_b` and so on. `z_a` is there as well. |
 
@@ -227,11 +233,13 @@ Paths below are under the world's prim. A key that ends in a name in angle brack
 | `locations` | Where the pack lay on the machine that built the world. The stage holds what was read from it. |
 | `.previous` | The build before this one. A reader needs one of them. |
 
-A model's file can hold what a build has no word for: skins, animations, cameras, shape keys, points
-and lines, vertex data beyond positions, normals, colours and texture coordinates, extensions, and
-pictures that are not PNG or JPEG. Those, and a key this exporter does not know, are named in
-`via:not_carried` when a world has them. Under a texture, a mesh's vertex colours are drawn as their
-average, and that is named too.
+A model's file can hold what a build has no word for. Its copyright notice is kept, as
+`via:copyright` on the asset. These are not: skins, animations, cameras, shape keys, points and lines,
+parts without positions, vertex data beyond positions, normals, colours and texture coordinates,
+`extras`, extensions, scenes other than the one it opens with, and pictures that are not PNG or JPEG.
+They, and a key this exporter does not know, are named in `via:not_carried` when a world has them. So
+is what USD's standard surface cannot say: a texture's nearest filter, and a mesh's vertex colours
+under a texture, which are drawn as their average.
 
 ## 7. Layers on top
 
@@ -322,6 +330,10 @@ placing point at the origin. USD neither turns nor scales what it joins. Via pla
 size of its own model, so a larger one may stand in its neighbour. A tint (section 4) does not reach
 it.
 
+An edit of a whole array, such as a mesh's points or colours, needs a mesh that still has as many. The
+ground does under the same path (section 3). Water, a generated mesh and a model may not, once their
+source has changed.
+
 An edit of a thing that a later build no longer has lands on nothing, and USD does not say so. To
 list such edits, compare the edit layer's own paths with the stage:
 
@@ -340,7 +352,7 @@ each loaded on their own:
 
 ```python
 stage = Usd.Stage.Open("ford.usdc", Usd.Stage.LoadNone)
-chunk = stage.GetPrimAtPath("/ford/chunks/c64000_64000_128000")
+chunk = stage.GetPrimAtPath("/ford/chunks/c128x128_500_64000_128000")
 wanted = [chunk.GetPath()]
 for name in ("via:instances", "via:meshes"):
     wanted += chunk.GetRelationship(name).GetTargets()
@@ -420,29 +432,32 @@ rest need Python alone and run on every system.
 |---|---|
 | `test_every_key_has_a_row` | The exporter knows the keys that have a row above, no more and no fewer. The made-up build the other cases use holds every one. |
 | `test_same_build_same_bytes` | That build gives the pinned bytes in all three forms, twice. |
-| `test_a_name_is_a_path` | Section 3's table, and a file name Windows would refuse. No two texts share a spelling, and each spelling reads back as its text. |
+| `test_a_name_is_a_path` | Section 3's table and its respelled names, a name that is one step and shows as written, and a file name Windows would refuse. No two texts share a spelling, and each spelling reads back as its text. |
 | `test_two_names_on_one_path_are_refused` | Two names on one path, and a thing that is also a group. |
-| `test_a_chunk_is_named_by_its_ground` | The world grows to the south-west: each chunk keeps its path and its file while `via:at` changes. |
+| `test_a_chunk_is_named_by_its_ground` | The world grows to the south-west: each chunk keeps its path and its file while `via:at` changes. A narrower chunk at the edge, the same one grown, and finer squares each have another path. |
 | `test_a_thing_is_a_copy_at_its_place` | What each thing inherits, and its place, turn, scale and name. |
 | `test_a_tint_restates_the_colours` | Tinted pictures, vertex colours and plain colours, in every detail copy, and 1 at most. |
-| `test_facts_keep_their_type` | Section 4's types, a value of each kind. |
+| `test_facts_keep_their_type` | Section 4's types, a value of each kind, and a model's copyright notice. |
 | `test_the_ground_holds_every_field` | Heights, a cut, mixed colours, fields, weights and a bounded field. |
 | `test_a_feature_is_a_guide` | A region's rings and a path, on the ground as drawn, a point and a footprint. |
 | `test_water_ends_under_its_shore` | Which quads are drawn, the edge and the opacity. |
-| `test_what_things_bump_into` | A box, a hull, a model's own triangles with a mirrored part, a mesh, the ground and nothing. |
-| `test_a_model_carries_what_usd_can_say` | A model's materials and pictures, its detail copies, its mounts and a stand-in. |
+| `test_what_things_bump_into` | A box off the middle, a hull and the triangles themselves, of a model with a mirrored part and of a drawn shape, a mesh, the ground and nothing. |
+| `test_a_model_carries_what_usd_can_say` | A model's materials and pictures, its nodes, its detail copies, its mounts and a stand-in. |
+| `test_a_picture_is_png_or_jpeg` | Both kinds, a long name cut short, and a ground picture of another kind: it is named, and the material shows its colour. |
 | `test_a_material_is_tiled_across_the_plan` | A ground picture and a generated mesh under it. |
 | `test_a_bookmark_is_a_camera` | Where it stands and looks, and that another output is no camera. |
 | `test_what_is_left_out_is_named` | A key, a table and a file without a row, what a model loses, and what a package leaves out. |
+| `test_the_command_line` | A file in the folder one is in, `--pack` for a pack that has moved, the summary, and a build of another format. |
 | `test_files_of_steps_and_reports_come_along` | They are copied unchanged. |
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
 | `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, and a path the library does not follow. One with `@@@` in it is written so that it does. |
-| `test_a_refusal_leaves_the_earlier_export` | A missing model, a missing folder, and a file another program holds open. |
+| `test_a_refusal_leaves_the_earlier_export` | A missing model, a number no float holds, a missing folder, and a file another program holds open. |
 | `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named, nothing changes, and once it is away the export goes on. |
 | `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
 | `test_a_world_with_little_in_it` | USD. No field, fields without ground, ground alone, and materials bound to nothing. |
 | `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and the scene is the one the glTF export draws. |
 | `test_edits_outlive_a_rebuild` | USD. Section 7's layer as printed, and an edit of a chunk's ground, over a build and over a later one: the cottage moved, a tree gone, the land grown. Section 7's list names the edit of the tree. |
+| `test_an_edit_of_the_ground_fits_or_is_named` | USD. A person raises the points of the narrower chunk at a world's edge. When that edge has grown, section 7's list names the edit and no ground has it. |
 | `test_each_kind_of_edit` | USD. The other rows of section 7's table. |
 | `test_a_model_of_ones_own` | USD. Section 7's second layer as printed, over a box, a model and a stand-in, in all three forms. |
 | `test_a_part_of_a_world` | USD. Section 8 as printed. |

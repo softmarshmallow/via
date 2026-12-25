@@ -60,12 +60,15 @@ KEYS = {table: dict(key.partition(":")[::2] for key in keys.split()) for table, 
     "assets.<asset>": "bounds:double[] collision:string colour:double[] footprint:double2[] origin:double[]"
                       " pack:string params:* primitive:string size:double[] solidity:string source:string"
                       " stand_in:bool tags:string[] taxon:string triangles:int[] files mounts to_asset",
+    "assets.<asset>.files[]": "digest path",
     "assets.<asset>.mounts.<mount>": "connector:string at face rise",
     "instances": "count:int face names scale tint x y z",
     "meshes[]": "collides:bool surface:string triangles:int feature file material name",
     "exports.<step>": "output:string folder",
     "features[]": "attrs:* authority:string kind:string layer:string shape:string at name pieces points",
+    "features[].pieces[]": "holes outer",
     "footprints[]": "attrs:* authority:string kind:string layer:string instance pieces",
+    "footprints[].pieces[]": "holes outer",
     "meets[]": "a:string b:string connector_a:string connector_b:string face_a:int face_b:int gap:int turn:int"
                " z_a:double z_b:double x y",
 }.items()}
@@ -80,6 +83,8 @@ def prim_name(text):
     """Any text as a USD name, which holds letters, digits and `_`. An id is one as it is. Elsewhere every
     other character, and a first digit, becomes `_X`, its hexadecimal code and `_`: `a.b` is `a_X2E_b`. So
     does a `_` that would read as the start of such a group, so no two texts share a name."""
+    if not text:
+        raise Refused("the world, a material, a mount or an output has an empty name, and OpenUSD has none")
     return re.sub(r"^[0-9]|[^A-Za-z0-9_]|_(?=X[0-9A-F]+[^A-Za-z0-9])", lambda m: f"_X{ord(m[0]):X}_", text)
 
 
@@ -88,14 +93,19 @@ def via_name(name):
     return re.sub(r"_X([0-9A-F]+)_", lambda m: chr(int(m[1], 16)), name)
 
 
+def shown(name):
+    """The name a program shows beside a prim whose own had to be spelled another way."""
+    return None if prim_name(name) == name else name
+
+
 def steps(name):
     """A name of a build (identity.md) as the steps of a path: `town.houses#lot_3` is town, houses, lot_3."""
     return tuple(prim_name(step) for step in re.split("[.#]", name))
 
 
-def primvar(*names):
+def primvar(field, *material):
     """Where a ground's mesh keeps a field, or a field's one material."""
-    path = [step for name in names for step in steps(name)]
+    path = [*steps(field), *map(prim_name, material)]
     if path[-1] == "indices":  # USD reads such a name as the index of another primvar
         path[-1] = "_X69_ndices"
     return ":".join(["primvars:via", *path])
@@ -260,13 +270,14 @@ class Text:
 
     @staticmethod
     def number(code, value):
-        """The shortest decimal that reads back as the same number."""
+        """The shortest decimal that reads back as the same number. As in the binary form, one that the type
+        cannot hold is an error."""
+        value = struct.unpack(code, struct.pack(code, value))[0]
         if code in "iq?":
             return str(int(value))
         if code == "d":
-            text = repr(float(value))
+            text = repr(value)
         else:
-            value = struct.unpack("f", struct.pack("f", value))[0]
             for digits in (6, 7, 8, 9):
                 text = f"{value:.{digits}g}"
                 if struct.unpack("f", struct.pack("f", float(text)))[0] == value:
@@ -634,7 +645,7 @@ def nest(stage, rows, schema="", specifier="def", kind=None):
     that step and the item. The caller opens and closes the item's own prim."""
     inside, last = [], ()
     for path, item in sorted(rows, key=lambda row: row[0]):
-        if last and path[: len(last)] == last or not all(path):
+        if last and path[: len(last)] == last:
             raise Refused(f"{'/'.join(path)}: two names of this build have one path, or a name is also a group")
         shared = 0
         while shared < min(len(inside), len(path) - 1) and inside[shared] == path[shared]:
@@ -782,11 +793,18 @@ class Images:
             return None
         digest = hashlib.blake2b(data, digest_size=6).hexdigest()
         if digest not in self.names:
-            self.names[digest] = f"textures/{re.sub('[^A-Za-z0-9]+', '_', name)}_{digest}{kind}"
+            self.names[digest] = f"textures/{re.sub('[^A-Za-z0-9]+', '_', name)[:64]}_{digest}{kind}"
             os.makedirs(os.path.join(self.folder, "textures"), exist_ok=True)
             with open(os.path.join(self.folder, self.names[digest]), "wb") as f:
                 f.write(data)
         return self.names[digest]
+
+
+def holds(value, key):
+    """Whether a JSON value has something under `key`, however deep."""
+    if isinstance(value, dict):
+        return bool(value.get(key)) or any(holds(v, key) for v in value.values())
+    return isinstance(value, list) and any(holds(v, key) for v in value)
 
 
 class Model:
@@ -808,6 +826,10 @@ class Model:
         for name in self.doc.get("extensionsUsed", []):  # glTF has a file list every one it uses
             if name not in self.READ:
                 self.lost(f"extension {name}")
+        if holds(self.doc, "extras"):
+            self.lost("extras")
+        if len(self.doc.get("scenes", ())) > 1:
+            self.lost("other scenes")
 
     # Reading.
 
@@ -867,6 +889,14 @@ class Model:
         below = {c for n in nodes for c in n.get("children", [])}
         return [k for k in range(len(nodes)) if k not in below]
 
+    def parts(self, node):
+        """The parts of a node's mesh. One without positions has no shape (glTF 2.0, 3.7.2.1)."""
+        every = self.doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else []
+        shaped = [p for p in every if "POSITION" in p["attributes"]]
+        if shaped != every:
+            self.lost("a part without positions")
+        return shaped
+
     def solid(self, matrix):
         """Every triangle at once, taken by `matrix` out of the file's axes: points, each kept once, and
         corners."""
@@ -876,7 +906,7 @@ class Model:
             index, above = todo.pop()
             n = self.doc["nodes"][index]
             m = times(above, self.local(n)) if self.local(n) else above
-            for p in self.doc["meshes"][n["mesh"]]["primitives"] if "mesh" in n else ():
+            for p in self.parts(n):
                 xyz = self.numbers(p["attributes"]["POSITION"])
                 order = self.corners(p, len(xyz) // 3)
                 if order is not None:
@@ -904,7 +934,7 @@ class Model:
         while todo:
             node = self.doc["nodes"][todo.pop()]
             todo += node.get("children", [])
-            for p in self.doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else ():
+            for p in self.parts(node):
                 used[self.look_of(p)] = None
         return {key: self.material(stage, names, paints, *key) for key in sorted(used, key=repr)}
 
@@ -1024,6 +1054,8 @@ class Model:
         t = self.doc["textures"][info["index"]]
         sampler = self.doc["samplers"][t["sampler"]] if "sampler" in t else {}
         wraps = [self.WRAPS[sampler.get(k, 10497)] for k in ("wrapS", "wrapT")]
+        if sampler.get("magFilter") == 9728:
+            self.lost("a texture's nearest filter")
         if "source" in t:
             image = self.doc["images"][t["source"]]
             if "bufferView" in image:
@@ -1045,10 +1077,9 @@ class Model:
         if self.local(n):
             place(stage, matrix=self.local(n))
         names = set()
-        if "mesh" in n:
-            source = self.doc["meshes"][n["mesh"]]
-            for p in source["primitives"]:
-                self.primitive(stage, source.get("name") or f"mesh_{n['mesh']}", p, names, looks, paints)
+        for p in self.parts(n):
+            title = self.doc["meshes"][n["mesh"]].get("name") or f"mesh_{n['mesh']}"
+            self.primitive(stage, title, p, names, looks, paints)
         for c in n.get("children", []):
             self.node(stage, c, names, looks, paints)
         stage.close()
@@ -1322,18 +1353,18 @@ def seal(z):
     return hashlib.blake2b(json.dumps(held).encode(), digest_size=16).hexdigest().encode()
 
 
-def theirs(out, beside, package):
+def theirs(out, beside):
     """The files an export would replace that the last one did not write, or that changed since: a person's work."""
     try:
-        if package:
+        if not beside:  # a package
             with zipfile.ZipFile(out) as z:
                 return [] if z.comment == seal(z) else [out]
         with open(os.path.join(beside, WRITTEN), "rb") as f:
             listed = dict(json.load(f))
     except (FileNotFoundError, zipfile.BadZipFile, ValueError, TypeError):
         listed = {}
-    return [f"{beside}/{name}" if name else out for name, digest in sorted(digests(out, beside).items())
-            if listed.get(name) != digest]
+    return [os.path.normpath(f"{beside}/{name}" if name else out)
+            for name, digest in sorted(digests(out, beside).items()) if listed.get(name) != digest]
 
 
 def export(build, out, pack=None):
@@ -1346,8 +1377,8 @@ def export(build, out, pack=None):
         raise Refused(f"{folder} is not a folder: make it first, or write elsewhere")
     followed(os.path.abspath(out))
     form, package = Text if out.lower().endswith(".usda") else Crate, out.lower().endswith(".usdz")
-    beside = f"{out}.parts"
-    if not package and os.path.lexists(beside) and not os.path.isdir(beside):
+    beside = "" if package else f"{out}.parts"
+    if os.path.lexists(beside) and not os.path.isdir(beside):
         raise Refused(f"{beside} is not a folder: move it, or write elsewhere")
     with tempfile.TemporaryDirectory(prefix=f".{title}.", dir=folder or ".") as work:
         draft, parts = os.path.join(work, "stage"), os.path.join(work, "parts")
@@ -1365,7 +1396,7 @@ def export(build, out, pack=None):
                 f.write(json.dumps(listed, indent=1, sort_keys=True).encode())
             wrote = [*listed, WRITTEN]
         size = sum(os.path.getsize(os.path.join(parts, name) if name else draft) for name in wrote)
-        lost = theirs(out, beside, package)
+        lost = theirs(out, beside)
         if lost:
             raise Refused("\n  ".join(["the last export did not write these files, or they changed since:", *lost]) +
                           "\nMove what you want to keep and delete the rest. Edits go in a layer (spec/usd.md 7).")
@@ -1540,6 +1571,7 @@ class World:
     def write_asset(self, prim, aid, a):
         stage, name, kind = self.stage, file_name("assets", aid), a.get("collision")
         model = a.get("source") == "model" and not a.get("stand_in")
+        copies = self.models(aid, a) if model else []
         stage.open(prim, "Xform", "class", apiSchemas=["GeomModelAPI"], kind="component",
                    payload=self.payload(name, prim) if model else None)
         self.fact("string", "asset", aid)
@@ -1548,14 +1580,19 @@ class World:
         if a.get("files"):
             self.fact("string[]", "files", [file["path"] for file in a["files"]])
             self.fact("string[]", "digests", [file.get("digest", "") for file in a["files"]])
+            for file in a["files"]:
+                self.facts("assets.<asset>.files[]", file)
             if not model:  # a stand-in's box lies in the asset's own axes already
                 self.fact("double[]", "to_asset", flat("double[]", a["to_asset"]))
+        notices = {copy.doc.get("asset", {}).get("copyright") for copy in copies} - {None, ""}
+        if notices:
+            self.fact("string[]", "copyright", sorted(notices))
         if a.get("bounds"):
             stage.attr("float3[]", "extentsHint", array("f", a["bounds"]))
         if a.get("mounts"):
             stage.open("mounts", "Scope")
             for key, mount in sorted(a["mounts"].items()):
-                stage.open(prim_name(key), "Xform")
+                stage.open(prim_name(key), "Xform", displayName=shown(key))
                 self.facts("assets.<asset>.mounts.<mount>", mount)
                 place(stage, (*mount["at"], mount.get("rise", 0)), -mount["face"] / 1000 or 0.0)
                 stage.close()
@@ -1569,19 +1606,21 @@ class World:
             place(stage, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), scale=(x1 - x0, y1 - y0, z1 - z0))
             stage.close()
         if model:
-            root = self.pack
-            if isinstance(a.get("pack"), str):  # an import's pack binds it (build.md 4, 7)
-                root = self.m.get("locations", {}).get("pack_roots", {}).get(a["pack"])
-                root = os.path.join(self.build, root) if root is not None else None
-            if root is None:
-                raise Refused(f"asset `{aid}` is a model and its pack's root is not known (--pack)")
-            copies = [Model(os.path.join(root, file["path"]), f"model {aid}", self.images, self.lost)
-                      for file in a["files"]]
             with self.part(name, prim) as layer, self.loaded(layer, prim):
                 self.paints[aid] = write_model(layer, copies, a["to_asset"], kind)
         else:
             self.paints[aid] = write_shape(stage, a, kind)
         stage.close()
+
+    def models(self, aid, a):
+        """An asset's files, the finest first."""
+        root = self.pack
+        if isinstance(a.get("pack"), str):  # an import's pack binds it (build.md 4, 7)
+            root = self.m.get("locations", {}).get("pack_roots", {}).get(a["pack"])
+            root = os.path.join(self.build, root) if root is not None else None
+        if root is None:
+            raise Refused(f"asset `{aid}` is a model and its pack's root is not known (--pack)")
+        return [Model(os.path.join(root, file["path"]), f"model {aid}", self.images, self.lost) for file in a["files"]]
 
     def model(self, aid, tint):
         """The class a thing inherits: its asset, or the asset in a tint."""
@@ -1610,8 +1649,8 @@ class World:
         if not materials:
             return
         stage.open("materials", "Scope")
-        for prim, name in nest(stage, [(steps(name), name) for name in materials], "Scope"):
-            entry, nodes = materials[name], []
+        for name, entry in sorted(materials.items()):
+            nodes = []
             inputs = plain(entry.get("colour") or DEFAULT_COLOUR, 0.85)  # as build.md 10 has a mesh's
             if entry.get("file"):
                 if self.pack is None:
@@ -1635,13 +1674,14 @@ class World:
                 self.fact("string", "name", name)
                 self.facts("materials.<material>", entry)
 
-            look(stage, prim, inputs, nodes, about)
+            look(stage, prim_name(name), inputs, nodes, about, shown(name))
         stage.close()
 
     def chunk_name(self, chunk):
-        """A chunk by its ground: its side and its south-west post, in millimetres."""
-        x, y = self.chunk_corner(chunk)
-        return f"c{self.side}_{signed(x)}_{signed(y)}"
+        """A chunk by its ground: how many squares it has each way, and in millimetres their side and its
+        south-west post. An edit of a ground's points then never meets a ground with other posts."""
+        (i0, j0, i1, j1), (x, y) = chunk["posts"], self.chunk_corner(chunk)
+        return f"c{i1 - i0}x{j1 - j0}_{self.post}_{signed(x)}_{signed(y)}"
 
     def chunk_corner(self, chunk):
         return [corner + post * self.post for corner, post in zip(self.corner, chunk["posts"])]
@@ -1734,8 +1774,9 @@ class World:
         stage.open("meshes", "Xform", kind="group")
         for prim, entry in nest(stage, [(steps(entry["name"]), entry) for entry in entries], "Xform", kind="group"):
             name, bound, body = file_name("meshes", entry["name"]), entry.get("material"), entry.get("collides")
-            # One node, one primitive, in glTF's axes (build.md 10): turned to Via's, (x, -z, y).
-            file = Model(os.path.join(self.build, entry["file"]), f"mesh {entry['name']}", self.images, self.lost)
+            # One node, one primitive, in glTF's axes (build.md 10): turned to Via's, (x, -z, y). Nothing in it is
+            # lost: beside those it says only what the entry does.
+            file = Model(os.path.join(self.build, entry["file"]), f"mesh {entry['name']}", self.images, set())
             node = file.doc["nodes"][file.roots()[0]]
             source = file.doc["meshes"][node["mesh"]]["primitives"][0]
             points, normals = (turned(file.numbers(source["attributes"][key])) for key in ("POSITION", "NORMAL"))
@@ -1753,7 +1794,7 @@ class World:
             self.facts("meshes[]", entry)
             stage.rel("via:feature", self.at("features", entry["feature"]), custom=True)
             stage.rel("material:binding",
-                      self.at("materials", bound) if bound in materials else self.at("looks", "plain"))
+                      f"{self.root}/materials/{prim_name(bound)}" if bound in materials else self.at("looks", "plain"))
             if body:
                 stage.attr("token", "physics:approximation", "none", uniform=True)
             stage.attr("float3[]", "extent", box(points))
@@ -1789,6 +1830,8 @@ class World:
         self.facts(f"{table}[]", f)
         if "pieces" in f:
             self.fact("int[]", "pieces", array("i", (1 + len(piece["holes"]) for piece in f["pieces"])))
+            for piece in f["pieces"]:
+                self.facts(f"{table}[].pieces[]", piece)
         if table == "footprints":
             stage.rel("via:instance", self.at("instances", name), custom=True)
         if drawn:
@@ -1804,7 +1847,7 @@ class World:
             return
         stage.open("outputs", "Xform")
         for key, names in sorted(outputs.items()):
-            stage.open(prim_name(key), "Xform")
+            stage.open(prim_name(key), "Xform", displayName=shown(key))
             for prim, name in nest(stage, [(steps(name), name) for name in names], "Xform"):
                 if name not in self.features:
                     raise Refused(f"output `{key}` names `{name}`, which features.json does not hold")
@@ -1830,7 +1873,8 @@ class World:
         meets = self.listed("meets", "meets")
         if not meets:
             return
-        stage, things = self.stage, set(self.names)
+        # Every thing, and every group of things: a placed set can have the mount.
+        stage, things = self.stage, {name[: end.start()] for name in self.names for end in re.finditer("[.#]|$", name)}
         stage.open("meets", "Xform")
         for prim, row in nest(stage, [((prim_name(f"{row['a']}+{row['b']}"),), row) for row in meets]):
             name, between = f"{row['a']}+{row['b']}", {}
@@ -1874,10 +1918,9 @@ class World:
 
     def write_spans(self, members):
         stage = self.stage
-        for prim, key in nest(stage, [(steps(key), key) for key in members], "Xform", kind="group"):
-            row = members[key]
+        for key, row in sorted(members.items()):
             stock = row["kind"] == "stock"
-            stage.open(prim, "Xform" if stock else "BasisCurves",
+            stage.open(prim_name(key), "Xform" if stock else "BasisCurves", displayName=shown(key),
                        inherits=self.model(row["asset"], 1) if stock else None,
                        instanceable=stock or None)
             for about, value in (("name", key), ("from", row["from"]), ("to", row["to"])):
@@ -1977,7 +2020,7 @@ def main(argv=None):
         return 2 if e.code else 0
     try:
         info = export(args.build, args.out, args.pack)
-    except (Refused, OSError, KeyError, IndexError, ValueError, struct.error) as e:
+    except (Refused, OSError, KeyError, IndexError, ValueError, ArithmeticError, struct.error) as e:
         print(f"export.py: {e}", file=sys.stderr)
         return 1
     print(json.dumps(info, sort_keys=True))
