@@ -70,7 +70,7 @@ def verify(folder, version, commit, targets, *, sdk_extra=(), runtime_extra=(), 
                          "examples/craft/USAGE.md", "examples/craft/viewer/project.godot",
                          "lib/packs/primitive.toml", "examples/ford/world.toml", "tools/caverns/author.py",
                          "tools/packgen/packgen.py", "integrations/godot/addons/via_loader/loader.gd",
-                         "engines/gltf/export.py"):
+                         "engines/gltf/export.py", "engines/usd/export.py"):
                 wheel.getinfo(root + name)
             if any(n.startswith(root + "runtime/") for n in wheel.namelist()):
                 raise ValueError("Unexpected interpreter in wheel")

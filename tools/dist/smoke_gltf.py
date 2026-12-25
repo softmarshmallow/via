@@ -1,4 +1,4 @@
-"""Check the installed static exporter against native builds and a separate source run."""
+"""Check the installed glTF and OpenUSD exporters against native builds and a separate source run."""
 
 import json
 from pathlib import Path
@@ -8,10 +8,11 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPORTER = Path("engines/gltf/export.py")
+USD_EXPORTER = Path("engines/usd/export.py")
 
 
-def installed_exporter(bundle):
-    path = bundle / EXPORTER
+def installed_exporter(bundle, script=EXPORTER):
+    path = bundle / script
     if not path.is_file() or path.resolve() != path:
         raise ValueError(f"Missing or external installed exporter: {path}")
     return path
@@ -28,7 +29,7 @@ def fixture(work, name, inputs):
 
 
 def verify_exports(bundle, python, via, work, run, build, base, moved):
-    exporter = installed_exporter(bundle)
+    exporter, usd_exporter = installed_exporter(bundle), installed_exporter(bundle, USD_EXPORTER)
     # These are output inspectors in the test process. Neither exports a scene.
     glb = runpy.run_path(str(ROOT / "tools/conformance/via_conformance/gltf_check.py"))
     spans = runpy.run_path(str(ROOT / "engines/gltf/test_linear_spans.py"))["LinearSpanTests"]()
@@ -71,9 +72,23 @@ def verify_exports(bundle, python, via, work, run, build, base, moved):
         if summary != json.loads(reference) or out.read_bytes() != control.read_bytes():
             raise ValueError(f"{label}: installed and source exports differ")
         print(f"GLB {label}: {count} placements, {summary['bytes']} bytes match source", flush=True)
+        return out, compare_usd(folder, label, count, args)
+
+    def compare_usd(folder, label, count, args):
+        """The same build as an OpenUSD stage. The exporter's own tests read what a stage holds."""
+        out, control = work / f"{label}.usdc", work / f"{label}.source.usdc"
+        summary, reference = (json.loads(run(python, "-ISB", script, folder, "--out", path, *args))
+                              for script, path in ((usd_exporter, out), (ROOT / USD_EXPORTER, control)))
+        data = out.read_bytes()
+        if not data.startswith(b"PXR-USDC") or (summary["bytes"], summary["instances"]) != (len(data), count):
+            raise ValueError(f"{label}: wrong OpenUSD stage: {summary}")
+        if summary != reference or data != control.read_bytes():
+            raise ValueError(f"{label}: installed and source OpenUSD exports differ")
+        print(f"USD {label}: {count} placements, {len(data)} bytes match source", flush=True)
         return out
 
-    run(python, "-ISB", exporter, base, expect=2)
+    for script in (exporter, usd_exporter):
+        run(python, "-ISB", script, base, expect=2)
     compare(base, 148)
     compare(moved, 144)
 
@@ -92,13 +107,15 @@ def verify_exports(bundle, python, via, work, run, build, base, moved):
     build(court / "world.toml", halls)
     inferred = compare(halls, 311)
     relocated = timber.rename(work / "relocated timber")
-    missing = work / "missing.glb"
-    error = run(python, "-ISB", exporter, halls, "--out", missing, expect=1)
-    if not error.startswith("export.py:") or "timber" not in error or ".glb" not in error or missing.exists():
-        raise ValueError(f"Expected refusal for missing timber models: {error}")
+    for script, name in ((exporter, "missing.glb"), (usd_exporter, "missing.usdc")):
+        missing = work / name
+        error = run(python, "-ISB", script, halls, "--out", missing, expect=1)
+        if not error.startswith("export.py:") or "timber" not in error or ".glb" not in error or missing.exists():
+            raise ValueError(f"Expected refusal for missing timber models: {error}")
     explicit = compare(halls, 311, pack=relocated, label="relocated")
-    if inferred.read_bytes() != explicit.read_bytes():
-        raise ValueError("Moving the timber pack changed the scene")
+    for before, after in zip(inferred, explicit):
+        if before.read_bytes() != after.read_bytes():
+            raise ValueError(f"Moving the timber pack changed {after.name}")
 
     garden = fixture(work, "linear-spans", ["world.toml", "parent.toml", "pack.toml", "rail.gltf"])
     world = garden / "world.toml"

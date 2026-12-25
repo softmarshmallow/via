@@ -18,6 +18,7 @@ on:
       - crates/**
       - lib/**
       - engines/gltf/**
+      - engines/usd/**
       - engines/godot/addons/via_loader/**
       - tools/caverns/author.py
       - tools/packgen/packgen.py

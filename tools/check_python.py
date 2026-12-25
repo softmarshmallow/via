@@ -16,6 +16,7 @@ SUITES = (
     "tools/caverns",
     "examples/craft", "examples/dunes", "examples/exchange", "examples/masonry/garden", "examples/masonry/trestle",
     "examples/rock", "examples/showreel", "examples/surface-review", "examples/vegetation",
+    "engines/usd",
 )
 
 

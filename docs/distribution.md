@@ -2,7 +2,7 @@
 
 A Via release has one archive per platform. The compiler embeds the matching Python SDK.
 Each archive also contains the terrain worker, Python with NumPy, libraries, the cavern
-launcher, Ford, the static glTF exporter, the Godot loader and third-party notices. The [installation guide](install.md#portable-archives)
+launcher, Ford, the static glTF and OpenUSD exporters, the Godot loader and third-party notices. The [installation guide](install.md#portable-archives)
 covers download checks, upgrades and rollback.
 
 ## Verify a local build
@@ -73,7 +73,7 @@ digests. Publish the reviewed draft separately only with approval for that exact
 ## Python wheels on PyPI
 
 The [wheel workflow](../.github/workflows/release.yml) packages the native compiler,
-terrain worker, offline Craft geometry program, libraries, Ford example, static glTF exporter, Godot reader and Python SDK together. The
+terrain worker, offline Craft geometry program, libraries, Ford example, static glTF and OpenUSD exporters, Godot reader and Python SDK together. The
 `libvia` package uses the installing interpreter and declares NumPy as a dependency.
 The [package version](../sdk/python/viasdk/__init__.py) follows the step protocol.
 The [engine version](../Cargo.toml) in each runtime marker matches `via --version`.

@@ -58,16 +58,17 @@ class PackageTest(unittest.TestCase):
                     package.fetch(folder, path.name, url, digest)
                 self.assertFalse(path.exists())
 
-    def test_exporter_is_a_required_runtime_input(self):
+    def test_exporters_are_required_runtime_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             for name in ("via", "via-terrain"):
                 (folder / name).write_bytes(b"binary")
             root = folder / "runtime"
             package.copy_inputs(root, folder, False)
-            exporter = "engines/gltf/export.py"
-            self.assertEqual((root / exporter).read_bytes(), (package.ROOT / exporter).read_bytes())
-            self.assertFalse((root / "engines/gltf/test_linear_spans.py").exists())
+            for name in ("engines/gltf/export.py", "engines/usd/export.py"):
+                exporter = root / name
+                self.assertEqual(exporter.read_bytes(), (package.ROOT / name).read_bytes())
+                self.assertEqual(list(exporter.parent.iterdir()), [exporter])  # its tests stay behind
 
     def test_craft_and_appearance_drawings_are_wheel_only(self):
         before = dict(package.runtime_inputs())

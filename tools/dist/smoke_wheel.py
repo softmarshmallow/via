@@ -48,8 +48,9 @@ for name in ("review.geometry", "land.contact", "review.surfaces", "masonry.boun
     library = via.library(name)
     assert via.library(name) is library
     assert Path(library.__file__).resolve() == via.runtime_path().joinpath("lib", *name.split(".")).with_suffix(".py")
-exporter = via.runtime_path() / "engines/gltf/export.py"
-assert any(f.locate() == exporter for f in files("libvia")), f"Missing from libvia RECORD: {exporter}"
+for name in ("gltf", "usd"):
+    exporter = via.runtime_path() / "engines" / name / "export.py"
+    assert any(f.locate() == exporter for f in files("libvia")), f"Missing from libvia RECORD: {exporter}"
 print(json.dumps([via.__version__, str(via.runtime_path())]))
 """
 

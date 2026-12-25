@@ -180,8 +180,12 @@ jobs:
           "$VIA" build examples/ford/world.toml --change downstream --out "$RUNNER_TEMP/ford"
           "$VIA" check "$RUNNER_TEMP/ford"
           "$PYTHON" -IB "$prefix/engines/gltf/export.py" "$RUNNER_TEMP/ford" --out "$RUNNER_TEMP/ford.glb"
+          "$PYTHON" -IB "$prefix/engines/usd/export.py" "$RUNNER_TEMP/ford" --out "$RUNNER_TEMP/ford.usdc"
           "$VIA" build examples/basin/world.toml --out "$RUNNER_TEMP/basin"
           "$VIA" check "$RUNNER_TEMP/basin"
+          # The official USD library reads each stage and compares it with the GLB of the same build.
+          uv run --no-project --python 3.12 --with usd-core==26.11 python -IB engines/usd/test_export.py \
+            "$RUNNER_TEMP/ford" "$RUNNER_TEMP/basin"
           file=Godot_v4.7.2-stable_linux.x86_64
           curl --fail --location --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$file.zip" -o "$RUNNER_TEMP/godot.zip"
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum --check

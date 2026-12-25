@@ -186,7 +186,7 @@ WHEEL_PROGRAMS = (*ARCHIVE_PROGRAMS, "via-craft")
 
 # An explicit list excludes local stores, SDK environments, credentials and fetched models.
 RUNTIME_PATHS = ("LICENSE", "ASSETS.md", "lib", "tools/caverns/author.py", "tools/packgen/packgen.py",
-                 "examples/ford", "engines/godot/addons/via_loader", "engines/gltf/export.py")
+                 "examples/ford", "engines/godot/addons/via_loader", "engines/gltf/export.py", "engines/usd/export.py")
 # Editable drawings accompany the Python package only. Git's explicit glob
 # mode keeps '*' inside one directory, excluding generated and nested files.
 CRAFT_FILES = ("examples/craft/*.py", "examples/craft/finishes/*.png", "examples/craft/counter.toml",

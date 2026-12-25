@@ -42,7 +42,7 @@ In PowerShell, run
 .\runtime\python\python.exe -IB engines/gltf/export.py build/ford --out build/ford.glb
 ```
 
-Add `--pack DIR` if you moved the top-level model directory.
+Add `--pack DIR` if you moved the top-level model directory. For OpenUSD, run `engines/usd/export.py` the same way with `--out build/ford.usdc`.
 
 ## Use with a project
 
