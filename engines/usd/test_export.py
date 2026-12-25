@@ -67,18 +67,32 @@ def model(nodes, meshes, **extra):
            "accessors": [], "bufferViews": [], **extra}
     data = bytearray()
 
-    def accessor(kind, code, values, more=None):
-        packed = usd.raw(array(code, values))
-        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(packed)})
-        doc["accessors"].append({
-            "bufferView": len(doc["bufferViews"]) - 1, "componentType": {"f": 5126, "H": 5123, "B": 5121}[code],
-            "type": kind, "count": len(values) // usd.Model.SIZES[kind], **(more or {})})
+    def view(packed, **more):
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(data), "byteLength": len(packed), **more})
         data.extend(packed + bytes(-len(packed) % 4))
+
+    def accessor(at, kind, code, values, more=None):
+        """Over the last view, from byte `at`."""
+        doc["accessors"].append({
+            "bufferView": len(doc["bufferViews"]) - 1, "byteOffset": at, "type": kind,
+            "componentType": {"f": 5126, "H": 5123, "B": 5121}[code],
+            "count": len(values) // usd.Model.SIZES[kind], **(more or {})})
         return len(doc["accessors"]) - 1
 
     def primitive(attributes, indices, more):
-        out = {"attributes": {k: accessor(*v) for k, v in attributes.items()}, **more}
-        return {**out, "indices": accessor("SCALAR", "H", indices)} if indices else out
+        """Its attributes share one view, vertex after vertex, as many programs write them."""
+        rows, starts = [b""] * (len(attributes["POSITION"][2]) // 3), []
+        for _, code, values, *_ in attributes.values():
+            starts.append(len(rows[0]))
+            packed = usd.raw(array(code, values))
+            size = len(packed) // len(rows)
+            rows = [row + packed[k * size:(k + 1) * size] + bytes(-size % 4) for k, row in enumerate(rows)]
+        view(b"".join(rows), byteStride=len(rows[0]))
+        out = {"attributes": {k: accessor(at, *v) for at, (k, v) in zip(starts, attributes.items())}, **more}
+        if indices:
+            view(usd.raw(array("H", indices)))
+            out["indices"] = accessor(0, "SCALAR", "H", indices)
+        return out
 
     doc["meshes"] = [{"name": name, "primitives": [primitive(*p) for p in rows]} for name, rows in meshes]
     doc["buffers"] = [{"byteLength": len(data), "uri": data_uri(data)}]
@@ -356,10 +370,11 @@ def gltf_scene(path):
 
     def values(index):
         a = doc["accessors"][index]
-        code, size = {5123: "H", 5125: "I", 5126: "f"}[a["componentType"]], usd.Model.SIZES[a["type"]]
-        start = doc["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
-        flat = struct.unpack_from(f"<{a['count'] * size}{code}", data, start)
-        return flat if size == 1 else list(zip(*[iter(flat)] * size))
+        view, size = doc["bufferViews"][a["bufferView"]], usd.Model.SIZES[a["type"]]
+        row = struct.Struct("<" + {5123: "H", 5125: "I", 5126: "f"}[a["componentType"]] * size)
+        start, step = view.get("byteOffset", 0) + a.get("byteOffset", 0), view.get("byteStride", row.size)
+        rows = [row.unpack_from(data, start + step * k) for k in range(a["count"])]
+        return rows if size > 1 else [value for value, in rows]
 
     def local(n):
         if "matrix" in n:
