@@ -15,6 +15,10 @@ what does not fit, each with where and what to change. A person reviews named vi
 and the change report. To change the world, the agent edits a decision; what depended on it
 settles again. Nobody repairs a map by hand.
 
+The finished world can also leave as OpenUSD (R89), for people who work on it in other programs.
+Their edits sit in a layer of their own. The cottage they painted stays painted when the ford moves
+and the cottage with it.
+
 Sized for a few kilometres (`atlas`: thirteen worlds joined on 3.2 by 2.56 km), on Godot first.
 
 An author can also start with one object and no world. [Via Craft](#via-craft) applies the
@@ -57,6 +61,9 @@ runs.
   `spec/protocol.md` 8): it reaches the build only through the step protocol, though it links
   `via-num`, `via-proto` and `via-step`, which are not a door users have.
 - **One loader done well:** Godot, with the sheet tool that renders and walks the views.
+- **The finished world as OpenUSD** (R89): the [chapter](../spec/usd.md) that gives everything in a
+  build its place or the reason it is left out, the paths that stay from build to build, and the
+  exporter.
 
 ### Via Craft
 
@@ -113,6 +120,8 @@ and what, in a form their systems read (ledger section 26).
 - **A frame rate.** We group instances so an engine can batch them, and count per chunk against
   limits you set (R44). The number is the engine's.
 - **Unreal, or a maintained plugin beyond the Godot loader, in the first cut** (doctrine section 7).
+- **That every program reads an OpenUSD stage alike.** Blender and Apple's tools have opened ours.
+  Unreal, Unity, Houdini and Omniverse have not been tried.
 - **Worlds past a few kilometres in the first cut** (doctrine section 7).
 - **Linux and Windows, tested.** The code stays portable; same bytes is checked on macOS only, until
   the owner asks (doctrine section 7).
@@ -120,7 +129,9 @@ and what, in a form their systems read (ledger section 26).
   one engine version, and a user's step is recorded, not promised (R26).
 - **Edits to disposable build output.** Rebuilding replaces these files (principle 1). The Godot
   importer separately reads edits serialized in a game-owned scene. Its [reimport contract](../spec/build.md#151-godot-4-the-loader-enginesgodot)
-  covers supported overrides, child nodes and upgrading an earlier editor export.
+  covers supported overrides, child nodes and upgrading an earlier editor export. Edits of an
+  OpenUSD stage belong in a [layer on top](../spec/usd.md#7-layers-on-top). One whose thing a later
+  build no longer has lands on nothing.
 - **An exact port of an existing map** (doctrine section 7).
 - **Stable words and keys before the first cut** (ours): names still move (`spec/vocabulary.md`,
   ledger section 25).
