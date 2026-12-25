@@ -37,7 +37,7 @@ usd = SimpleNamespace(**runpy.run_path(str(EXPORTER)))
 FORMS = ("usda", "usdc", "usdz")
 APPLE_CHECKER = Path("/usr/bin/usdchecker")  # a second reader, on a Mac with its developer tools
 BUILDS = []
-DIGEST = "b8b4a6ddbd1f5cead399f21271c6c1fcf3131bdec6c680f198c28c9d83c0ab35"  # of the three forms in turn
+DIGEST = "f3a4f6440d52fc6b93c3aaf12b134fea08aeaa21069098a90338af9a6e93f19e"  # of the three forms in turn
 
 
 # ------------------------------------------------------------------------------ a small build
@@ -112,7 +112,7 @@ def fir():
              "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}},
             {"name": "wood", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.5, 0.25, 1]},
              "extensions": {"KHR_materials_sheen": {}}}],
-        textures=[{"source": 0}], images=[{"name": "leaf-spray", "uri": data_uri(PNG)}],
+        textures=[{"source": 0}], images=[{"name": "leaf-spray", "uri": "leaf%20spray.png"}],
         extensionsUsed=["KHR_materials_sheen"])
 
 
@@ -123,6 +123,7 @@ def hamlet(root):
     (build / "spans").mkdir(parents=True)
     pack.mkdir()
     (pack / "fir.gltf").write_text(fir())
+    (pack / "leaf spray.png").write_bytes(PNG)
     npy(build / "height.npy", "<f4", (3, 5), [0, 1, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 4, 1, 0.1])
     npy(build / "cut.npy", "|u1", (2, 4), [0, 0, 0, 1, 0, 0, 0, 0])
     npy(build / "paint.npy", "|u1", (2, 3, 3), [255, 0, 0, 0, 55, 0, 0, 0, 0, 0, 255, 0, 0, 200, 0, 0, 0, 0])
@@ -171,7 +172,7 @@ def hamlet(root):
         "assets": {
             "fir": {"source": "model", "files": [{"path": "fir.gltf"}, {"path": "fir_low.gltf"}], "collision": "hull",
                     "bounds": [0, 0, 0, 1, 1, 1], "to_asset": [-1, 0, 0, 0.5, 0, 0, 1, 0, 0, 1, 0, -0.25]},
-            "hut": {"source": "primitive", "primitive": "prism", "bounds": [-1, -1, 0, 1, 1, 2],
+            "hut": {"source": "primitive", "primitive": "cone", "bounds": [-1, -1, 0, 1, 1, 2],  # round: it needs sines
                     "colour": [0.9, 0.5, 0.1], **plain},
             "north.shed": {"source": "engine", "bounds": [0, 0, 0, 1, 2, 3], **plain}},
         "instances": {"count": len(rows), "names": "names.txt", **{k: f"{k}.npy" for k in columns}},
@@ -400,8 +401,11 @@ def usd_scene(stage):
         out = []
         for p in Usd.PrimRange(prim, Usd.TraverseInstanceProxies()):
             if p.IsA(UsdGeom.Mesh):
-                m, points = matrix(p), UsdGeom.Mesh(p).GetPointsAttr().Get()
-                out += [moved(m, points[k]) for k in UsdGeom.Mesh(p).GetFaceVertexIndicesAttr().Get()]
+                # Through their memory: the library hands out an array's items one by one very slowly.
+                m, points, order = matrix(p), *(memoryview(a.Get()).tolist() for a in (
+                    UsdGeom.Mesh(p).GetPointsAttr(), UsdGeom.Mesh(p).GetFaceVertexIndicesAttr()))
+                points = [moved(m, q) for q in points]
+                out += [points[k] for k in order]
         return out
 
     for group in ("ground", "instances", "spans", "meshes"):
@@ -479,9 +483,9 @@ class OfficialReaderTest(unittest.TestCase):
         stage.GetRootLayer().subLayerPaths.append("./hamlet.usdc")
         hut, shed = (stage.GetPrimAtPath(f"/hamlet/instances/{prim}") for prim in ("lots_x23_r1", "lots_x23_r1_x2e_a"))
         hut.GetAttribute("xformOp:translate").Set((5, 1, 0))
-        UsdGeom.Mesh(stage.GetPrimAtPath("/_prototypes/hut/prism")).CreateDisplayColorAttr([(1, 0, 0)])
+        UsdGeom.Mesh(stage.GetPrimAtPath("/_prototypes/hut/cone")).CreateDisplayColorAttr([(1, 0, 0)])
         self.assertEqual(tuple(UsdGeom.XformCache().GetLocalToWorldTransform(hut).ExtractTranslation()), (5, 1, 0))
-        self.assertEqual(UsdGeom.Mesh(hut.GetChild("prism")).GetDisplayColorAttr().Get()[0], (1, 0, 0))
+        self.assertEqual(UsdGeom.Mesh(hut.GetChild("cone")).GetDisplayColorAttr().Get()[0], (1, 0, 0))
         self.assertIsNone(UsdGeom.Mesh(shed.GetChild("box")).GetDisplayColorAttr().Get())
 
     def test_given_builds(self):
