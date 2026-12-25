@@ -325,9 +325,10 @@ def packed_ints(values):
         steps = array("i", map(sub, values, before))
     except OverflowError:  # neighbours far apart: the step wraps round 32 bits, as a reader's sum does
         steps = array("i", ((a - b + (1 << 31)) % (1 << 32) - (1 << 31) for a, b in zip(values, before)))
-    common = max(Counter(steps).items(), key=lambda item: (item[1], item[0]))[0]
+    counts = Counter(steps)
+    common = max(counts.items(), key=lambda item: (item[1], item[0]))[0]
     code, data = {common: 0}, {common: b""}
-    for step in set(steps) - {common}:
+    for step in counts.keys() - {common}:
         code[step] = 1 if -128 <= step < 128 else 2 if -32768 <= step < 32768 else 3
         data[step] = struct.pack("<" + " bhi"[code[step]], step)
     codes = bytes(map(code.__getitem__, steps))
@@ -802,6 +803,7 @@ class Images:
 
     def __init__(self, folder):
         self.folder, self.names = folder, {}
+        self.known = {}  # where a model has a picture -> its file here: many models share few files
 
     def add(self, name, data):
         """The picture's file in the folder of parts, or None when USD programs do not all read its kind."""
@@ -835,7 +837,8 @@ class Model:
 
     def __init__(self, path, title, images, lost):
         self.doc, self.buffers = gltf.read_gltf(path)
-        self.folder, self.title, self.images = os.path.dirname(path), title, images
+        self.path, self.title, self.images = path, title, images
+        self.colours = {None: None}  # an accessor -> what vertex_colours made of it
         self.lost = lambda what: lost.add(f"{title}: {what}")
         for what in ("animations", "cameras", "skins"):
             if self.doc.get(what):
@@ -884,7 +887,8 @@ class Model:
         if code == "f":
             return out
         if a.get("normalized"):
-            return array("f", (max(v / most, -1.0) for v in out))
+            share = {v: max(v / most, -1.0) for v in set(out)}  # a byte has few values, a mesh many bytes
+            return array("f", map(share.__getitem__, out))
         return array("i" if size == 1 else "f", out)
 
     def corners(self, primitive, count):
@@ -975,8 +979,11 @@ class Model:
     def vertex_colours(self, primitive):
         """A primitive's own colours, 3 numbers a vertex, or None when it has none or all are white."""
         index = primitive["attributes"].get("COLOR_0")
-        if index is None:
-            return None
+        if index not in self.colours:
+            self.colours[index] = self.read_colours(index)
+        return self.colours[index]
+
+    def read_colours(self, index):
         values = self.numbers(index)
         if self.doc["accessors"][index]["type"] == "VEC4":
             if min(values[3::4]) < 1:
@@ -1075,17 +1082,22 @@ class Model:
             self.lost("a texture's nearest filter")
         if "source" in t:
             image = self.doc["images"][t["source"]]
-            if "bufferView" in image:
-                v = self.doc["bufferViews"][image["bufferView"]]
-                start = v.get("byteOffset", 0)
-                data = self.buffers[v["buffer"]][start : start + v["byteLength"]]
-            else:
-                data = gltf._uri(os.path.join(self.folder, "model"), image["uri"])
-            path = self.images.add(image.get("name") or self.title.split()[-1], bytes(data))
-            if path:
-                return path, wraps
+            uri = image.get("uri", "data:")  # without one its bytes are in the model, as those of such a URI are
+            key = (self.path, t["source"]) if uri.startswith("data:") else (os.path.dirname(self.path), uri)
+            if key not in self.images.known:
+                self.images.known[key] = self.images.add(image.get("name") or self.title.split()[-1], self.data(image))
+            if self.images.known[key]:
+                return self.images.known[key], wraps
         self.lost("a texture that is not PNG or JPEG")
         return None, None
+
+    def data(self, image):
+        """A picture's bytes, from the model or a file beside it."""
+        if "bufferView" not in image:
+            return gltf._uri(self.path, image["uri"])
+        v = self.doc["bufferViews"][image["bufferView"]]
+        start = v.get("byteOffset", 0)
+        return bytes(self.buffers[v["buffer"]][start : start + v["byteLength"]])
 
     def node(self, stage, index, names, looks, paints):
         n = self.doc["nodes"][index]

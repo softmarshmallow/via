@@ -142,7 +142,7 @@ def fir():
         scenes=[{"nodes": [0]}, {"nodes": [2], "extras": {"season": "winter"}}])
 
 
-def fir_low():
+def fir_low(picture=PNG + b"lamp"):
     """Its coarser copy, with a material that uses every kind of picture a glTF material may, and a node
     turned about two axes."""
     face = {"POSITION": ("VEC3", "f", FACE), "NORMAL": ("VEC3", "f", [0, 1, 0] * 3)}
@@ -160,7 +160,7 @@ def fir_low():
                  asset={"version": "2.0", "copyright": NOTICE},
                  materials=[{"name": "leaf"}, lamp], textures=[{"source": 0, "sampler": 0}],
                  samplers=[{"wrapS": 33071, "wrapT": 33648, "magFilter": 9728}],
-                 images=[{"bufferView": PNG + b"lamp"}],
+                 images=[{"bufferView": picture}],
                  extensionsUsed=["KHR_materials_emissive_strength"], scenes=[{"nodes": [0, 1]}])
 
 
@@ -776,6 +776,40 @@ class ExportTest(unittest.TestCase):
         self.assertIn("material clay: a picture that is not PNG or JPEG", said["not_carried"])
         self.holds(self.text("hamlet", "materials", "clay", file="gif.usda"),
                    "color3f inputs:diffuseColor = (0.5, 0.3, 0.2)")
+
+    def test_what_models_share_is_read_once(self):
+        """And so is what one of them holds."""
+        pictures, numbers = [], []
+
+        def add(images, name, data, of=usd.Images.add):
+            pictures.append(name)
+            return of(images, name, data)
+
+        def read(model, index, of=usd.Model.numbers):
+            numbers.append((os.path.basename(model.path), index))
+            return of(model, index)
+
+        with tempfile.TemporaryDirectory() as folder:
+            build, pack = hamlet(Path(folder)), Path(folder) / "pack"
+            (pack / "far").mkdir()
+            for file, text in (("pine.gltf", fir()), ("far/yew.gltf", fir()), ("far/low.gltf", fir_low(PNG + b"yew"))):
+                (pack / file).write_text(text)
+            (pack / "far/leaf (spray).png").write_bytes(PNG + b"far")  # another picture, by the same name
+            m = json.loads((build / "manifest.json").read_bytes())
+            for name, files in (("pine", ["pine.gltf"]), ("yew", ["far/yew.gltf", "far/low.gltf"])):
+                m["assets"][name] = {**m["assets"]["fir"], "collision": "none",
+                                     "files": [{"digest": "", "path": file} for file in files]}
+            (build / "manifest.json").write_text(json.dumps(m))
+            with patch.object(usd.Images, "add", add), patch.object(usd.Model, "numbers", read):
+                usd.export(str(build), str(Path(folder) / "x.usda"))
+            parts = Path(folder) / "x.usda.parts"
+            shown = {name: {(parts / file).read_bytes() for file in re.findall(
+                r"@\.\./(textures/[^@]+)@", (parts / f"assets/{name}.usda").read_text(encoding="utf-8"))}
+                for name in ("fir", "pine", "yew")}
+        self.assertEqual(shown, {"fir": {PNG, PNG + b"lamp"}, "pine": {PNG}, "yew": {PNG + b"far", PNG + b"yew"}})
+        self.assertEqual(sorted(pictures), ["clay", "fir", "leaf-spray", "leaf-spray", "yew"])
+        pine = [index for name, index in numbers if name == "pine.gltf"]
+        self.assertEqual(sorted(pine), sorted(set(pine)))
 
     def test_the_command_line(self):
         with tempfile.TemporaryDirectory() as folder:

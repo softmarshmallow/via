@@ -446,6 +446,7 @@ rest need Python alone and run on every system.
 | `test_what_things_bump_into` | A box off the middle, a hull and the triangles themselves, of a model with a mirrored part and of a drawn shape, a mesh, the ground and nothing. |
 | `test_a_model_carries_what_usd_can_say` | A model's materials and pictures, its nodes, its detail copies, its mounts and a stand-in. |
 | `test_a_picture_is_png_or_jpeg` | Both kinds, a long name cut short, and a ground picture of another kind: it is named, and the material shows its colour. |
+| `test_what_models_share_is_read_once` | Three models that name one picture. One in another folder has its own picture by the same name. |
 | `test_a_material_is_tiled_across_the_plan` | A ground picture and a generated mesh under it. |
 | `test_a_bookmark_is_a_camera` | Where it stands and looks, and that another output is no camera. |
 | `test_what_is_left_out_is_named` | A key, a table and a file without a row, what a model loses, and what a package leaves out. |
