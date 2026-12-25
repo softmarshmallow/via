@@ -931,15 +931,27 @@ class ExportTest(unittest.TestCase):
                 with self.subTest(name):
                     (folder / name).write_bytes(work)
                     mine, out = files(), str(folder / name.partition(".parts")[0])
-                    with self.assertRaisesRegex(usd.Refused, rf"since:\n  {re.escape(str(folder / name))}\nMove what"):
+                    late = AssertionError("it wrote before it looked")
+                    with self.assertRaisesRegex(usd.Refused, rf"since:\n  {re.escape(str(folder / name))}\nMove what"
+                                                ), patch.object(usd.World, "write", side_effect=late):
                         usd.export(str(build), out)
                     self.assertEqual(files(), mine)
                     (folder / name).unlink()  # moved away: the rest is ours to replace
                     usd.export(str(build), out)
                     self.assertIn(folder / "x.usdz.parts/mine.usda", files())
             (folder / "x.usdc.parts/written.json").unlink()
-            with self.assertRaisesRegex(usd.Refused, r"(?s)x\.usdc\n.*fir\.usdc\n.*0_0\.usdc\n"):
+            every = len([p for p in (folder / "x.usdc.parts").rglob("*") if p.is_file()]) + 1
+            with self.assertRaisesRegex(usd.Refused, rf"since:\n  .*x\.usdc\n(  .*\n){{9}}  and {every - 10} more\nM"):
                 usd.export(str(build), str(folder / "x.usdc"))
+
+            def write(world, of=usd.World.write):  # a person saves while the export runs
+                (folder / "x.usda.parts/late.usda").write_text("mine")
+                return of(world)
+
+            before = files()
+            with patch.object(usd.World, "write", write), self.assertRaisesRegex(usd.Refused, "since:\n.*late.usda\n"):
+                usd.export(str(build), str(folder / "x.usda"))
+            self.assertEqual(files(), {**before, folder / "x.usda.parts/late.usda": b"mine"})
 
     def test_an_export_replaces_the_one_before(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1378,18 +1378,25 @@ def seal(z):
     return hashlib.blake2b(json.dumps(held).encode(), digest_size=16).hexdigest().encode()
 
 
-def theirs(out, beside):
-    """The files an export would replace that the last one did not write, or that changed since: a person's work."""
+def spare(out, beside):
+    """Refuse to replace a person's work: files the last export did not write, or that changed since."""
+    listed = {}
     try:
-        if not beside:  # a package
+        if beside:
+            with open(os.path.join(beside, WRITTEN), "rb") as f:
+                listed = dict(json.load(f))
+        else:  # a package
             with zipfile.ZipFile(out) as z:
-                return [] if z.comment == seal(z) else [out]
-        with open(os.path.join(beside, WRITTEN), "rb") as f:
-            listed = dict(json.load(f))
+                if z.comment == seal(z):
+                    return
     except (FileNotFoundError, zipfile.BadZipFile, ValueError, TypeError):
-        listed = {}
-    return [os.path.normpath(f"{beside}/{name}" if name else out)
-            for name, digest in sorted(digests(out, beside).items()) if listed.get(name) != digest]
+        pass
+    theirs = [os.path.normpath(f"{beside}/{name}" if name else out)
+              for name, digest in sorted(digests(out, beside).items()) if listed.get(name) != digest]
+    if theirs:
+        named = theirs[:10] + [f"and {len(theirs) - 10} more"] * (len(theirs) > 10)
+        raise Refused("\n  ".join(["the last export did not write these files, or they changed since:", *named]) +
+                      "\nMove what you want to keep and delete the rest. Edits go in a layer (spec/usd.md 7).")
 
 
 def export(build, out, pack=None):
@@ -1405,6 +1412,7 @@ def export(build, out, pack=None):
     beside = "" if package else f"{out}.parts"
     if os.path.lexists(beside) and not os.path.isdir(beside):
         raise Refused(f"{beside} is not a folder: move it, or write elsewhere")
+    spare(out, beside)  # before a long export, and again once there is something to put in their place
     with tempfile.TemporaryDirectory(prefix=f".{title}.", dir=folder or ".") as work:
         draft, parts = os.path.join(work, "stage"), os.path.join(work, "parts")
         os.mkdir(parts)
@@ -1421,10 +1429,7 @@ def export(build, out, pack=None):
                 f.write(json.dumps(listed, indent=1, sort_keys=True).encode())
             wrote = [*listed, WRITTEN]
         size = sum(os.path.getsize(os.path.join(parts, name) if name else draft) for name in wrote)
-        lost = theirs(out, beside)
-        if lost:
-            raise Refused("\n  ".join(["the last export did not write these files, or they changed since:", *lost]) +
-                          "\nMove what you want to keep and delete the rest. Edits go in a layer (spec/usd.md 7).")
+        spare(out, beside)
         moves = [] if package else [(beside, os.path.join(work, "old")), (parts, beside)]
         done = []
         try:

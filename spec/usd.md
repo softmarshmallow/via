@@ -45,12 +45,12 @@ ford.usdc.parts/
   open the world without it and load it on demand.
 - **The two move together.** The folder has the file's whole name, so `ford.usda`, the same world in
   text, can stand beside `ford.usdc`. The next export to the same place replaces both.
-- **A person's work is not replaced.** `written.json` names what the last export wrote, the first
-  file with an empty name. The next one compares before it replaces anything. It stops and names each
-  file that is not on that list or no longer matches it: a model put among the parts, or an edit saved
-  into `ford.usdc`, which is what Save does in a program that opened it. Move such a file away, or
-  delete it. What systems and programs leave in any folder does not count: `.DS_Store`, `._*`,
-  `Thumbs.db`, `desktop.ini`, and the previews [Omniverse's
+- **A person's work is not replaced.** `written.json` names what the last export wrote, the first file
+  with an empty name. The next one compares before it starts, and again before it replaces anything.
+  It stops and names each file that is not on that list or no longer matches it, ten of them at most:
+  a model put among the parts, or an edit saved into `ford.usdc`, which is what Save does in a program
+  that opened it. Move such a file away, or delete it. What systems and programs leave in any folder
+  does not count: `.DS_Store`, `._*`, `Thumbs.db`, `desktop.ini`, and the previews [Omniverse's
   tools](https://docs.isaacsim.omniverse.nvidia.com/6.3.0/robot_setup/thumbnail_generator.html) keep
   in `.thumbs`.
 - **Ground files go by place.** `ground/<x>_<y>` covers a square of 8 by 8 chunks, counted from the
@@ -462,7 +462,7 @@ rest need Python alone and run on every system.
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
 | `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, a whole number or a colour its type has no room for, and a path the library does not follow. One with `@@@` in it is written so that it does. |
 | `test_a_refusal_leaves_the_earlier_export` | A missing model, a number no float holds, a missing folder, and a file another program holds open. |
-| `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named, nothing changes, and once it is away the export goes on. |
+| `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named before anything is written, nothing changes, and once it is away the export goes on. So is a file that comes while the export runs. |
 | `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
 | `test_a_world_with_little_in_it` | USD. No field, fields without ground, ground alone, and materials bound to nothing. |
 | `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and the scene is the one the glTF export draws. |
