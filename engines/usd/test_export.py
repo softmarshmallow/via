@@ -1469,6 +1469,9 @@ class OfficialReaderTest(unittest.TestCase):
         whole = found(wide)
         self.assertEqual(whole & every, every)
         self.assertLessEqual(whole, found(usual, self.open("hamlet.usdc")))  # no class, as with all loaded
+        self.assertEqual([(way, len(getattr(stage.GetPrimAtPath("/hamlet/chunks"), way)())) for way in
+                          re.findall(r"`(Get\w*Children)\(\)`", chapter_section(8))],
+                         [("GetAllChildren", 2), ("GetChildren", 0)])
         box = UsdGeom.BBoxCache(0, ["default"], useExtentsHint=True).ComputeWorldBound(
             stage.GetPrimAtPath("/hamlet/instances/trees/s8000_0_n1")).ComputeAlignedRange()
         self.assertGreater(box.GetSize()[2], 1.9)  # how large each thing is, before its model is read
@@ -1476,7 +1479,7 @@ class OfficialReaderTest(unittest.TestCase):
         stage.GetPrimAtPath("/hamlet/instances/cottage").SetActive(False)  # what a person hides stays hidden,
         stage.OverridePrim("/hamlet/instances/gone")  # and an edit of nothing is no thing
         self.assertEqual(whole ^ found(wide), {"/hamlet/instances/cottage"})
-        names, (script,) = {"Usd": Usd}, chapter_code(8)
+        names, (script, cut) = {"Usd": Usd}, chapter_code(8)
         exec(script.replace("hamlet.usdc", str(self.work / "hamlet.usdc")), names)
         loaded = sorted(str(p) for p in names["stage"].GetLoadSet() if "Prototype" not in str(p))
         self.assertIn("/hamlet/chunks/c2x2_2000_0_0", loaded)
@@ -1484,6 +1487,30 @@ class OfficialReaderTest(unittest.TestCase):
         self.assertIn("/hamlet/meshes/pond/deck", loaded)
         self.assertIn("/hamlet/instances/north/gate", loaded)
         self.assertNotIn("/hamlet/instances/town/houses/lot_x2_y3", loaded)
+
+        def part(world, chunk="c2x2_2000_0_0"):
+            """A chunk as a file of its own."""
+            code = cut.replace("c2x2_2000_0_0", chunk).replace("hamlet.usdc", str(self.work / world))
+            exec(code.replace("part.usdc", str(self.work / f"part_{chunk}.usdc")), {"Usd": Usd})
+            return self.open(f"part_{chunk}.usdc")
+
+        def drawn(stage, *paths):
+            """Each mesh below some prims: where it stands, its points, and its material."""
+            return {str(p.GetPath()): (UsdGeom.XformCache().GetLocalToWorldTransform(p),
+                                       list(UsdGeom.Mesh(p).GetPointsAttr().Get()),
+                                       str(UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial()[0].GetPath()))
+                    for path in paths for p in Usd.PrimRange(stage.GetPrimAtPath(path), Usd.TraverseInstanceProxies())
+                    if p.IsA(UsdGeom.Mesh)}
+
+        chunk = part("hamlet.usdc")
+        shown = drawn(chunk, "/hamlet")
+        self.assertEqual(shown, drawn(self.open("hamlet.usdc"), *names["wanted"]))
+        self.assertLessEqual({"/hamlet/meshes/pond/deck", "/hamlet/chunks/c2x2_2000_0_0/ground"}, shown.keys())
+        pictures = [a.Get().path for p in chunk.TraverseAll() for a in p.GetAttributes()
+                    if a.GetName() == "inputs:file"]
+        self.assertTrue(pictures and all(map(os.path.isabs, pictures)), pictures)
+        (self.work / "edits.usda").write_text(chapter_code(7)[0], encoding="utf-8")
+        self.assertEqual(look(part("edits.usda", "c2x2_2000_n4000_0"), "/hamlet/instances/cottage"), "/hamlet/red")
 
     def test_worlds_joined_and_chosen(self):
         head = '#usda 1.0\n(\n    defaultPrim = "{}"\n    metersPerUnit = 1\n    upAxis = "Z"\n)\n'

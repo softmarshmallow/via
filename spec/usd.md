@@ -356,8 +356,8 @@ print(*lost, sep="\n")
 
 Opened with nothing loaded, a stage has every name, place, fact and size. `stage.Traverse()` passes over
 what is not loaded, so it finds no chunk with ground and no thing whose model is a file;
-`stage.Traverse(Usd.PrimIsActive & Usd.PrimIsDefined & ~Usd.PrimIsAbstract)` finds them all. A chunk and
-a thing are each loaded on their own:
+`stage.Traverse(Usd.PrimIsActive & Usd.PrimIsDefined & ~Usd.PrimIsAbstract)` finds them all. So does
+`GetAllChildren()` where `GetChildren()` does not. A chunk and a thing are each loaded on their own:
 
 ```python
 stage = Usd.Stage.Open("ford.usdc", Usd.Stage.LoadNone)
@@ -367,6 +367,21 @@ for name in ("via:instances", "via:meshes"):
     wanted += chunk.GetRelationship(name).GetTargets()
 stage.LoadAndUnload(wanted, [])
 ```
+
+Blender and other programs load all of a file, and a very large world is too much for them. Give them a
+part of it. This one is a chunk, the things and meshes in it, and their materials:
+
+```python
+part = Usd.Stage.OpenMasked("ford.usdc", Usd.StagePopulationMask(
+    ["/ford/chunks/c128x128_500_64000_128000"]))
+part.ExpandPopulationMask(lambda rel: rel.GetName() in (
+    "via:instances", "via:meshes", "material:binding"))
+part.Flatten().Export("part.usdc")
+```
+
+The part is a copy. An edit saved into it reaches neither the world nor the next part, so edits belong in
+a layer over the world (section 7). Name that layer here in place of `ford.usdc`, and the part shows
+them. Its pictures are named by their full path on this computer, so on another it opens without them.
 
 ## 9. Joining and choosing
 
@@ -470,7 +485,7 @@ rest need Python alone and run on every system.
 | `test_an_edit_of_the_ground_fits_or_is_named` | USD. A person raises the points of the narrower chunk at a world's edge. When that edge has grown, section 7's list names the edit and no ground has it. |
 | `test_each_kind_of_edit` | USD. The other rows of section 7's table. |
 | `test_a_model_of_ones_own` | USD. Section 7's second layer as printed, over a box, a model and a stand-in, in all three forms. |
-| `test_a_part_of_a_world` | USD. Section 8 as printed, and what each of its two loops finds. |
+| `test_a_part_of_a_world` | USD. Section 8 as printed: what each loop and each list of children finds, a chunk loaded, and a part that shows what the world shows there, with a person's edits. |
 | `test_worlds_joined_and_chosen` | USD. Section 9 as printed, a joined world's names without its models, and an edit of one world's model from the joining layer. |
 | `test_ford_rebuilt_under_edits` | USD, and the `via` program. Section 7's layer over `ford`, over its `downstream` and over `ford` grown by a chunk to the west and the south. |
 

@@ -92,7 +92,8 @@ The ending of the output file decides its form.
 In Blender, choose **File → Import → Universal Scene Description**. Each placed thing arrives as
 an instance of one shared model, with its Via name in the custom property `via:name`. Collision
 shapes, paths, regions and named points are guides, which programs hide. Turn on **Guide** in the
-import options to see them.
+import options to see them. Blender loads the whole file, so for a very large world [write one part
+as a file of its own](../spec/usd.md#8-loading-a-part-of-a-world) and import that.
 
 Put your edits in a [layer of their own](../spec/usd.md#7-layers-on-top), not in the exported files,
 which the next export replaces. If you saved an edit into one, or put a file of yours among them, the
