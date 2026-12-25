@@ -347,8 +347,10 @@ print(*lost, sep="\n")
 
 ## 8. Loading a part of a world
 
-Opened with nothing loaded, a stage has every name, place, fact and size. A chunk and a thing are
-each loaded on their own:
+Opened with nothing loaded, a stage has every name, place, fact and size. `stage.Traverse()` passes over
+what is not loaded, so it finds no chunk with ground and no thing whose model is a file;
+`stage.Traverse(Usd.PrimIsActive & Usd.PrimIsDefined & ~Usd.PrimIsAbstract)` finds them all. A chunk and
+a thing are each loaded on their own:
 
 ```python
 stage = Usd.Stage.Open("ford.usdc", Usd.Stage.LoadNone)
@@ -460,18 +462,19 @@ rest need Python alone and run on every system.
 | `test_an_edit_of_the_ground_fits_or_is_named` | USD. A person raises the points of the narrower chunk at a world's edge. When that edge has grown, section 7's list names the edit and no ground has it. |
 | `test_each_kind_of_edit` | USD. The other rows of section 7's table. |
 | `test_a_model_of_ones_own` | USD. Section 7's second layer as printed, over a box, a model and a stand-in, in all three forms. |
-| `test_a_part_of_a_world` | USD. Section 8 as printed. |
+| `test_a_part_of_a_world` | USD. Section 8 as printed, and what each of its two loops finds. |
 | `test_worlds_joined_and_chosen` | USD. Section 9 as printed, a joined world's names without its models, and an edit of one world's model from the joining layer. |
 | `test_ford_rebuilt_under_edits` | USD, and the `via` program. Section 7's layer over `ford`, over its `downstream` and over `ford` grown by a chunk to the west and the south. |
 
 ## Open
 
 - **Copies without names.** Every thing has a prim of its own, however many there are. Blender feels it
-  most: it opened 300,000 things in 29 to 36 s and needs about 3 GB for each 100,000. The official
-  library took 5 to 10 s and 1.4 GB. (A made-up world of 37 models at 25,000 to 300,000 things, three
-  runs each on an Apple M4 Pro that had other work to do. The cost rises evenly, so there is no
-  number at which it breaks.) Should a reader need copies without names, that is an option for the
-  person exporting. A count never switches it on, or a world that only grew would lose its paths.
+  most: it opened 300,000 things in 23 to 36 s and needs about 3 GB for each 100,000. The official
+  library took 3 to 10 s and 1.4 GB. (A made-up world of 37 models at 25,000 to 300,000 things, several
+  runs each on an Apple M4 Pro. With little else to do it took 23 to 24 s and 3 to 5 s; the higher
+  figures are from hours when it was busy. The cost rises evenly, so there is no number at which it
+  breaks.) Should a reader need copies without names, that is an option for the person exporting. A
+  count never switches it on, or a world that only grew would lose its paths.
 - **UsdLod**, the detail schema [new in OpenUSD
   26.08](https://aousd.org/blog/announcing-openusd-v26-08-key-features-and-improvements/). A reader
   without it would draw every copy at once. Taken up when Blender and Apple's tools ship it.

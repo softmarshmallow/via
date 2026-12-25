@@ -1066,10 +1066,13 @@ def usd_scene(stage):
     return scene
 
 
+def chapter_section(number):
+    return CHAPTER.read_text(encoding="utf-8").split(f"\n## {number}. ")[1].split("\n## ")[0]
+
+
 def chapter_code(section):
     """The code of one section of the chapter, about the made-up build and one of its chunks."""
-    text = CHAPTER.read_text(encoding="utf-8").split(f"\n## {section}. ")[1].split("\n## ")[0]
-    blocks = re.findall(r"^```\w*\n(.*?)^```", text, re.M | re.S)
+    blocks = re.findall(r"^```\w*\n(.*?)^```", chapter_section(section), re.M | re.S)
     for theirs, ours in (("ford", "hamlet"), ("c128x128_500_64000_128000", "c2x2_2000_0_0"), ("house_low", "hut")):
         blocks = [block.replace(theirs, ours) for block in blocks]
     return blocks
@@ -1399,11 +1402,28 @@ class OfficialReaderTest(unittest.TestCase):
     def test_a_part_of_a_world(self):
         self.rebuild(False)
         stage = Usd.Stage.Open(str(self.work / "hamlet.usdc"), Usd.Stage.LoadNone)
-        self.assertEqual([p.GetPath() for p in stage.Traverse(Usd.TraverseInstanceProxies()) if p.IsA(UsdGeom.Mesh)
-                          and p.GetAttribute("points").Get() and "/instances/" not in str(p.GetPath())], [])
+        self.assertEqual({str(p.GetPath()).split("/")[3] for p in stage.Traverse(Usd.PrimAllPrimsPredicate)
+                          if p.IsA(UsdGeom.Mesh) and p.GetAttribute("points").Get()},
+                         {"bale", "hut", "oak", "shed"})  # the shapes Via draws are in the first file
+        usual, wide = re.findall(r"`(stage\.Traverse\([^`]*)`", chapter_section(8))
+
+        def found(loop, stage=stage):
+            return {str(p.GetPath()) for p in eval(loop, {"Usd": Usd, "stage": stage})}
+
+        things = {"/".join(["/hamlet/instances", *usd.steps(name)]): thing[0] for name, thing in THINGS.items()}
+        every = {*things, "/hamlet/chunks/c2x2_2000_n4000_0", "/hamlet/chunks/c2x2_2000_0_0"}
+        self.assertEqual(found(usual) & every,
+                         {path for path, asset in things.items() if asset not in ("fir", "north.post")})
+        whole = found(wide)
+        self.assertEqual(whole & every, every)
+        self.assertLessEqual(whole, found(usual, self.open("hamlet.usdc")))  # no class, as with all loaded
         box = UsdGeom.BBoxCache(0, ["default"], useExtentsHint=True).ComputeWorldBound(
             stage.GetPrimAtPath("/hamlet/instances/trees/s8000_0_n1")).ComputeAlignedRange()
         self.assertGreater(box.GetSize()[2], 1.9)  # how large each thing is, before its model is read
+        stage.SetEditTarget(stage.GetSessionLayer())
+        stage.GetPrimAtPath("/hamlet/instances/cottage").SetActive(False)  # what a person hides stays hidden,
+        stage.OverridePrim("/hamlet/instances/gone")  # and an edit of nothing is no thing
+        self.assertEqual(whole ^ found(wide), {"/hamlet/instances/cottage"})
         names, (script,) = {"Usd": Usd}, chapter_code(8)
         exec(script.replace("hamlet.usdc", str(self.work / "hamlet.usdc")), names)
         loaded = sorted(str(p) for p in names["stage"].GetLoadSet() if "Prototype" not in str(p))
