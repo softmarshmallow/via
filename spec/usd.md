@@ -24,7 +24,9 @@ python3 engines/usd/export.py BUILD --out FILE [--pack DIR]
 
 ## 2. Files
 
-`FILE` ends in `.usdc` or `.usd` (binary), `.usda` (text) or `.usdz` (one package).
+`FILE` ends in `.usdc` or `.usd` (binary), `.usda` (text) or `.usdz` (one package). Many programs
+carry an older USD library: versions 23.5, 23.11, 24.3, 24.11, 25.5.1 and 26.11 of the official one
+read the same stage from all three.
 
 ```
 ford.usdc                      every name, place and fact
@@ -35,13 +37,21 @@ ford.usdc.parts/
   textures/bark_1f0c9a7be2d4.png
   exports/map/map.json         what an export step wrote, as written
   reports/diagnostics.json     the build's reports, as written
+  written.json                 a digest of each file above
 ```
 
 - The first file is small and holds every path of section 3. Each part is a payload: a program can
   open the world without it and load it on demand.
 - **The two move together.** The folder has the file's whole name, so `ford.usda`, the same world in
-  text, can stand beside `ford.usdc`. It belongs to the last export of that file and is replaced
-  whole. One that holds a file this exporter would not write is refused, not replaced.
+  text, can stand beside `ford.usdc`. The next export to the same place replaces both.
+- **A person's work is not replaced.** `written.json` names what the last export wrote, the first
+  file with an empty name. The next one compares before it replaces anything. It stops and names each
+  file that is not on that list or no longer matches it: a model put among the parts, or an edit saved
+  into `ford.usdc`, which is what Save does in a program that opened it. Move such a file away, or
+  delete it. What systems and programs leave in any folder does not count: `.DS_Store`, `._*`,
+  `Thumbs.db`, `desktop.ini`, and the previews [Omniverse's
+  tools](https://docs.isaacsim.omniverse.nvidia.com/6.3.0/robot_setup/thumbnail_generator.html) keep
+  in `.thumbs`.
 - **Ground files go by place.** `ground/<x>_<y>` covers a square of 8 by 8 chunks, counted from the
   origin with `n` for minus, so a square keeps its file when the world grows. A file for each chunk
   would leave a large world with thousands to copy, sync and scan.
@@ -49,7 +59,11 @@ ford.usdc.parts/
   device, such as `con`, gets a `-` in the file's name only, as in a build (`build.md` 3.4).
 - **A `.usdz` is one file**: the same prims at the same paths with nothing to load later. A package
   may hold only layers, pictures and sounds, so the files under `exports` and `reports` are left
-  out and named in `via:not_carried`.
+  out and named in `via:not_carried`. It has no list. The archive's comment is a digest of what it
+  holds, and a package that another program wrote or changed is not replaced either.
+- **A path that USD's library does not follow is refused**, for `FILE` with its folders and for what
+  an export step wrote. It takes no control character and no `:SDF_FORMAT_ARGS:`, and a backslash
+  only on Windows.
 - `--pack` and the exit statuses are `build.md` 15.3's. A refusal leaves the earlier export as it
   was. Success prints a JSON summary: `bytes`, `instances`, `assets`, `textures`, `not_carried`.
 
@@ -134,7 +148,9 @@ Text is `string`, a count `int`, a measure `double`, a list of one of those its 
 points in plan `double2[]`. What Via passes through unread (`attrs`, `params`) takes the type of the
 value it holds, `int64` for a whole number that needs it. A table is a namespace, so a bookmark's
 `toward` is `via:attrs:toward:at` and `via:attrs:toward:name`, and a layer on top can change one
-value and leave the rest to the next build. What no such type holds exactly is its JSON text.
+value and leave the rest to the next build. What no such type holds exactly is its JSON text. So is
+a table with an empty key, since USD has no empty name, and a text with a zero byte, since USD ends a
+text there. A zero byte in a name inside a model is refused.
 
 ## 5. Where everything goes
 
@@ -314,6 +330,7 @@ from pxr import Sdf, Usd
 stage, lost = Usd.Stage.Open("edits.usda"), []
 stage.GetRootLayer().Traverse(Sdf.Path.absoluteRootPath, lambda path: lost.append(path)
     if path.IsPrimPath() and not stage.GetPrimAtPath(path).IsDefined() else None)
+print(*lost, sep="\n")
 ```
 
 ## 8. Loading a part of a world
@@ -412,15 +429,17 @@ rest need Python alone and run on every system.
 | `test_the_ground_holds_every_field` | Heights, a cut, mixed colours, fields, weights and a bounded field. |
 | `test_a_feature_is_a_guide` | A region's rings and a path, on the ground as drawn, a point and a footprint. |
 | `test_water_ends_under_its_shore` | Which quads are drawn, the edge and the opacity. |
-| `test_what_things_bump_into` | A box, a hull, a model's own triangles, a mesh, the ground and nothing. |
+| `test_what_things_bump_into` | A box, a hull, a model's own triangles with a mirrored part, a mesh, the ground and nothing. |
 | `test_a_model_carries_what_usd_can_say` | A model's materials and pictures, its detail copies, its mounts and a stand-in. |
 | `test_a_material_is_tiled_across_the_plan` | A ground picture and a generated mesh under it. |
 | `test_a_bookmark_is_a_camera` | Where it stands and looks, and that another output is no camera. |
 | `test_what_is_left_out_is_named` | A key, a table and a file without a row, what a model loses, and what a package leaves out. |
 | `test_files_of_steps_and_reports_come_along` | They are copied unchanged. |
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
-| `test_a_refusal_leaves_the_earlier_export` | A missing model, a folder this exporter did not write, and a file another program holds open. |
-| `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind. |
+| `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, and a path the library does not follow. One with `@@@` in it is written so that it does. |
+| `test_a_refusal_leaves_the_earlier_export` | A missing model, a missing folder, and a file another program holds open. |
+| `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named, nothing changes, and once it is away the export goes on. |
+| `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
 | `test_a_world_with_little_in_it` | USD. No field, fields without ground, ground alone, and materials bound to nothing. |
 | `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and the scene is the one the glTF export draws. |
 | `test_edits_outlive_a_rebuild` | USD. Section 7's layer as printed, and an edit of a chunk's ground, over a build and over a later one: the cottage moved, a tree gone, the land grown. Section 7's list names the edit of the tree. |

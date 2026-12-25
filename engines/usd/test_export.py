@@ -11,7 +11,9 @@ system must write is what the official library has read.
 
 import base64
 from array import array
+from contextlib import redirect_stdout
 import hashlib
+import io
 from itertools import product
 import json
 import math
@@ -39,7 +41,7 @@ usd = SimpleNamespace(**runpy.run_path(str(EXPORTER)))
 FORMS = ("usda", "usdc", "usdz")
 APPLE_CHECKER = Path("/usr/bin/usdchecker")  # a second reader, on a Mac with its developer tools
 BUILDS = []
-DIGEST = "6815f450e7f494b345688adb86269d792ac56ff2f4bc5617eb2f36c8a4f51c3c"  # of the three forms in turn
+DIGEST = "f8b39989a5da932efbe1383eed4fa3623acd6052bcfa49e050bde00feb0d26c5"  # of the three forms in turn
 
 
 # ------------------------------------------------------------------------------ a small build
@@ -159,7 +161,8 @@ CHAPTER = Path(__file__).resolve().parents[2] / "spec" / "usd.md"
 ATTRS = {
     "big": 5000000000, "days": ["mon", "tue"], "empty": [], "exact": [9007199254740993, 0.5], "gone": None,
     "grade": 0.5, "lit": True, "max-speed": 30, "mixed": [1, "a"], "nested": {"a:b": {"1st": [1, 2]}, "none": {}},
-    "note": "say \"hi\"\\\n", "sizes": [1, 2.5], "width": 3}
+    "note": "say \"hi\"\\\n", "seeds": [(-1) ** k * (2147483647 - 1000003 * k) for k in range(20)], "sizes": [1, 2.5],
+    "unnamed": {"in": {"": 7, "x": 1}}, "width": 3, "zero": "a\0b", "zeros": ["a\0b", "c"]}
 VIEW = {"eye_height": 1.7, "toward": {"at": [2, 2, 1], "name": "well"}}
 THINGS = {  # by name: asset, x and y in millimetres, z, bearing in thousandths of a degree, scale, tint
     "cottage": ("hut", -1000, 1000, 0.5, 0, 1, 1),
@@ -190,7 +193,9 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
     (pack / "clay.png").write_bytes(PNG + b"clay")
     (pack / "fir_low.gltf").write_text(fir_low())
     face = {"POSITION": ("VEC3", "f", FACE), "NORMAL": ("VEC3", "f", [0, 1, 0] * 3)}
-    (north / "post.gltf").write_text(model([{"name": "post", "mesh": 0}], [("post", [(face, [0, 1, 2], {})])]))
+    (north / "post.gltf").write_text(model(  # a part, its mirror image, and that one's
+        [{"name": "post", "mesh": 0, "children": [1]}, {"name": "back", "mesh": 0, "scale": [-1, 1, 1], "children": [2]},
+         {"name": "top", "mesh": 0, "scale": [-1, 1, 1], "translation": [0, 0, -2]}], [("post", [(face, [0, 1, 2], {})])]))
 
     columns, rows = (range(extent[k] // 2, extent[k + 2] // 2 + 1) for k in (0, 1))
     for name, code, value in (("height", "<f4", height), ("indices", "<f4", lambda i, j: i + j / 2),
@@ -291,7 +296,7 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
             "town.wet": {**whole, "file": "fields/town.wet.npy", "tags": ["damp", "mapped"]},
             "water": {**whole, "file": "fields/water.npy", "tags": ["water_level"]}},
         "materials": {
-            "clay": {"colour": [0.5, 0.3, 0.2], "params": {}, "file": "clay.png", "digest": "c1a7", "repeat": 2.5},
+            "clay": {"colour": [0.5, 0.3, 0.2], "params": {"": 2}, "file": "clay.png", "digest": "c1a7", "repeat": 2.5},
             "grass": {"colour": [0.1, 0.4, 0.1], "params": {"grain size": 2}},
             "wood.indices": {"colour": None, "params": {}}},
         "assets": {
@@ -480,12 +485,39 @@ class ExportTest(unittest.TestCase):
                          'string {}:exact = "[9007199254740993,0.5]"', "double {}:grade = 0.5", "bool {}:lit = 1",
                          "int {}:max_X2D_speed = 30", 'string {}:mixed = "[1,\\"a\\"]"',
                          "int[] {}:nested:a_X3A_b:_X31_st = [1, 2]", 'string {}:nested:none = "{{}}"',
-                         'string {}:note = "say \\"hi\\"\\\\\\x0a"', "double[] {}:sizes = [1, 2.5]"):
+                         'string {}:note = "say \\"hi\\"\\\\\\x0a"', "double[] {}:sizes = [1, 2.5]",
+                         'string {}:unnamed:in = "{{\\"\\":7,\\"x\\":1}}"', 'string {}:zero = "\\"a\\\\u0000b\\""',
+                         'string {}:zeros = "[\\"a\\\\u0000b\\",\\"c\\"]"'):
                 self.holds(facts, "custom " + line.format(f"via:{under}"))
             self.assertNotIn("gone", facts)
         self.holds(self.text("hamlet", "assets", "fir"),
                    "custom double2[] via:footprint = [(0, 0), (1, 0), (1, 1)]", "custom int[] via:triangles = [4, 1]")
         self.holds(self.text("hamlet", "features", "view"), "custom int[] via:attrs:toward:at = [2, 2, 1]")
+        self.holds(self.text("hamlet", "materials", "clay"), 'custom string via:params = "{\\"\\":2}"')
+
+    def test_what_usd_cannot_hold_is_refused(self):
+        layer = usd.Crate(io.BytesIO(), "world", "")
+        with self.assertRaisesRegex(usd.Refused, "empty name"):
+            layer.attr("int", "via:params:", 1)
+        with tempfile.TemporaryDirectory() as folder:
+            build = hamlet(Path(folder))
+            if os.name != "nt":  # which has no such name
+                odd = build / "export/maps.chart/line\nbreak.txt"
+                odd.write_text("")
+                with self.assertRaisesRegex(usd.Refused, r"holds '\\n': 'exports/maps\.chart/line\\nbreak\.txt'"):
+                    usd.export(str(build), str(Path(folder) / "x.usdc"))
+                odd.unlink()
+            leaf = Path(folder) / "pack/fir.gltf"
+            leaf.write_text(leaf.read_text().replace('"name": "leaf"', '"name": "leaf\\u0000"'))
+            for form in FORMS:
+                with self.subTest(form), self.assertRaisesRegex(usd.Refused, r"'leaf\\x00' holds a zero byte"):
+                    usd.export(str(build), str(Path(folder) / f"x.{form}"))
+            for name in ("tab\there.usdc", "back\\slash.usdc")[:1 if os.name == "nt" else 2]:
+                with self.subTest(name), self.assertRaisesRegex(usd.Refused, "USD follows no path"):
+                    usd.export(str(self.build), str(Path(folder) / name))
+            usd.export(str(self.build), str(Path(folder) / "a@@@@b.usda"))
+            self.assertIn("@@@./a\\@@@@b.usda.parts/assets/fir.usda@@@</fir>",
+                          (Path(folder) / "a@@@@b.usda").read_text(encoding="utf-8"))
 
     def test_the_ground_holds_every_field(self):
         west, east = (self.text(prim, "ground", part=f"ground/{file}_0.usda") for prim, file in
@@ -548,6 +580,9 @@ class ExportTest(unittest.TestCase):
         self.holds(self.text("fir", "collision", part="assets/fir.usda"),
                    'uniform token physics:approximation = "convexHull"',
                    "float3[] extent = [(0.5, -6, 0.75), (0.5, 0, 4.75)]", 'uniform token purpose = "guide"')
+        self.holds(self.text("post", "collision", part="assets/north/post.usda"),  # the mirrored one runs the other way
+                   "point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 0, -1), (-1, 0, 0), (-1, 0, -1), (0, 0, -2), "
+                   "(1, 0, -2), (1, 0, -3)]", "int[] faceVertexIndices = [0, 1, 2, 4, 3, 0, 5, 6, 7]")
         self.assertNotIn("collision\"", self.text("hamlet", "assets", "shed"))
         for text, solid in ((self.text("hamlet", "meshes", "pond", "deck"), True),
                             (self.text("hamlet", "meshes", "pond", "edge"), False),
@@ -652,11 +687,9 @@ class ExportTest(unittest.TestCase):
             folder = Path(folder)
             build = hamlet(folder)
             usd.export(str(build), str(folder / "x.usdc"))
-            (folder / "y.usdc.parts").mkdir()
-            (folder / "y.usdc.parts/mine.usda").write_text("")  # a folder this export did not write
-            (folder / "z.usdc.parts").write_text("")  # nor is this
-            for name in ("y", "z"):
-                with self.assertRaisesRegex(usd.Refused, "move it, or write elsewhere"):
+            (folder / "y.usdc.parts").write_text("")
+            for name, said in (("y", r"y\.usdc\.parts is not a folder"), ("none/x", "none is not a folder: make it first")):
+                with self.assertRaisesRegex(usd.Refused, said):
                     usd.export(str(build), str(folder / f"{name}.usdc"))
             before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
@@ -681,19 +714,59 @@ class ExportTest(unittest.TestCase):
                 self.assertIn("export.py: ", run.stderr)
             self.assertEqual({p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}, before)
 
-    def test_an_export_replaces_the_one_before(self):
+    def test_a_persons_work_is_not_replaced(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             build = hamlet(folder)
-            usd.export(str(build), str(folder / "x.usdc"))
-            (folder / "x.usdc.parts/.DS_Store").write_text("")  # what a file browser leaves is no one's work
-            (folder / "x.usdc.parts/ground/9_9.usdc").write_text("from a larger world")
-            usd.export(str(build), str(folder / "x.usdc"))
+
+            def files():
+                return {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+            for form in FORMS:
+                usd.export(str(build), str(folder / f"x.{form}"))
+            before, other, more = files(), io.BytesIO(), io.BytesIO((folder / "x.usdz").read_bytes())
+            with zipfile.ZipFile(folder / "x.usdz") as ours, zipfile.ZipFile(other, "w") as z:
+                for entry in ours.infolist():  # a file changed in the package, and one put into it
+                    z.writestr(entry, ours.read(entry) + b"an edit")
+                z.comment = ours.comment
+            with zipfile.ZipFile(more, "a") as z:
+                z.writestr("mine.png", PNG)
+            for name, work in (("x.usdc", before[folder / "x.usdc"] + b"an edit saved into the stage"),
+                               ("x.usda.parts/ground/0_0.usda", b"or into a part"),
+                               ("x.usdc.parts/assets/mine.usdc", b"a model put among ours, under a name we could use"),
+                               ("x.usdz", other.getvalue()), ("x.usdz", more.getvalue()),
+                               ("y.usda", b"#usda 1.0"), ("y.usdz", b"no package at all")):
+                with self.subTest(name):
+                    (folder / name).write_bytes(work)
+                    mine, out = files(), str(folder / name.partition(".parts")[0])
+                    with self.assertRaisesRegex(usd.Refused, rf"since:\n  {re.escape(str(folder / name))}\nMove what"):
+                        usd.export(str(build), out)
+                    self.assertEqual(files(), mine)
+                    (folder / name).unlink()  # moved away: the rest is ours to replace
+                    usd.export(str(build), out)
+            (folder / "x.usdc.parts/written.json").unlink()
+            with self.assertRaisesRegex(usd.Refused, r"(?s)x\.usdc\n.*fir\.usdc\n.*0_0\.usdc\n"):
+                usd.export(str(build), str(folder / "x.usdc"))
+
+    def test_an_export_replaces_the_one_before(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "larger").mkdir()
+            larger, build = hamlet(folder / "larger", extent=(-8, -4, 4, 4)), hamlet(folder)
+            for form in FORMS:
+                usd.export(str(larger), str(folder / f"x.{form}"))
+            # What systems and programs leave in any folder is no one's work.
+            for name in (".DS_Store", "ground/._0_0.usdc", "textures/Thumbs.db", "assets/.thumbs/256x256/fir.usdc.png"):
+                (folder / "x.usdc.parts" / name).parent.mkdir(parents=True, exist_ok=True)
+                (folder / "x.usdc.parts" / name).write_text("")
+            for form in FORMS:
+                usd.export(str(build), str(folder / f"x.{form}"))
             ours, theirs = (sorted(p.relative_to(top).as_posix() for p in top.rglob("*")) for top in
                             (folder / "x.usdc.parts", self.work / "hamlet.usdc.parts"))
             self.assertEqual(ours, theirs)
-            self.assertEqual(sorted(p.name for p in folder.iterdir()),
-                             ["build", "north", "pack", "x.usdc", "x.usdc.parts"])
+            self.assertEqual((folder / "x.usdz").read_bytes(), (self.work / "hamlet.usdz").read_bytes())
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ["build", "larger", "north", "pack", *sorted(
+                f"x.{form}{rest}" for form in FORMS for rest in ("", ".parts") if form + rest != "usdz.parts")])
 
     def test_a_world_too_large_for_a_package(self):
         with patch("zipfile.ZIP64_LIMIT", 1000), self.assertRaisesRegex(usd.Refused, "write .usdc"):
@@ -733,13 +806,15 @@ class ExportTest(unittest.TestCase):
         for k in range(count):
             size = (0, 1, 2, 4)[body[4 + k // 4] >> 2 * (k % 4) & 3]  # two bits for each number, then the numbers
             last += int.from_bytes(body[at:at + size], "little", signed=True) if size else common
+            last = (last + (1 << 31)) % (1 << 32) - (1 << 31)  # in 32 bits, as the library adds
             at += size
             read.append(last)
         self.assertEqual(at, len(body))
         return read
 
     def test_packed_numbers_read_back(self):
-        for values in ([7], [0] * 5, [3, -1, 300, -70000, 70000, 70001, 70002], list(range(50)), [2**31 - 1, 0, 5]):
+        for values in ([7], [0] * 5, [3, -1, 300, -70000, 70000, 70001, 70002], list(range(50)), [2**31 - 1, 0, 5],
+                       [-2**31, 2**31 - 1, -1, 2**31 - 1, -2**31, 5], ATTRS["seeds"]):
             self.assertEqual(self.read_ints(usd.packed_ints(array("i", values)), len(values)), values)
         values = array("f", [0.5, -0.0, 0.0, 1e9] * 8)  # floats that repeat: each once, then where each stands
         data = usd.packed_floats(values)
@@ -923,7 +998,7 @@ class OfficialReaderTest(unittest.TestCase):
             return [list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v for v in value]
 
         def passed(owner, name, value):
-            if isinstance(value, dict) and value:
+            if isinstance(value, dict) and value and "" not in value:
                 for key, inner in value.items():
                     passed(owner, f"{name}:{usd.prim_name(key)}", inner)
                 return
@@ -1002,6 +1077,21 @@ class OfficialReaderTest(unittest.TestCase):
         self.assertEqual(between, [["/hamlet/features/lane", "/hamlet/features/pond"],
                                    ["/hamlet/instances/north/gate", "/hamlet/features/well"]])
 
+        def faces(purpose):  # one post's triangles in the world, each from its lowest corner on, the outside kept
+            out = []
+            for p in Usd.PrimRange(stage.GetPrimAtPath("/hamlet/instances/north/gate"), Usd.TraverseInstanceProxies()):
+                if p.IsA(UsdGeom.Mesh) and UsdGeom.Imageable(p).ComputePurpose() == purpose:
+                    m, shape = UsdGeom.XformCache().GetLocalToWorldTransform(p), UsdGeom.Mesh(p)
+                    points = [tuple(round(v, 5) for v in m.Transform(q)) for q in shape.GetPointsAttr().Get()]
+                    order = list(shape.GetFaceVertexIndicesAttr().Get())
+                    for k in range(0, len(order), 3):
+                        face = [points[v] for v in order[k : k + 3][:: -1 if m.GetDeterminant() < 0 else 1]]
+                        out.append(face[face.index(min(face)):] + face[:face.index(min(face))])
+            return sorted(out)
+
+        self.assertEqual(len(faces("default")), 3)
+        self.assertEqual(faces("guide"), faces("default"))  # what things bump into faces the way it is drawn
+
         def layers(form):  # each file of a form as text, whichever way it was written
             files = [self.work / f"hamlet.{form}", *(self.work / f"hamlet.{form}.parts").rglob(f"*.{form}")]
             return {p.stem: re.sub(rf"\.{form}\b", ".usd", Sdf.Layer.FindOrOpen(str(p)).ExportToString())
@@ -1070,10 +1160,10 @@ class OfficialReaderTest(unittest.TestCase):
                 self.assertEqual(look(stage, "/hamlet/chunks/c4000_0_0"), "/hamlet/red")
                 self.assertEqual(position(stage, "/hamlet/chunks/c4000_0_0"), (0, 0, 0))  # the same ground
                 self.assertNotEqual(look(stage, "/hamlet/chunks/c4000_n4000_0"), "/hamlet/red")
-                names = {}
-                exec(script, names)
-                self.assertEqual(list(map(str, names["lost"])), lost)
-                del stage, names
+                with redirect_stdout(io.StringIO()) as said:
+                    exec(script, {})
+                self.assertEqual(said.getvalue().split(), lost)
+                del stage
 
     def test_each_kind_of_edit(self):
         self.rebuild(False)
@@ -1201,10 +1291,10 @@ class OfficialReaderTest(unittest.TestCase):
                 self.assertEqual(look(stage, "/ford/instances/cottage"), "/ford/red")
                 self.assertEqual(look(stage, "/ford/chunks/c64000_64000_128000"), "/ford/red")
                 self.assertEqual(position(stage, "/ford/chunks/c64000_64000_128000"), (64, 128, 0))
-                names = {}
-                exec(script.replace("edits.usda", str(self.work / "edits.usda")), names)
-                self.assertEqual(names["lost"], [])
-            stage = plain = names = None
+                with redirect_stdout(io.StringIO()) as said:
+                    exec(script.replace("edits.usda", str(self.work / "edits.usda")), {})
+                self.assertEqual(said.getvalue().split(), [])
+            stage = plain = None
 
     def test_given_builds(self):
         for build in BUILDS:

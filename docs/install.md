@@ -94,9 +94,10 @@ an instance of one shared model, with its Via name in the custom property `via:n
 shapes, paths, regions and named points are guides, which programs hide. Turn on **Guide** in the
 import options to see them.
 
-Do not edit the exported files, because the next export replaces them. Put your edits in a
-[layer of their own](../spec/usd.md#7-layers-on-top). The same thing keeps its path from one build
-to the next, so an edit of the cottage still lands on the cottage after the ford moves. Such a layer
+Put your edits in a [layer of their own](../spec/usd.md#7-layers-on-top), not in the exported files,
+which the next export replaces. If you saved an edit into one, or put a file of yours among them, the
+export stops and names the file. The same thing keeps its path from one build to the next, so an edit
+of the cottage still lands on the cottage after the ford moves. Such a layer
 can move or paint a thing, hide a group, or put your own model in place of one of Via's. It is a
 short text file. Blender opens the result, but it cannot write the layer for you.
 

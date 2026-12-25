@@ -108,6 +108,22 @@ def file_name(table, name):
                               for step in steps(name))])
 
 
+def sound(text):
+    """A text USD can hold. A zero byte ends each name of the binary form, and any text in USD's library."""
+    if "\0" in text:
+        raise Refused(f"{text!r} holds a zero byte, which USD cannot: take it out where it was written")
+    return text
+
+
+def followed(path):
+    """A path USD's library follows. It takes no control character, reads arguments after one word, and
+    makes each backslash a slash, which only Windows does too."""
+    odd = re.search(r"[\x00-\x1f\x7f-\x9f]|:SDF_FORMAT_ARGS:" + (r"|\\" if os.sep == "/" else ""), path)
+    if odd:
+        raise Refused(f"USD follows no path that holds {odd[0]!r}: {path!r}")
+    return path
+
+
 def signed(number):
     """A whole number in a name, `n` for minus (identity.md 2.2)."""
     return f"n{-number}" if number < 0 else str(number)
@@ -233,9 +249,9 @@ class Text:
         _, code, size = TYPES[kind]
         if code is None:
             if kind == "asset":
-                return f"@@@{value}@@@" if "@" in value else f"@{value}@"
+                return "@@@" + value.replace("@@@", "\\@@@") + "@@@" if "@" in value else f"@{value}@"
             return '"' + re.sub(r'[\\"]|[\x00-\x1f]', lambda m: "\\" + m[0] if m[0] in '\\"' else
-                                f"\\x{ord(m[0]):02x}", value) + '"'
+                                f"\\x{ord(m[0]):02x}", sound(value)) + '"'
         if kind == "matrix4d":
             return "( " + ", ".join(self.text("double4", value[k : k + 4]) for k in (0, 4, 8, 12)) + " )"
         if size > 1:
@@ -278,7 +294,11 @@ def packed_ints(values):
     in no bytes and the others in 1, 2 or 4, after two bits for each saying which."""
     if not len(values):
         return lz4(b"")
-    steps = array("i", map(sub, values, array("i", [0]) + values[:-1]))
+    before = array("i", [0]) + values[:-1]
+    try:
+        steps = array("i", map(sub, values, before))
+    except OverflowError:  # neighbours far apart: the step wraps round 32 bits, as a reader's sum does
+        steps = array("i", ((a - b + (1 << 31)) % (1 << 32) - (1 << 31) for a, b in zip(values, before)))
     common = max(Counter(steps).items(), key=lambda item: (item[1], item[0]))[0]
     code, data = {common: 0}, {common: b""}
     for step in set(steps) - {common}:
@@ -333,7 +353,7 @@ class Crate:
     # Tables. Each gives a thing its index, the same one when it comes again.
 
     def token(self, text):
-        return self.tokens.setdefault(text, len(self.tokens))
+        return self.tokens.setdefault(sound(text), len(self.tokens))
 
     def string(self, text):
         return self.strings.setdefault(self.token(text), len(self.strings))
@@ -472,6 +492,8 @@ class Crate:
             self.close(self.VARIANT)
 
     def _property(self, name, fields, kind):
+        if not all(name.split(":")):
+            raise Refused(f"{self.path}.{name}: USD has no property with an empty name")
         token = self.token(name)
         self.stack[-1].properties.append(token)
         # Only an output is ever pointed at, so no other property's path is kept.
@@ -586,7 +608,7 @@ def keep(stage, name, value):
     """What Via passes through unread, by the type of each value (spec/usd.md 4)."""
     if value is None:
         return
-    if isinstance(value, dict) and value:
+    if isinstance(value, dict) and value and "" not in value:
         for key in sorted(value):
             keep(stage, f"{name}:{prim_name(key)}", value[key])
         return
@@ -598,6 +620,8 @@ def keep(stage, name, value):
         kind = "double"
     if kind == "int" and not -(1 << 31) <= min(rows) <= max(rows) < 1 << 31:
         kind = "int64" if -(1 << 63) <= min(rows) <= max(rows) < 1 << 63 else None
+    if kind == "string" and any("\0" in text for text in rows):
+        kind = None
     if kind is None:
         kind, value = "string", json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     elif rows is value:
@@ -859,7 +883,7 @@ class Model:
                     places = [known.setdefault(tuple(m[r] * x + m[r + 1] * y + m[r + 2] * z + m[r + 3]
                                                      for r in (0, 4, 8)), len(known))
                               for x, y, z in zip(xyz[0::3], xyz[1::3], xyz[2::3])]
-                    corners.extend(places[v] for v in order)
+                    corners.extend(places[v] for v in (order[::-1] if mirrored(m) else order))
             todo += [(c, m) for c in reversed(n.get("children", []))]
         return array("f", chain.from_iterable(known)), corners
 
@@ -1087,6 +1111,12 @@ def times(a, b):
             for r in (0, 4, 8) for c in range(4)]
 
 
+def mirrored(m):
+    """Whether a 3 by 4 matrix turns a shape inside out, so that its triangles have to run the other way."""
+    return (m[0] * (m[5] * m[10] - m[6] * m[9]) + m[1] * (m[6] * m[8] - m[4] * m[10])
+            + m[2] * (m[4] * m[9] - m[5] * m[8])) < 0
+
+
 def trs(t, q, s):
     """A glTF node's translation, rotation and scale as a 3 by 4 matrix, row by row."""
     x, y, z, w = q
@@ -1270,8 +1300,40 @@ class Ground:
 # ------------------------------------------------------------------------------ the export
 
 
-PARTS = re.compile(r"(ground/n?\d+_n?\d+|(assets|meshes)/[\w/-]+)\.usd[ac]|textures/\w+_[0-9a-f]{12}\.(png|jpg)"
-                   r"|exports/.+|reports/(diagnostics|changes)\.json|(.*/)?(\.DS_Store|Thumbs\.db|desktop\.ini)")
+WRITTEN = "written.json"  # in the folder of parts: what an export wrote
+# What systems and programs leave in any folder: settings, previews, and what a USB stick cannot say of a file.
+LITTER = re.compile(r"(.*/)?(\.DS_Store|\._[^/]+|Thumbs\.db|desktop\.ini|\.thumbs/.+\.png)")
+
+
+def digests(out, beside):
+    """A digest of each file of an export, by its path in the folder of parts. The first file's path is empty."""
+    found, paths = {}, [out] if os.path.exists(out) else []
+    for path in paths + [os.path.join(here, file) for here, _, files in os.walk(beside) for file in files]:
+        name = "" if path == out else os.path.relpath(path, beside).replace(os.sep, "/")
+        if name != WRITTEN and not LITTER.fullmatch(name):
+            with open(path, "rb") as f:
+                found[name] = hashlib.blake2b(f.read(), digest_size=16).hexdigest()
+    return found
+
+
+def seal(z):
+    """A digest of what a package holds. An export leaves one as the package's comment."""
+    held = [(entry.filename, entry.CRC, entry.file_size) for entry in z.infolist()]
+    return hashlib.blake2b(json.dumps(held).encode(), digest_size=16).hexdigest().encode()
+
+
+def theirs(out, beside, package):
+    """The files an export would replace that the last one did not write, or that changed since: a person's work."""
+    try:
+        if package:
+            with zipfile.ZipFile(out) as z:
+                return [] if z.comment == seal(z) else [out]
+        with open(os.path.join(beside, WRITTEN), "rb") as f:
+            listed = dict(json.load(f))
+    except (FileNotFoundError, zipfile.BadZipFile, ValueError, TypeError):
+        listed = {}
+    return [f"{beside}/{name}" if name else out for name, digest in sorted(digests(out, beside).items())
+            if listed.get(name) != digest]
 
 
 def export(build, out, pack=None):
@@ -1280,17 +1342,13 @@ def export(build, out, pack=None):
     if m.get("format") != "via-build-1":
         raise Refused(f"manifest format {m.get('format')!r} is not via-build-1")
     folder, title = os.path.split(out)
+    if folder and not os.path.isdir(folder):
+        raise Refused(f"{folder} is not a folder: make it first, or write elsewhere")
+    followed(os.path.abspath(out))
     form, package = Text if out.lower().endswith(".usda") else Crate, out.lower().endswith(".usdz")
     beside = f"{out}.parts"
-    if not package:
-        if os.path.lexists(beside) and not os.path.isdir(beside):
-            raise Refused(f"{beside} is not a folder: move it, or write elsewhere")
-        for here, _, files in os.walk(beside):
-            for file in files:
-                path = os.path.relpath(os.path.join(here, file), beside).replace(os.sep, "/")
-                if not PARTS.fullmatch(path):
-                    raise Refused(f"{beside} holds {path}, which this export did not write: move it, or write"
-                                  " elsewhere")
+    if not package and os.path.lexists(beside) and not os.path.isdir(beside):
+        raise Refused(f"{beside} is not a folder: move it, or write elsewhere")
     with tempfile.TemporaryDirectory(prefix=f".{title}.", dir=folder or ".") as work:
         draft, parts = os.path.join(work, "stage"), os.path.join(work, "parts")
         os.mkdir(parts)
@@ -1300,11 +1358,17 @@ def export(build, out, pack=None):
             stage.finish()
         if package:
             bundle(os.path.join(work, "package"), f"{prim_name(m['world'])}.usdc", draft, parts)
-            draft = os.path.join(work, "package")
-        size = os.path.getsize(draft) + (0 if package else sum(
-            os.path.getsize(os.path.join(here, file)) for here, _, files in os.walk(parts) for file in files))
-        if package or not os.listdir(parts):
-            shutil.rmtree(parts)
+            draft, wrote = os.path.join(work, "package"), [""]
+        else:
+            listed = digests(draft, parts)
+            with open(os.path.join(parts, WRITTEN), "wb") as f:
+                f.write(json.dumps(listed, indent=1, sort_keys=True).encode())
+            wrote = [*listed, WRITTEN]
+        size = sum(os.path.getsize(os.path.join(parts, name) if name else draft) for name in wrote)
+        lost = theirs(out, beside, package)
+        if lost:
+            raise Refused("\n  ".join(["the last export did not write these files, or they changed since:", *lost]) +
+                          "\nMove what you want to keep and delete the rest. Edits go in a layer (spec/usd.md 7).")
         moves = [] if package else [(beside, os.path.join(work, "old")), (parts, beside)]
         done = []
         try:
@@ -1338,6 +1402,7 @@ def bundle(path, name, layer, folder):
                 with open(source, "rb") as f, z.open(entry, "w") as to:
                     shutil.copyfileobj(f, to, 1 << 20)
                 at += head + pad + entry.file_size
+            z.comment = seal(z)
     except zipfile.LargeZipFile:
         raise Refused("this world is too large for one .usdz package: write .usdc") from None
 
@@ -1442,7 +1507,7 @@ class World:
         target = os.path.join(self.folder, *name.split("/"))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copyfile(path, target)
-        return self.stage.parts + name
+        return self.stage.parts + followed(name)
 
     # The tables, in the order they are written.
 
