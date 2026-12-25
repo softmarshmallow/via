@@ -119,6 +119,19 @@ the class reaches every copy, from any layer. (Copies made by a reference miss a
 layer that joins worlds, section 9.) USD's point instancer opens faster, but its copies are rows of
 an array and have no names, so nobody could edit one of them and find it again.
 
+**Vertex colours.** A mesh without a picture shows them as they are. With one, they would have to
+multiply the picture, which USD's standard surface cannot do. So the faces of such a mesh are in
+groups of nearly one colour, each with a material of its own: the picture times the group's colour. A
+group is a `GeomSubset` of the mesh, named like its material, and the family `materialBind` has every
+face once. Where one group is enough, there is no subset. `primvars:displayColor` keeps the exact colour
+of each vertex.
+
+Faces that share a vertex are in one part, which is never cut and counts with the mean colour of its
+vertices. Two colours are near when the square roots of their linear red, green and blue differ by a
+tenth at most, and the three differences by a twentieth: a little lighter or darker, but the same hue.
+In the file's order, a part that is near no group opens one with its own colour. Then each part goes to
+the nearest, by the larger of the two measures as a share of its limit.
+
 **Tint.** USD's standard surface cannot multiply a picture or a vertex colour by a number that
 belongs to one thing. So a tint in use is a class `/ford/tints/oak/t48` that inherits the asset and
 restates its colours, times 48/64 and 1 at most. A thing is drawn at the nearest 1/64, so off by at
@@ -239,8 +252,8 @@ A model's file can hold what a build has no word for. Its copyright notice is ke
 `via:copyright` on the asset. These are not: skins, animations, cameras, shape keys, points and lines,
 parts without positions, vertex data beyond positions, normals, colours and texture coordinates,
 `extras`, extensions, scenes other than the one it opens with, and pictures that are not PNG or JPEG.
-Nor is what USD's standard surface cannot say: a texture's nearest filter, and a mesh's vertex colours
-under a texture, which are drawn as their average.
+Nor is what USD's standard surface cannot say: a texture's nearest filter, and the shades of vertex
+colour over a texture that are finer than its groups of faces (section 4).
 
 `via:not_carried` names what a stage lacks. On an asset it lists what that model lost, and on a ground
 material a picture that is not PNG or JPEG. Where nothing is lost there is none. The world's names each
@@ -467,6 +480,9 @@ rest need Python alone and run on every system.
 | `test_water_ends_under_its_shore` | Which quads are drawn, the edge and the opacity. |
 | `test_what_things_bump_into` | A box off the middle, a hull and the triangles themselves, of a model with a mirrored part and of a drawn shape, a mesh, the ground and nothing. |
 | `test_a_model_carries_what_usd_can_say` | A model's materials and pictures, its nodes, its detail copies, its mounts and a stand-in. |
+| `test_faces_are_grouped_by_colour` | Three parts under one picture, two of nearly one colour: two groups that have each face once, and their materials, in every detail copy and under a tint. A part whose colours shade is not cut. |
+| `test_a_part_is_in_the_nearest_group` | How near is near, for dark and light colours and for another hue. Which group is nearest, which faces are one part, and its mean colour. |
+| `test_flat_colours_are_exact` | Parts of flat colours far apart, and a mesh of one colour, under a picture: nothing is lost. |
 | `test_a_picture_is_png_or_jpeg` | Both kinds, a long name cut short, and a ground picture of another kind: it is named, and the material shows its colour. |
 | `test_what_models_share_is_read_once` | Three models that name one picture. One in another folder has its own picture by the same name. The summary is as long as with one model. |
 | `test_a_material_is_tiled_across_the_plan` | A ground picture and a generated mesh under it. |
@@ -476,14 +492,14 @@ rest need Python alone and run on every system.
 | `test_files_of_steps_and_reports_come_along` | They are copied unchanged. |
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
 | `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, a whole number or a colour its type has no room for, and a path the library does not follow. One with `@@@` in it is written so that it does. |
-| `test_a_refusal_leaves_the_earlier_export` | A missing model, a number no float holds, a missing folder, and a file another program holds open. |
+| `test_a_refusal_leaves_the_earlier_export` | A missing model, a part with fewer colours than vertices, a number no float holds, a missing folder, and a file another program holds open. |
 | `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named before anything is written, nothing changes, and once it is away the export goes on. So is a file that comes while the export runs. |
 | `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
 | `test_a_world_with_little_in_it` | USD. No field, fields without ground, ground alone, and materials bound to nothing. |
 | `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and the scene is the one the glTF export draws. |
 | `test_edits_outlive_a_rebuild` | USD. Section 7's layer as printed, and an edit of a chunk's ground, over a build and over a later one: the cottage moved, a tree gone, the land grown. Section 7's list names the edit of the tree. |
 | `test_an_edit_of_the_ground_fits_or_is_named` | USD. A person raises the points of the narrower chunk at a world's edge. When that edge has grown, section 7's list names the edit and no ground has it. |
-| `test_each_kind_of_edit` | USD. The other rows of section 7's table. |
+| `test_each_kind_of_edit` | USD. The other rows of section 7's table, and a material over a mesh with groups of its own. |
 | `test_a_model_of_ones_own` | USD. Section 7's second layer as printed, over a box, a model and a stand-in, in all three forms. |
 | `test_a_part_of_a_world` | USD. Section 8 as printed: what each loop and each list of children finds, a chunk loaded, and a part that shows what the world shows there, with a person's edits. |
 | `test_worlds_joined_and_chosen` | USD. Section 9 as printed, a joined world's names without its models, and an edit of one world's model from the joining layer. |

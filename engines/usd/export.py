@@ -704,12 +704,13 @@ def surface(stage, points, corners, normals=None, colours=None, shades=None, uvs
     stage.attr("token", "subdivisionScheme", "none", uniform=True)
 
 
-def mesh(stage, name, points, corners, look=None, label=None, body=None, guide=False, fields=(), **shape):
-    """A Mesh prim. `body`: things bump into it, as it is (`none`) or as its hull (`convexHull`)."""
-    apis = ["MaterialBindingAPI"] if look else []
+def mesh(stage, name, points, corners, looks=(), label=None, body=None, guide=False, fields=(), **shape):
+    """A Mesh prim. `looks`: each material and the faces it is for, or one alone for them all. `body`: things bump
+    into it, as it is (`none`) or as its hull (`convexHull`)."""
+    apis = ["MaterialBindingAPI"] if looks else []
     stage.open(name, "Mesh", apiSchemas=apis + (BODY if body else []) or None, displayName=label)
-    if look:
-        stage.rel("material:binding", look)
+    if looks:
+        stage.rel("material:binding", looks[0][0])
     if body:
         stage.attr("token", "physics:approximation", body, uniform=True)
     if guide:
@@ -718,6 +719,15 @@ def mesh(stage, name, points, corners, look=None, label=None, body=None, guide=F
     surface(stage, points, corners, **shape)
     for key, values in fields:
         stage.attr("float[]", key, values, interpolation="vertex")
+    if len(looks) > 1:
+        stage.attr("token", "subsetFamily:materialBind:familyType", "partition", uniform=True)  # a face is in one
+        for look, faces in looks:
+            stage.open(look.rpartition("/")[2], "GeomSubset", apiSchemas=["MaterialBindingAPI"])
+            stage.rel("material:binding", look)
+            stage.attr("token", "elementType", "face", uniform=True)
+            stage.attr("token", "familyName", "materialBind", uniform=True)
+            stage.attr("int[]", "indices", faces)
+            stage.close()
     stage.close()
 
 
@@ -826,6 +836,44 @@ def holds(value, key):
     return isinstance(value, list) and any(holds(v, key) for v in value)
 
 
+def apart(a, b):
+    """How far apart two colours are: up to 1, they count as one. They come as the square roots of linear numbers, near
+    what sRGB stores and rounded alike everywhere. A tenth lighter or darker is the limit, and a twentieth between
+    two channels, since that is another hue: a green door must not turn grey."""
+    low, _, high = sorted(map(sub, a, b))
+    return max(10 * high, -10 * low, 20 * (high - low))
+
+
+def by_colour(colours, places, corners):
+    """A mesh's faces in groups of nearly one colour (spec/usd.md 4): each group's colour with its faces, and whether
+    every vertex drawn has its group's colour. `places`: which of `colours` each vertex has."""
+    above = list(range(len(places)))  # for each vertex an earlier one of its part, or itself
+
+    def first(v):
+        while above[v] != v:
+            above[v] = v = above[above[v]]
+        return v
+
+    for a, b, c in zip(corners[0::3], corners[1::3], corners[2::3]):
+        if not above[a] == above[b] == above[c]:
+            a, b, c = first(a), first(b), first(c)
+            above[a] = above[b] = above[c] = min(a, b, c)
+    parts, groups = defaultdict(list), {}
+    for v, place in enumerate(places):
+        parts[first(v)].append(colours[place])
+    faces = [first(v) for v in corners[0::3]]  # each one's part
+    mean = {v: tuple(fsum(c) / len(parts[v]) for c in zip(*parts[v])) for v in dict.fromkeys(faces)}
+    roots = {rgb: [sqrt(max(c, 0.0)) for c in rgb] for rgb in mean.values()}
+    for rgb in roots:
+        if all(apart(roots[rgb], roots[group]) > 1 for group in groups):
+            groups[rgb] = array("i")
+    nearest = {rgb: min(groups, key=lambda group: apart(roots[rgb], roots[group])) for rgb in roots}
+    for face, v in enumerate(faces):
+        groups[nearest[mean[v]]].append(face)
+    exact = all(set(parts[v]) == {nearest[rgb]} for v, rgb in mean.items())
+    return list(groups.items()) or [(colours[0], array("i"))], exact
+
+
 class Model:
     """A glTF file as prims: its materials, then its default scene's nodes and meshes."""
 
@@ -839,6 +887,7 @@ class Model:
         self.doc, self.buffers = gltf.read_gltf(path)
         self.path, self.title, self.images = path, title, images
         self.colours = {None: None}  # an accessor -> what vertex_colours made of it
+        self.groups = {}  # a primitive -> what looks_of made of it
         self.lost = {what for what in ("animations", "cameras", "skins") if self.doc.get(what)}
         # glTF has a file list every extension it uses.
         self.lost.update(f"extension {name}" for name in self.doc.get("extensionsUsed", []) if name not in self.READ)
@@ -946,13 +995,13 @@ class Model:
     # Writing.
 
     def looks(self, stage, names, paints):
-        """The materials in use, in the open prim: each one's path by look_of's answer."""
-        used, todo = {}, list(self.roots())
+        """The materials in use, in the open prim: each one's path by what looks_of calls it."""
+        used, todo = set(), list(self.roots())
         while todo:
             node = self.doc["nodes"][todo.pop()]
             todo += node.get("children", [])
             for p in self.parts(node):
-                used[self.look_of(p)] = None
+                used.update(key for key, _ in self.looks_of(p))
         return {key: self.material(stage, names, paints, *key) for key in sorted(used, key=repr)}
 
     def nodes(self, stage, name, looks, paints):
@@ -962,33 +1011,38 @@ class Model:
             self.node(stage, r, names, looks, paints)
         stage.close()
 
-    def look_of(self, primitive):
-        """Which material a primitive needs: its index, and what its vertices' colours do to it. None:
-        they have none. `each`: every vertex shows its own. Under a picture, which USD's surface cannot
-        multiply by a vertex's colour, their average: 3 numbers the whole picture is multiplied by."""
-        index, colours = primitive.get("material"), self.vertex_colours(primitive)
-        if colours is None or not self.base_picture(index):
-            return index, None if colours is None else "each"
-        self.lost.add("vertex colours over a texture, drawn as their average")
-        return index, tuple(fsum(colours[k::3]) / (len(colours) // 3) for k in range(3))
+    def looks_of(self, primitive):
+        """The materials a primitive needs, each with the faces it is for: its index, and what its vertices' colours
+        do to it. None: they have none. `each`: every vertex shows its own. Under a picture, which USD's surface
+        cannot multiply by a vertex's colour, those of a group of faces: 3 numbers the picture is multiplied by."""
+        index, own = primitive.get("material"), self.vertex_colours(primitive)
+        if own is None or not self.base_picture(index):
+            return [((index, None if own is None else "each"), ())]
+        if id(primitive) not in self.groups:
+            count = self.doc["accessors"][primitive["attributes"]["POSITION"]]["count"]
+            if len(own[1]) != count:
+                raise Refused(f"{self.title}: a part has {count} vertices and {len(own[1])} colours")
+            groups, exact = by_colour(*own, self.corners(primitive, count) or ())
+            if not exact:
+                self.lost.add("shades of vertex colours over a texture")
+            self.groups[id(primitive)] = [((index, rgb), faces) for rgb, faces in groups]
+        return self.groups[id(primitive)]
 
     def vertex_colours(self, primitive):
-        """A primitive's own colours, 3 numbers a vertex, or None when it has none or all are white."""
+        """A primitive's own colours, each different one once, and which of them each vertex has. None when it has
+        none or all are white."""
         index = primitive["attributes"].get("COLOR_0")
         if index not in self.colours:
             self.colours[index] = self.read_colours(index)
         return self.colours[index]
 
     def read_colours(self, index):
-        values = self.numbers(index)
-        if self.doc["accessors"][index]["type"] == "VEC4":
-            if min(values[3::4]) < 1:
-                self.lost.add("vertex colours' opacity")
-            rgb = array("f", bytes(len(values) // 4 * 12))
-            for k in range(3):
-                rgb[k::3] = values[k::4]
-            values = rgb
-        return None if min(values) == 1 == max(values) else values
+        values, size, known = self.numbers(index), self.SIZES[self.doc["accessors"][index]["type"]], {}
+        if size == 4 and min(values[3::4]) < 1:
+            self.lost.add("vertex colours' opacity")
+        places = array("i", (known.setdefault(rgb, len(known)) for rgb in
+                             zip(values[0::size], values[1::size], values[2::size])))
+        return None if list(known) == [(1, 1, 1)] else (list(known), places)
 
     def factor(self, index):
         if index is None:
@@ -1005,7 +1059,7 @@ class Model:
         pbr = m.get("pbrMetallicRoughness", {})
         name, label = part(m.get("name") or f"material_{index}", names)
         *colour, alpha = self.factor(index)
-        average = vertices if vertices and vertices != "each" else (1.0, 1.0, 1.0)
+        group = vertices if vertices and vertices != "each" else (1.0, 1.0, 1.0)
         nodes = {}
 
         def texture(node, info, space, scale=None, bias=None, outputs=("float3", "rgb")):
@@ -1024,7 +1078,7 @@ class Model:
             nodes[node] = (node, "UsdUVTexture", given, outputs)
             return node
 
-        picture = Paint(f"{stage.path}/{name}/base_colour", "float4", "inputs:scale", colour, average)
+        picture = Paint(f"{stage.path}/{name}/base_colour", "float4", "inputs:scale", colour, group)
         base = "baseColorTexture" in pbr and texture("base_colour", pbr["baseColorTexture"], "sRGB", picture.at(1.0))
         if base:
             paints.append(picture)
@@ -1033,7 +1087,7 @@ class Model:
             nodes["vertex_colour"] = VERTEX_COLOUR
             shown = Link("vertex_colour", "result")
         else:
-            paints.append(Paint(f"{stage.path}/{name}/surface", "color3f", "inputs:diffuseColor", colour, average))
+            paints.append(Paint(f"{stage.path}/{name}/surface", "color3f", "inputs:diffuseColor", colour, group))
             shown = paints[-1].at(1.0)
         surface = plain(shown, pbr.get("roughnessFactor", 1.0), pbr.get("metallicFactor", 1.0)
                         ) if index is not None else plain(shown)
@@ -1121,13 +1175,10 @@ class Model:
             if name not in ("POSITION", "NORMAL", "COLOR_0") and not name.startswith("TEXCOORD_"):
                 self.lost.add(f"vertex data {name}")
         name, label = part(title, names)
-        key, colours, shades = self.look_of(p), self.vertex_colours(p), None
-        if colours is not None:  # each different one once, so a tint restates few
-            known = {}
-            shades = array("i", (known.setdefault(rgb, len(known)) for rgb in
-                                 zip(colours[0::3], colours[1::3], colours[2::3])))
-            colours = array("f", chain.from_iterable(known))
-            if key[1] == "each":
+        groups, (colours, shades) = self.looks_of(p), self.vertex_colours(p) or (None, None)
+        if colours is not None:
+            colours = array("f", chain.from_iterable(colours))
+            if groups[0][0][1] == "each":
                 paints.append(Paint(f"{stage.path}/{name}", "color3f[]", "primvars:displayColor",
                                     self.factor(p.get("material"))[:3], colours))
                 colours = paints[-1].at(1.0)
@@ -1136,7 +1187,8 @@ class Model:
             values = self.numbers(attributes[uv])
             values[1::2] = array("f", (1 - v for v in values[1::2]))  # glTF counts down from the top, USD up
             uvs.append(("st" if uv == "TEXCOORD_0" else "st" + uv[9:], values))
-        mesh(stage, name, points, corners, looks[key], label, colours=colours, shades=shades, uvs=uvs,
+        mesh(stage, name, points, corners, [(looks[key], faces) for key, faces in groups], label,
+             colours=colours, shades=shades, uvs=uvs,
              normals=self.numbers(attributes["NORMAL"]) if "NORMAL" in attributes else None,
              double_sided="material" not in p or self.doc["materials"][p["material"]].get("doubleSided", False))
 
@@ -1336,8 +1388,8 @@ class Ground:
             z = w[k] if w[k] > h[k] else self.shore(i, j)
             points.extend(((i - i0) * self.step, (j - j0) * self.step, z))
             opacity.append(min(0.85, max(0.3, 0.3 + 1.2 * (z - h[k]))))
-        mesh(stage, "water", points, corners, look, normals=array("f", (0, 0, 1)) * len(used), double_sided=True,
-             fields=[("primvars:displayOpacity", opacity)])
+        mesh(stage, "water", points, corners, [(look, ())] if look else (), double_sided=True,
+             normals=array("f", (0, 0, 1)) * len(used), fields=[("primvars:displayOpacity", opacity)])
         return box(points)
 
     def shore(self, i, j):
@@ -2023,7 +2075,7 @@ def write_shape(stage, a, collision):
     points = array("f", chain.from_iterable(known))
     stage.open("model", "Xform")
     stage.open("lod0", "Xform")
-    mesh(stage, shape, points, corners, path)
+    mesh(stage, shape, points, corners, [(path, ())])
     stage.close()
     stage.close()
     if collision in ("hull", "mesh"):

@@ -42,7 +42,7 @@ usd = SimpleNamespace(**runpy.run_path(str(EXPORTER)))
 FORMS = ("usda", "usdc", "usdz")
 APPLE_CHECKER = Path("/usr/bin/usdchecker")  # a second reader, on a Mac with its developer tools
 BUILDS = []
-DIGEST = "d1a2e3b14dbe725f8af6f192dfa8ab776560a9e669c96d9e0fad4967afa216a0"  # of the three forms in turn
+DIGEST = "1bcd709e325c2909bac88ba4bcda24c584842fd93f0c5265fa49dd2a8b966cb4"  # of the three forms in turn
 
 
 # ------------------------------------------------------------------------------ a small build
@@ -109,9 +109,22 @@ def model(nodes, meshes, **extra):
     return json.dumps(doc)
 
 
+def patches(*colours, **more):
+    """A primitive in triangles that share no vertex: a colour for each, and where a picture lies on them."""
+    n = len(colours)
+    return {"POSITION": ("VEC3", "f", [v for k in range(n) for v in (0, k / n, 0, 1, k / n, 0, 1, (k + 1) / n, 0)]),
+            "TEXCOORD_0": ("VEC2", "f", [0, 0, 1, 0, 1, 1] * n),
+            "COLOR_0": ("VEC4", "B", [v for rgb in colours for v in (*rgb, 255) * 3], {"normalized": True})}, None, more
+
+
+CONES = (51, 153, 51), (204, 51, 51), (51, 153, 60)  # the last nearly as the first
+PICTURE = {"name": "cone", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}
+
+
 def fir():
-    """A model with what trees bring: a cut-out picture under vertex colours, bark with colours alone,
-    nodes that turn, stretch and share a name, and things the export has to say it leaves out."""
+    """A model with what trees bring: a cut-out picture under vertex colours, bark with colours alone, parts of
+    several colours under one picture, nodes that turn, stretch and share a name, and things the export has to
+    say it leaves out."""
     leaves = {
         "POSITION": ("VEC3", "f", QUAD),
         "TEXCOORD_0": ("VEC2", "B", [0, 0, 255, 0, 255, 255, 0, 255], {"normalized": True}),
@@ -125,19 +138,21 @@ def fir():
     }
     half = math.sqrt(0.5)
     return model(
-        [{"name": "fir tree", "children": [1, 2], "rotation": [0, half, 0, half], "translation": [0, 1, 0]},
+        [{"name": "fir tree", "children": [1, 2, 3], "rotation": [0, half, 0, half], "translation": [0, 1, 0]},
          {"name": "part", "mesh": 0, "scale": [1, 2, 1]},
-         {"name": "part", "mesh": 1, "matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0, 1]}],
+         {"name": "part", "mesh": 1, "matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0, 1]},
+         {"name": "top", "mesh": 2}],
         [("leaves", [(leaves, [0, 1, 2, 0, 2, 3], {"material": 0})]),
          ("pole", [(pole, None, {"material": 1, "mode": 6, "targets": [{}]}),
-                   ({"POSITION": pole["POSITION"]}, [0, 1], {"mode": 1})])],
+                   ({"POSITION": pole["POSITION"]}, [0, 1], {"mode": 1})]),
+         ("cones", [patches(*CONES, material=2)])],
         asset={"version": "2.0", "copyright": NOTICE},
         materials=[
             {"name": "leaf", "alphaMode": "MASK", "alphaCutoff": 0.4, "doubleSided": True,
              "occlusionTexture": {"index": 0},
              "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}},
             {"name": "wood", "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.5, 0.25, 1]},
-             "extensions": {"KHR_materials_sheen": {}}}],
+             "extensions": {"KHR_materials_sheen": {}}}, PICTURE],
         textures=[{"source": 0}], images=[{"name": "leaf-spray", "uri": "leaf%20%28spray%29.png"}],
         extensionsUsed=["KHR_materials_sheen"], animations=[{}], cameras=[{}], skins=[{}],
         scenes=[{"nodes": [0]}, {"nodes": [2], "extras": {"season": "winter"}}])
@@ -156,10 +171,11 @@ def fir_low(picture=PNG + b"lamp"):
             "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 0.5, 0.5], "metallicFactor": 0.5, "roughnessFactor": 0.75,
                                      "metallicRoughnessTexture": {"index": 0}}}
     turned = {"rotation": [0.5, -0.5, 0.5, 0.5], "scale": [1, 2, 3], "translation": [4, 5, 6]}
-    return model([{"name": "fir", "mesh": 0}, {"name": "fir", **turned}],
-                 [("fir", [(green, None, {"material": 0}), (lit, None, {"material": 1})])],
+    return model([{"name": "fir", "mesh": 0}, {"name": "fir", "mesh": 1, **turned}],
+                 [("fir", [(green, None, {"material": 0}), (lit, None, {"material": 1})]),
+                  ("cones", [patches(*CONES, material=2)])],
                  asset={"version": "2.0", "copyright": NOTICE},
-                 materials=[{"name": "leaf"}, lamp], textures=[{"source": 0, "sampler": 0}],
+                 materials=[{"name": "leaf"}, lamp, PICTURE], textures=[{"source": 0, "sampler": 0}],
                  samplers=[{"wrapS": 33071, "wrapT": 33648, "magFilter": 9728}],
                  images=[{"bufferView": picture}],
                  extensionsUsed=["KHR_materials_emissive_strength"], scenes=[{"nodes": [0, 1]}])
@@ -754,8 +770,8 @@ class ExportTest(unittest.TestCase):
 
     def test_what_is_left_out_is_named(self):
         fir = ["a texture's nearest filter", "animations", "cameras", "extension KHR_materials_sheen", "extras",
-               "other scenes", "points and lines", "shape keys", "skins",
-               "vertex colours over a texture, drawn as their average", "vertex colours' opacity", "vertex data _SWAY"]
+               "other scenes", "points and lines", "shades of vertex colours over a texture", "shape keys", "skins",
+               "vertex colours' opacity", "vertex data _SWAY"]
         post = ["a part without positions", "cameras"]
         lost = sorted(["assets.<asset>.files[].season", "features[].mood", "features[].pieces[].storey", "sounds/",
                        "meets.json: tides", "weather", "a part without positions (models: 1, first north.post)",
@@ -767,6 +783,68 @@ class ExportTest(unittest.TestCase):
             last = [line.strip() for line in self.text("hamlet", *path).splitlines() if "via:not_carried" in line][-1]
             self.assertEqual(last, "custom string[] via:not_carried = [" + ", ".join(f'"{k}"' for k in named) + "]")
         self.assertNotIn("via:not_carried", self.text("hamlet", "assets", "hut"))
+
+    def test_faces_are_grouped_by_colour(self):
+        for path, looks in ((("fir", "model", "lod0", "cones"), ("cone", "cone_2")),
+                            (("fir", "model", "lod1", "cones"), ("cone_3", "cone_4"))):
+            cones, *groups = self.text(*path, part="assets/fir.usda").split('def GeomSubset "')
+            self.assertEqual([group.partition('"')[0] for group in groups], list(looks))
+            self.holds(cones, f"rel material:binding = </fir/looks/{looks[0]}>",
+                       'uniform token subsetFamily:materialBind:familyType = "partition"',  # each face in one of them
+                       "color3f[] primvars:displayColor = [(0.2, 0.6, 0.2), (0.8, 0.2, 0.2), (0.2, 0.6, 0.23529412)] (")
+            for look, faces, colour, half in ((looks[0], [0, 2], "0.2, 0.6, 0.2", "0.1, 0.3, 0.1"),
+                                              (looks[1], [1], "0.8, 0.2, 0.2", "0.4, 0.1, 0.1")):
+                self.holds(self.text(*path, look, part="assets/fir.usda"),
+                           'prepend apiSchemas = ["MaterialBindingAPI"]', f"rel material:binding = </fir/looks/{look}>",
+                           'uniform token elementType = "face"',
+                           'uniform token familyName = "materialBind"', f"int[] indices = {faces}")
+                self.holds(self.text("fir", "looks", look, "base_colour", part="assets/fir.usda"),
+                           f"float4 inputs:scale = ({colour}, 1)")
+                self.holds(self.text("hamlet", "tints", "fir", "t32", look), f"float4 inputs:scale = ({half}, 1)")
+        self.assertNotIn("GeomSubset",  # one part, whose colours shade
+                         self.text("fir", "model", "lod0", "leaves", part="assets/fir.usda"))
+
+    def test_flat_colours_are_exact(self):
+        """Parts of flat colours under a picture, and a mesh of one: nothing is lost."""
+        with tempfile.TemporaryDirectory() as folder:
+            build = hamlet(Path(folder))
+            for file in ("fir.gltf", "fir_low.gltf"):
+                (Path(folder) / "pack" / file).write_text(model(
+                    [{"children": [1, 2]}, {"mesh": 0}, {"mesh": 1}],
+                    [("some", [patches(*CONES[:2], (51, 51, 204), CONES[0], material=0)]),
+                     ("one", [patches(*[(102, 204, 255)] * 3, material=0)])],
+                    materials=[PICTURE], textures=[{"source": 0}], images=[{"bufferView": PNG}]))
+            usd.export(str(build), str(self.work / "flat.usda"))
+        self.assertNotIn("via:not_carried", self.text("hamlet", "assets", "fir", file="flat.usda"))
+        fir = self.text("fir", part="assets/fir.usda", file="flat.usda")
+        self.assertEqual(re.findall(r"int\[\] indices = (.*)", fir), ["[0, 3]", "[1]", "[2]"] * 2)
+        self.assertEqual(sorted(re.findall(r"float4 inputs:scale = \((.*), 1\)", fir)), sorted(
+            2 * ["0.2, 0.6, 0.2", "0.8, 0.2, 0.2", "0.2, 0.2, 0.8", "0.4, 0.8, 1"]))
+
+    def test_a_part_is_in_the_nearest_group(self):
+        def groups(*parts):
+            """Of triangles that share no vertex, one for each colour, whose numbers are given as square roots: which
+            one gave a group its colour, and those in it."""
+            colours, every = [tuple(array("f", (v * v for v in rgb))) for rgb in parts], range(len(parts))
+            made, exact = usd.by_colour(colours, [k for k in every for _ in range(3)], range(3 * len(parts)))
+            self.assertEqual(exact, len(made) == len(parts))
+            return {colours.index(rgb): list(faces) for rgb, faces in made}
+
+        for r, g, b in ((0.15, 0.15, 0.15), (0.3, 0.6, 0.2), (0.8, 0.7, 0.8)):  # alike in the dark and in the light
+            for x, y, z, near in ((0.099, 0.099, 0.099, True), (0.101, 0.101, 0.101, False),
+                                  (0.099, 0.05, 0.06, True), (0.099, 0.05, 0.048, False),  # another hue
+                                  (0, 0.049, 0, True), (0, 0.026, -0.025, False)):
+                held = {0: [0, 1]} if near else {0: [0], 1: [1]}
+                self.assertEqual(groups((r, g, b), (r + x, g + y, b + z)), held)
+                self.assertEqual(groups((r, g, b), (r - x, g - y, b - z)), held)
+        # The second is near enough to the first, but nearer to a group that opens later. The last is as near to both.
+        self.assertEqual(groups(*((v, v, v) for v in (0, 0.08, 0.125, 0.0625))), {0: [0, 3], 2: [1, 2]})
+        red, blue, white = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (1.0, 1.0, 1.0)
+        for corners, colour in (([0, 1, 2, 3, 4, 5, 2, 6, 3], (4 / 7, 0, 3 / 7)),  # the last joins the two before
+                                ([0, 1, 2, 2, 1, 3], (3 / 4, 0, 1 / 4)), ([], red)):  # white is in no face
+            made, exact = usd.by_colour([red, blue, white], [0, 0, 0, 1, 1, 1, 0 if 6 in corners else 2], corners)
+            self.assertEqual([rgb for rgb, _ in made], [colour])
+            self.assertEqual(exact, not corners)
 
     def test_a_picture_is_png_or_jpeg(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -783,7 +861,7 @@ class ExportTest(unittest.TestCase):
                    'custom string[] via:not_carried = ["a picture that is not PNG or JPEG"]')
 
     def test_what_models_share_is_read_once(self):
-        """And so is what one of them holds. The summary has no more to say of three than of one."""
+        """And so are one's own colours. The summary has no more to say of three than of one."""
         pictures, numbers = [], []
 
         def add(images, name, data, of=usd.Images.add):
@@ -812,8 +890,9 @@ class ExportTest(unittest.TestCase):
                 for name in ("fir", "pine", "yew")}
         self.assertEqual(shown, {"fir": {PNG, PNG + b"lamp"}, "pine": {PNG}, "yew": {PNG + b"far", PNG + b"yew"}})
         self.assertEqual(sorted(pictures), ["clay", "fir", "leaf-spray", "leaf-spray", "yew"])
-        pine = [index for name, index in numbers if name == "pine.gltf"]
-        self.assertEqual(sorted(pine), sorted(set(pine)))
+        colours = [p["attributes"]["COLOR_0"] for mesh in json.loads(fir())["meshes"] for p in mesh["primitives"]
+                   if "COLOR_0" in p["attributes"]]
+        self.assertEqual(sorted(index for name, index in numbers if name == "pine.gltf" and index in colours), colours)
         self.assertEqual(*([re.sub(r"models: \d", "", what) for what in one["not_carried"]]
                            for one in (said, self.said["usda"])))
         self.assertIn("skins (models: 3, first fir)", said["not_carried"])
@@ -890,14 +969,19 @@ class ExportTest(unittest.TestCase):
             shutil.rmtree(folder / "later")
             self.assertEqual({p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}, before)
 
-            def run(*args):
+            def run(*args, said=""):
                 got = command(folder, build, *args)
-                self.assertIn("export.py: ", got.stderr)  # a reason, and no traceback
+                self.assertIn("export.py: " + said, got.stderr)  # a reason, and no traceback
                 return got.returncode
 
             low = folder / "pack/fir_low.gltf"
-            low.write_text(low.read_text().replace('"strength": 0.25', '"strength": 1e99'))  # more than a float holds
-            self.assertEqual(run("--out", "x.usdc"), 1)
+            short = json.loads(before[low])
+            short["accessors"][short["meshes"][1]["primitives"][0]["attributes"]["COLOR_0"]]["count"] -= 1
+            great = before[low].decode().replace('"strength": 0.25', '"strength": 1e99')  # more than a float holds
+            for text, said in ((json.dumps(short), "model fir: a part has 9 vertices and 8 colours"),
+                               (great, "float too large")):
+                low.write_text(text)
+                self.assertEqual(run("--out", "x.usdc", said=said), 1)
             low.write_bytes(before[low])
             (folder / "pack/fir.gltf").unlink()
             del before[folder / "pack/fir.gltf"]
@@ -1437,6 +1521,12 @@ class OfficialReaderTest(unittest.TestCase):
         prim(copy).SetInstanceable(False)
         prim(f"{copy}/model").GetVariantSet("LOD").SetVariantSelection("LOD0")  # and on one thing alone
         self.assertEqual([p.GetName() for p in prim(f"{copy}/model").GetChildren()], ["lod0"])
+
+        look = UsdShade.MaterialBindingAPI.Apply(prim(copy))  # paint, over a mesh with groups of its own
+        look.Bind(UsdShade.Material.Define(stage, "/hamlet/red"), UsdShade.Tokens.strongerThanDescendants)
+        groups = prim(f"{copy}/model/lod0/fir_tree/top/cones").GetChildren()
+        self.assertEqual([str(UsdShade.MaterialBindingAPI(group).ComputeBoundMaterial()[0].GetPath())
+                          for group in groups], ["/hamlet/red"] * 2)
 
     def test_a_model_of_ones_own(self):
         mine = Usd.Stage.CreateNew(str(self.work / "my_house.usdc"))
