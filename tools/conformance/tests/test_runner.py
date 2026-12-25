@@ -79,6 +79,7 @@ class Base(unittest.TestCase):
         for ch in ("build", "graph"):
             write(self.repo / "spec" / f"{ch}.md", f"# {ch}\n")
         write(self.repo / "spec" / "diagnostics.toml", REGISTRY)
+        shutil.copyfile(HERE.parents[2] / "spec" / "usd.md", self.repo / "spec" / "usd.md")  # U8 reads its rows
         (self.repo / "examples" / "w").mkdir(parents=True)
         write(self.repo / "examples" / "w" / "world.toml", WORLD)
         # A `.py` binary runs under this Python (Settings.argv), on Windows as elsewhere.
@@ -518,6 +519,11 @@ class FailTests(Base):
 
     def test_u5_absolute(self) -> None:
         self.assertFailsWith(self.build_with(env="abspath"), "U5", "features.json")
+
+    def test_u8_a_row_for_everything(self) -> None:
+        o = self.build_with(env="newkey")
+        for what in ("`weather` in manifest.json", "`features[].mood` in features.json", "the file sounds/bell.wav"):
+            self.assertFailsWith(o, "U8", what)
 
     def test_u6_threads(self) -> None:
         self.assertFailsWith(self.build_with(env="threads"), "U6", "1 thread differs from 8")

@@ -431,6 +431,7 @@ These checks need no line in `case.toml`. Each comes from the chapter named.
 | U5 | No JSON or text file in the build directory (`out`), `<out>.run.json` or the `--diagnostics` file holds a path starting `/`, `\`, `//` or a drive letter, the working folder's path, the test user name, or the host name; no `..` but in `locations` and in source paths the text wrote so; no absolute path but in the run report's `steps[].command`, which repeats the text as written (`graph.md` 6.3; such text is `protocol.absolute_path`), and in a diagnostic's `data.pointer`, a JSON pointer into a model file (RFC 6901), not a path. `.config`, `.home` and the store are exempt: `config.toml` and `trust.toml` hold absolute paths by design (`protocol.md` 6.3), and `via config program` and `via trust` are checked by their own cases. | every `via` action | `build.md` case 7 |
 | U6 | Clean equals incremental, and 1 thread equals 8 (5.1). | every `build` or `lock` action, unless `no_rerun` | `graph.md` 7, 8; plan |
 | U7 | The same results on every system (5.3). | every case, unless `one_system` | R26 |
+| U8 | Every file in the build directory, and every key of its `manifest.json`, `features.json` and `meets.json`, has a row in `usd.md`, so nobody can add one to the build format and forget the form a finished world leaves in. | every `build` or `lock` action that exits 0 | `usd.md` 1 |
 
 ### 5.1 The re-runs
 

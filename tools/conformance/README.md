@@ -65,8 +65,8 @@ are unchanged. Use the checkout binaries above for the full M7 suite.
 
 - **Outcomes** are `pass`, `fail`, `pending` and `error` (`conformance.md` 6). A failed case's
   working folder is kept and its path printed.
-- **Checks added to every case** (U1 to U7, `conformance.md` 5) need no line in a `case.toml`.
-  U2 checks core codes against `spec/diagnostics.toml`.
+- **Checks added to every case** (U1 to U8, `conformance.md` 5) need no line in a `case.toml`.
+  U2 checks core codes against `spec/diagnostics.toml`, U8 the build format against `spec/usd.md`.
 - **The ford world** is `examples/ford/`, which every ford case copies into its working folder
   (`[copy.ford] from = "examples/ford"`, `to = "."`). `via_conformance/fixtures.py` checks that
   folder byte for byte against `docs/plan.md` and `spec/assets.md` 6.2 (`--check`). Edit the

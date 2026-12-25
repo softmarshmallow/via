@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import blake3, canon, diags, files, leaks, named
+from . import blake3, canon, diags, files, leaks, named, rows
 from . import kernel as kernel_files
 from .model import Action, Case, CaseError
 
@@ -543,6 +543,11 @@ class CaseRun:
             if cp.returncode != 0:
                 tail = cp.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
                 self.fail(label, "U4", f"via check {t['out']} exits 0", f"exit {cp.returncode}: {' | '.join(tail)}")
+
+        # U8: spec/usd.md says what becomes of everything the build holds.
+        if is_build and code == 0 and out is not None:
+            for p in rows.missing(self.s.repo / "spec" / "usd.md", out):
+                self.fail(label, "U8", "a row in spec/usd.md", p)
 
         # U5: nothing absolute.
         for p in u5():

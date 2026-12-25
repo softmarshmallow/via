@@ -16,6 +16,7 @@ The environment variable FAKE_VIA, a comma-separated list, switches on one defec
     touch2       a usage error (exit 2) leaves a file behind
     checkfail    `via check` exits 1
     rewrite      an unchanged rebuild rewrites the directory anyway
+    newkey       the build holds two keys and a file that spec/usd.md has no row for
     hang         start a worker that inherits stdout and stderr, write its pid to hang.pid, and
                  never exit (the runner's timeout must kill both and not block on the pipes)
 """
@@ -237,7 +238,12 @@ class Cli:
             extra["reused"] = reused
         if "abspath" in BUGS:
             extra["where"] = str(Path.cwd())
-        files["features.json"] = cj({"features": feats, "footprints": []} | extra)
+        if "newkey" in BUGS:
+            feats = [f | {"mood": "calm"} for f in feats]
+            files["sounds/bell.wav"] = b"RIFF"
+        if extra:  # in `attrs`, which may hold anything, so that U8 has nothing to say
+            feats[0]["attrs"] = extra
+        files["features.json"] = cj({"features": feats, "footprints": []})
         inst = sorted(world.get("instance", {}).items())
         xs = np.array([round(i["at"][0] * 1000) for _, i in inst], dtype="<i4")
         ys = np.array([round(i["at"][1] * 1000) for _, i in inst], dtype="<i4")
@@ -250,6 +256,8 @@ class Cli:
 
         manifest = {"engine": {"epoch": 1, "name": "via"}, "files": {p: {"bytes": len(b), "digest": sha(b)}
                     for p, b in sorted(files.items())}, "format": "via-build-1", "world": name}
+        if "newkey" in BUGS:
+            manifest["weather"] = "rain"
         bid = sha(cj(manifest))
 
         # The change report, against --against or the directory's last complete build.
