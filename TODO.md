@@ -298,6 +298,8 @@ open, and its place here is its destination.
       (crates/via-cli/src/changes.rs) fires when a hand instance is added over a run's member,
       when a hand instance a member had given way to is deleted, and when a pack's `solidity` or
       `sink` edit changes what a scatter gives way to: the entry is right, its cause is missing.
+      It also fires in a debug engine when a named change alters a `let` that a kind's default
+      reads (case `graph/attribute_inputs`, action `lift`; a release engine passes).
       (2) `height:<instance>` is not stable when a terrain instance raises `surface.through`
       and that surface's level or kind then changes (exit 3). (3) A clean build exits 3 for a
       run of an asset with an unmet mount connector: `surface.unmet` on a member is raised at
@@ -1166,6 +1168,13 @@ open, and its place here is its destination.
       named mounts with no change to the host. Lesson: a socket is a named place derived from the
       host, and the thing attached refers only to it.
       (From the list before the rewrite, Surface and delivery.)
+- [ ] **A model whose triangle names a vertex that is not there passes.** `via pack check` and `via
+      build` count a model's indices and do not read them, so a file with an index past its last
+      vertex exits 0. Each reader then has to find out alone: the USD export refuses it by the
+      model's name, and the glTF export copies it. Measuring reads the positions anyway, so
+      reading the indices once there would let `pack.bad_model` name the primitive (assets.md
+      3.1, Faults). Lesson: a check belongs where it serves every reader.
+      (From the review of the USD export, 2026-12-26.)
 
 ### `spec/craft.md`
 
