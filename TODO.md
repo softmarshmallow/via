@@ -2284,8 +2284,10 @@ open, and its place here is its destination.
   its copies have no names or paths. Points for scatter and prims for named things may be the split.
       (From the OpenUSD export, 2026-12-24.)
 - [ ] Carry named changes as a variant set, lower-detail copies as another, and joined worlds as
-  references. Context: the export writes one flat stage of one build. Packs reading USD models is a
-  separate question (`spec/assets.md`, "Formats other than glTF").
+  references. Context: the export writes one flat stage of one build. Joining needs little: a short
+  hand-written layer that refers to several exports opened in `usd-core` as one world, and loaded one
+  of them on demand. Packs reading USD models is a separate question (`spec/assets.md`, "Formats
+  other than glTF").
       (From the OpenUSD export, 2026-12-24.)
 
 ### `tools/map_render.py`
