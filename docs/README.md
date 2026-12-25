@@ -4,7 +4,7 @@
 
 1. [Install or update Via](install.md). For a Windows source build or work on the compiler, use [development setup](install.md#7-development-and-windows).
 2. [Move a stream crossing](../examples/ford/README.md) and compare two builds. [Browse the gallery](../examples/README.md) for more worlds and their requirements.
-3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection, and the [OpenUSD exporter](install.md#export-an-openusd-stage) one that opens in Blender.
+3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). [Hand it over as OpenUSD](install.md#export-an-openusd-stage) to open it in Blender and keep edits of your own on top of it. The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
 4. [Walk Alder Crossing](../examples/engines/godot/README.md), move its bridge and reimport the world with local scene overrides.
 5. [Draw a plan and inspect a composed edge](../examples/exchange/README.md). Follow [a lease through a town](../examples/bellport/SAFFRON.md) and [compare the views](../examples/README.md#follow-one-question). Use `libvia==1.0.0a3` for the build comparisons.
 
@@ -20,6 +20,7 @@
 | Supply assets | [Pack contract](../spec/assets.md), [asset credits](../ASSETS.md) |
 | Read fields or fit geometry | [Fields](../spec/fields.md), [surfaces](../spec/surfaces.md), [spans](../spec/linear-spans.md) |
 | Author specialist geometry | [Caverns](../spec/caverns.md), [rock](../spec/rock-surface.md), [dunes](../spec/dunes.md), [masonry](../spec/masonry.md), [vegetation](../spec/vegetation.md) |
+| Hand a finished world over, or edit one in a 3D program | [OpenUSD](../spec/usd.md) |
 | Extend a build | [Python SDK](../sdk/python/README.md), [step protocol and trust](../spec/protocol.md) |
 | Drive the compiler from Python | [Host operations](sdk-workflow.md), [local wheels](distribution.md#local-wheel-development), [assembled geometry checks](../spec/static-review.md) |
 | Understand a failure | [Diagnostics](../spec/diagnostics.md), [conformance cases](../spec/cases/), [runner](../tools/conformance/README.md) |

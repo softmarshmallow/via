@@ -85,19 +85,25 @@ The ending of the output file decides its form.
 
 | Ending | Use |
 |---|---|
-| `.usdc` or `.usd` | Binary, the smallest and quickest to open. A model's textures go to a `textures` folder beside it, so move the two together. |
-| `.usdz` | One package with the textures inside, for sending to someone. |
-| `.usda` | Text, for reading or comparing a small world. Ford's is four times the size of the binary file. |
+| `.usdc` or `.usd` | Binary, the smallest and quickest to open. The ground, models and textures go to the folder `ford.usdc.parts` beside it, so move the two together. |
+| `.usdz` | One file with everything inside, for sending to someone. |
+| `.usda` | Text, for reading or comparing a small world. Ford's is four times the size of the binary form. |
 
 In Blender, choose **File → Import → Universal Scene Description**. Each placed thing arrives as
-an instance of one shared model, with its Via name in the custom property `via:instance`. Paths,
-regions and named points are guides, which programs hide. Turn on **Guide** in the import options
-to see them.
+an instance of one shared model, with its Via name in the custom property `via:name`. Collision
+shapes, paths, regions and named points are guides, which programs hide. Turn on **Guide** in the
+import options to see them.
 
-The summary the script prints names what the stage leaves out, such as collision shapes and
-lower-detail copies. The [build format](../spec/build.md#154-openusd-export-enginesusd) lists what
-each part of a build becomes. Stages have been opened in Blender 5.3 and drawn with Apple's USD
-tools. Houdini, Omniverse, Unreal and Unity have not been tried.
+Do not edit the exported files, because the next export replaces them. Put your edits in a
+[layer of their own](../spec/usd.md#7-layers-on-top). The same thing keeps its path from one build
+to the next, so an edit of the cottage still lands on the cottage after the ford moves. Such a layer
+can move or paint a thing, hide a group, or put your own model in place of one of Via's. You can
+also [load part of a world](../spec/usd.md#8-loading-a-part-of-a-world) or
+[join several](../spec/usd.md#9-joining-and-choosing).
+
+The [OpenUSD chapter](../spec/usd.md) lists what each part of a build becomes and what is left out.
+Stages have been opened in Blender 5.3 and drawn with Apple's USD tools. Houdini, Omniverse, Unreal
+and Unity have not been tried.
 
 ### Files in the wheel
 

@@ -98,7 +98,7 @@ The last command lists what changed. The arm is longer and every part of the gri
 - **Godot 4.7.2** · [Install the included loader](docs/install.md#files-in-the-wheel) to open a build in the editor or [stream chunks at runtime](engines/godot/README.md).
 - **Python** · [Write a step](sdk/python/README.md) to generate features or check a rule, such as the maximum grade of a road.
 - **Static glTF** · [Export a checked build to GLB](docs/install.md#export-a-static-glb) with the bundled exporter.
-- **OpenUSD** · [Export a build](docs/install.md#export-an-openusd-stage) and open it in Blender. This is newer than 1.0.0a3, so run it from a checkout for now.
+- **OpenUSD** · [Export the finished world](docs/install.md#export-an-openusd-stage) and open it in Blender. Keep your edits in a [layer of their own](spec/usd.md#7-layers-on-top), and they still land after the next build. This is newer than 1.0.0a3, so run it from a checkout for now.
 - **Other engines** · Read the [build directory](spec/build.md) for terrain fields, geometry and object placements.
 
 ## Installation details

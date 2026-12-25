@@ -1206,6 +1206,10 @@ open, and its place here is its destination.
       grouping by chunk plus engine-side culling took it past 110. Lesson: we don't own draw calls, but
       we do own the structure that makes culling and streaming possible.
       (From the list before the rewrite, Surface and delivery.)
+- [ ] `frame.datum` (5) is promised and never written: no build has the key, whether or not the world
+  declares a `datum`. So a reader cannot tell whether two worlds share a zero. Write it in
+  `crates/via-cli/src/out.rs`, or strike it here. The OpenUSD export carries it once it is there.
+      (From the OpenUSD export, 2026-12-24.)
 
 ### `spec/protocol.md`
 
@@ -2271,6 +2275,11 @@ open, and its place here is its destination.
 - [ ] A generated mesh with no `material` has no glTF material, so a reader takes glTF's default
   (a white metal); the glTF reader replaces it (15.3), others may not.
       (From M6 slice 1, 2026-11-17.)
+- [ ] The export stops with a Python traceback on a world without a pack that paints its ground. Such
+  a material has `colour: null`, and `materials.get(mid, {}).get("colour", DEFAULT_COLOUR)` gives the
+  `null`. `.get("colour") or DEFAULT_COLOUR` mends it. Lesson: a key that is there and `null` is not
+  a missing key, and every reader needs one build that has each key `null`.
+      (From the OpenUSD export, 2026-12-24.)
 
 ### `engines/usd`
 
@@ -2279,15 +2288,9 @@ open, and its place here is its destination.
   differently. Blender took a tinted leaf picture's colour for its opacity, so the exporter reads
   the opacity from a texture node of its own.
       (From the OpenUSD export, 2026-12-24.)
-- [ ] Decide how a world of a million placements leaves. Context: `usd-core` opened 300,000 in 3 s
-  and Blender in 53 s, one prim each. A point instancer of 100,000 opened in 0.05 s against 1 s, but
-  its copies have no names or paths. Points for scatter and prims for named things may be the split.
-      (From the OpenUSD export, 2026-12-24.)
-- [ ] Carry named changes as a variant set, lower-detail copies as another, and joined worlds as
-  references. Context: the export writes one flat stage of one build. Joining needs little: a short
-  hand-written layer that refers to several exports opened in `usd-core` as one world, and loaded one
-  of them on demand. Packs reading USD models is a separate question (`spec/assets.md`, "Formats
-  other than glTF").
+- [ ] Let a pack bind a USD model. A proposal with its costs is in `docs/design/usd-models.md`; nothing
+  is built. Lesson: what a build reads has to be measured by the compiler, so this is a question
+  about its dependencies and not about the export.
       (From the OpenUSD export, 2026-12-24.)
 
 ### `tools/map_render.py`
