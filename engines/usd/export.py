@@ -883,6 +883,7 @@ class Model:
     SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
     WRAPS = {10497: "repeat", 33071: "clamp", 33648: "mirror"}
     READ = {"KHR_materials_emissive_strength", "KHR_mesh_quantization"}
+    CARRIED = "POSITION", "NORMAL", "COLOR_0", "TEXCOORD_"  # vertex data, by how its name begins
 
     def __init__(self, path, title, images):
         self.doc, self.buffers = gltf.read_gltf(path)
@@ -957,11 +958,17 @@ class Model:
         return [k for k in range(len(nodes)) if k not in below]
 
     def parts(self, node):
-        """The parts of a node's mesh. One without positions has no shape (glTF 2.0, 3.7.2.1)."""
+        """The parts of a node's mesh. One without positions has no shape, and one that has them holds as many of
+        everything else (glTF 2.0, 3.7.2.1)."""
         every = self.doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else []
         shaped = [p for p in every if "POSITION" in p["attributes"]]
         if shaped != every:
             self.lost.add("a part without positions")
+        for p in shaped:
+            many = {name: self.doc["accessors"][k]["count"] for name, k in p["attributes"].items()}
+            for name, n in many.items():
+                if n != many["POSITION"] and name.startswith(self.CARRIED):
+                    raise Refused(f"{self.title}: a part has {many['POSITION']} vertices and {n} values of {name}")
         return shaped
 
     def solid(self, matrix):
@@ -1020,10 +1027,7 @@ class Model:
         if own is None or not self.base_picture(index):
             return [((index, None if own is None else "each"), ())]
         if id(primitive) not in self.groups:
-            count = self.doc["accessors"][primitive["attributes"]["POSITION"]]["count"]
-            if len(own[1]) != count:
-                raise Refused(f"{self.title}: a part has {count} vertices and {len(own[1])} colours")
-            groups, exact = by_colour(*own, self.corners(primitive, count) or ())
+            groups, exact = by_colour(*own, self.corners(primitive, len(own[1])) or ())
             if not exact:
                 self.lost.add("shades of vertex colours over a texture")
             self.groups[id(primitive)] = [((index, rgb), faces) for rgb, faces in groups]
@@ -1174,7 +1178,7 @@ class Model:
         if p.get("targets"):
             self.lost.add("shape keys")
         for name in attributes:
-            if name not in ("POSITION", "NORMAL", "COLOR_0") and not name.startswith("TEXCOORD_"):
+            if not name.startswith(self.CARRIED):
                 self.lost.add(f"vertex data {name}")
         name, label = part(title, names)
         groups, (colours, shades) = self.looks_of(p), self.vertex_colours(p) or (None, None)

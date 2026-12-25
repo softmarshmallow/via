@@ -129,7 +129,7 @@ def fir():
         "POSITION": ("VEC3", "f", QUAD),
         "TEXCOORD_0": ("VEC2", "B", [0, 0, 255, 0, 255, 255, 0, 255], {"normalized": True}),
         "COLOR_0": ("VEC4", "f", [0.2, 0.6, 0.2, 1, 0.4, 0.6, 0.2, 0.5] * 2),
-        "_SWAY": ("SCALAR", "f", [0, 1, 2, 3]),
+        "_SWAY": ("SCALAR", "f", [0, 1, 2]),  # one too few, of what is not carried
     }
     pole = {
         "POSITION": ("VEC3", "f", QUAD),
@@ -986,13 +986,16 @@ class ExportTest(unittest.TestCase):
                 return got.returncode
 
             low = folder / "pack/fir_low.gltf"
-            short = json.loads(before[low])
-            short["accessors"][short["meshes"][1]["primitives"][0]["attributes"]["COLOR_0"]]["count"] -= 1
-            great = before[low].decode().replace('"strength": 0.25', '"strength": 1e99')  # more than a float holds
-            for text, said in ((json.dumps(short), "model fir: a part has 9 vertices and 8 colours"),
-                               (great, "float too large")):
-                low.write_text(text)
+            for mesh, part, name, vertices, values in (
+                    (1, 0, "COLOR_0", 9, 8), (0, 0, "COLOR_0", 3, 2),  # under a picture, and without one
+                    (0, 0, "NORMAL", 3, 4), (0, 1, "TEXCOORD_1", 3, 2)):
+                odd = json.loads(before[low])
+                odd["accessors"][odd["meshes"][mesh]["primitives"][part]["attributes"][name]]["count"] = values
+                low.write_text(json.dumps(odd))
+                said = f"model fir: a part has {vertices} vertices and {values} values of {name}"
                 self.assertEqual(run("--out", "x.usdc", said=said), 1)
+            low.write_bytes(before[low].replace(b'"strength": 0.25', b'"strength": 1e99'))  # more than a float holds
+            self.assertEqual(run("--out", "x.usdc", said="float too large"), 1)
             low.write_bytes(before[low])
             (folder / "pack/fir.gltf").unlink()
             del before[folder / "pack/fir.gltf"]
