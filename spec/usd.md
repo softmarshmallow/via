@@ -267,8 +267,40 @@ over "ford"
 | Put a thing at one place for good | A value for `xformOp:translate`. |
 | Change the look of one thing | `instanceable = false`, then a material, as above. |
 | Hide a thing or a group | `active = false` on it. |
-| Change every copy of a model | An edit on `/ford/assets/<asset>`. With `payload = @mine.usdc@` the geometry is yours. |
+| Change every copy of a model | An edit on `/ford/assets/<asset>`. |
+| Put your own model in place of one | `active = false` on the asset's `model`, and your file beside it, as below. |
 | Draw a coarser copy | `variants = { string LOD = "LOD1" }` on the asset's `model`, or on one thing's once it is not `instanceable`. |
+
+This one puts a finished house where Via drew a box. Every copy shows it, and the mounts and the
+collision stay:
+
+```
+over "ford"
+{
+    over "assets"
+    {
+        over "house_low"
+        {
+            over "model" (
+                active = false
+            )
+            {
+            }
+
+            def "mine" (
+                prepend payload = @./my_house.usdc@
+            )
+            {
+            }
+        }
+    }
+}
+```
+
+Such a file has to be in the asset's axes (`assets.md` 2.3): metres, Z up, the front toward +Y, the
+placing point at the origin. USD neither turns nor scales what it joins. Via placed each copy by the
+size of its own model, so a larger one may stand in its neighbour. A tint (section 4) does not reach
+it.
 
 An edit of a thing that a later build no longer has lands on nothing, and USD does not say so. To
 list such edits, compare the edit layer's own paths with the stage:
@@ -386,6 +418,7 @@ rest need Python alone and run on every system.
 | `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and the scene is the one the glTF export draws. |
 | `test_edits_outlive_a_rebuild` | USD. Section 7's layer as printed, and an edit of a chunk's ground, over a build and over a later one: the cottage moved, a tree gone, the land grown. Section 7's list names the edit of the tree. |
 | `test_each_kind_of_edit` | USD. The other rows of section 7's table. |
+| `test_a_model_of_ones_own` | USD. Section 7's second layer as printed, over a box, a model and a stand-in, in all three forms. |
 | `test_a_part_of_a_world` | USD. Section 8 as printed. |
 | `test_worlds_joined_and_chosen` | USD. Section 9 as printed. |
 | `test_ford_rebuilt_under_edits` | USD, and the `via` program. Section 7's layer over `ford`, over its `downstream` and over `ford` grown by a chunk to the west and the south. |

@@ -838,7 +838,9 @@ def chapter_code(section):
     """The code of one section of the chapter, about the made-up build and one of its chunks."""
     text = CHAPTER.read_text(encoding="utf-8").split(f"\n## {section}. ")[1].split("\n## ")[0]
     blocks = re.findall(r"^```\w*\n(.*?)^```", text, re.M | re.S)
-    return [block.replace("ford", "hamlet").replace("c64000_64000_128000", "c4000_0_0") for block in blocks]
+    for theirs, ours in (("ford", "hamlet"), ("c64000_64000_128000", "c4000_0_0"), ("house_low", "hut")):
+        blocks = [block.replace(theirs, ours) for block in blocks]
+    return blocks
 
 
 def findings(stage):
@@ -1043,7 +1045,7 @@ class OfficialReaderTest(unittest.TestCase):
 
     def edits(self):
         """Section 7's layer, and two more edits written through the library: on the ground, and on the oak."""
-        layer, script = chapter_code(7)
+        layer, _, script = chapter_code(7)
         (self.work / "edits.usda").write_text(layer, encoding="utf-8")
         stage = Usd.Stage.Open(str(self.work / "edits.usda"))
         ground = stage.GetPrimAtPath("/hamlet/chunks/c4000_0_0")
@@ -1094,15 +1096,27 @@ class OfficialReaderTest(unittest.TestCase):
         prim(f"{copy}/model").GetVariantSet("LOD").SetVariantSelection("LOD0")  # and on one thing alone
         self.assertEqual([p.GetName() for p in prim(f"{copy}/model").GetChildren()], ["lod0"])
 
-        mine = Usd.Stage.CreateNew(str(self.work / "post.usda"))
-        UsdGeom.Cube.Define(mine, "/post/shape")
-        mine.SetDefaultPrim(mine.GetPrimAtPath("/post"))
+    def test_a_model_of_ones_own(self):
+        mine = Usd.Stage.CreateNew(str(self.work / "my_house.usdc"))
+        UsdGeom.SetStageUpAxis(mine, "Z")
+        UsdGeom.SetStageMetersPerUnit(mine, 1)
+        mine.SetDefaultPrim(UsdGeom.Xform.Define(mine, "/house").GetPrim())
+        UsdGeom.Cube.Define(mine, "/house/finished")
         mine.GetRootLayer().Save()
-        asset = Sdf.CreatePrimInLayer(stage.GetRootLayer(), "/hamlet/assets/north/post")
-        asset.payloadList.explicitItems = [Sdf.Payload("./post.usda")]  # `payload = @./post.usda@`
-        gate = prim("/hamlet/instances/north/gate")
-        self.assertEqual([p.GetName() for p in gate.GetFilteredChildren(Usd.TraverseInstanceProxies())], ["shape"])
-        self.assertEqual(gate.GetAttribute("via:asset").Get(), "north.post")
+        _, layer, _ = chapter_code(7)
+        for form in FORMS:
+            self.rebuild(False, f"hamlet.{form}")
+            for asset, thing, collides in (("hut", "cottage", "Cube"), ("fir", "trees/s8000_0_n1", "Mesh"),
+                                           ("oak", "old_oak", "Mesh")):  # a shape Via draws, a model, a stand-in
+                with self.subTest(form=form, asset=asset):
+                    (self.work / f"{form}_{asset}.usda").write_text(
+                        f'#usda 1.0\n(\n    defaultPrim = "hamlet"\n    metersPerUnit = 1\n    upAxis = "Z"\n'
+                        f'    subLayers = [@./hamlet.{form}@]\n)\n' + layer.replace('"hut"', f'"{asset}"'))
+                    stage = self.open(f"{form}_{asset}.usda")
+                    copy = Usd.PrimRange(stage.GetPrimAtPath(f"/hamlet/instances/{thing}"), Usd.TraverseInstanceProxies())
+                    self.assertEqual([(p.GetName(), p.GetTypeName(), UsdGeom.Imageable(p).ComputePurpose()) for p in copy
+                                      if p.IsA(UsdGeom.Gprim)],
+                                     [("collision", collides, "guide"), ("finished", "Cube", "default")])
 
     def test_a_part_of_a_world(self):
         self.rebuild(False)
@@ -1156,7 +1170,7 @@ class OfficialReaderTest(unittest.TestCase):
         world = self.work / "ford"
         shutil.copytree(CHAPTER.parents[1] / "examples" / "ford", world, ignore=shutil.ignore_patterns(".via"))
         text = (world / "world.toml").read_text(encoding="utf-8")
-        layer, script = (code.replace("hamlet", "ford") for code in chapter_code(7))
+        layer, _, script = (code.replace("hamlet", "ford") for code in chapter_code(7))
         (self.work / "edits.usda").write_text(layer, encoding="utf-8")
         for name, extent, args in (("as it is", "[0, 0, 256, 256]", []),
                                    ("downstream", "[0, 0, 256, 256]", ["--change", "downstream"]),
