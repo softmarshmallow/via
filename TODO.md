@@ -607,8 +607,9 @@ open, and its place here is its destination.
 - [ ] An overlap on a set's item is now at its set placement's header (case
   `assets/parts_two_hosts_deep`; it was `diag.internal`); other records raised at an item's own
   header (`place.keep_out`, rules.rs) still are: route them through `place::declared_at` too, with a
-  case each.
-      (From M5 slice 2, 2026-11-17.)
+  case each. Seen since with `place.outside`, `asset.unknown` and `field.role_missing`: a set of two
+  posts placed at the extent's edge is enough.
+      (From M5 slice 2, 2026-11-17; the codes from the OpenUSD export, 2026-12-24.)
 - [ ] **A thing on the ground under a surface 4.5 m up is on one level with what stands on it**
   (rules.md 8.1, 3: a kind surface is the ground where its bound meets the footprint of a thing
   on the terrain; spans then compared from their own datums). K9's first pipe support, a post
@@ -2279,6 +2280,10 @@ open, and its place here is its destination.
   a material has `colour: null`, and `materials.get(mid, {}).get("colour", DEFAULT_COLOUR)` gives the
   `null`. `.get("colour") or DEFAULT_COLOUR` mends it. Lesson: a key that is there and `null` is not
   a missing key, and every reader needs one build that has each key `null`.
+      (From the OpenUSD export, 2026-12-24.)
+- [ ] The export drops a model's copyright notice (`asset.copyright`) and its `extras` without a word.
+  The OpenUSD export keeps the notice on the asset and names what it leaves out. Lesson: a licence
+  such as CC BY asks that the notice goes with every copy, so a converter has to carry it or say so.
       (From the OpenUSD export, 2026-12-24.)
 
 ### `engines/usd`
