@@ -985,15 +985,19 @@ class ExportTest(unittest.TestCase):
                 self.assertIn("export.py: " + said, got.stderr)  # a reason, and no traceback
                 return got.returncode
 
-            low = folder / "pack/fir_low.gltf"
-            for mesh, part, name, vertices, values in (
-                    (1, 0, "COLOR_0", 9, 8), (0, 0, "COLOR_0", 3, 2),  # under a picture, and without one
-                    (0, 0, "NORMAL", 3, 4), (0, 1, "TEXCOORD_1", 3, 2)):
-                odd = json.loads(before[low])
-                odd["accessors"][odd["meshes"][mesh]["primitives"][part]["attributes"][name]]["count"] = values
-                low.write_text(json.dumps(odd))
-                said = f"model fir: a part has {vertices} vertices and {values} values of {name}"
-                self.assertEqual(run("--out", "x.usdc", said=said), 1)
+            low, post = folder / "pack/fir_low.gltf", folder / "north/post.gltf"
+            for file, mesh, part, counts, said in (
+                    (low, 1, 0, {"COLOR_0": 8}, "fir: a part has 9 vertices and 8 values of COLOR_0"),  # with a picture
+                    (low, 0, 0, {"COLOR_0": 2}, "fir: a part has 3 vertices and 2 values of COLOR_0"),  # without one
+                    (low, 0, 0, {"NORMAL": 4}, "fir: a part has 3 vertices and 4 values of NORMAL"),
+                    (low, 0, 1, {"TEXCOORD_1": 2}, "fir: a part has 3 vertices and 2 values of TEXCOORD_1"),
+                    (post, 0, 1, {"POSITION": 2, "NORMAL": 2}, "north.post: a part has 2 vertices and an index of 2")):
+                odd = json.loads(before[file])
+                for name, count in counts.items():
+                    odd["accessors"][odd["meshes"][mesh]["primitives"][part]["attributes"][name]]["count"] = count
+                file.write_text(json.dumps(odd))
+                self.assertEqual(run("--out", "x.usdc", said=f"model {said}"), 1)
+                file.write_bytes(before[file])
             low.write_bytes(before[low].replace(b'"strength": 0.25', b'"strength": 1e99'))  # more than a float holds
             self.assertEqual(run("--out", "x.usdc", said="float too large"), 1)
             low.write_bytes(before[low])
@@ -1087,7 +1091,8 @@ class ExportTest(unittest.TestCase):
             "accessors": [
                 {"bufferView": 0, "componentType": 5122, "normalized": True, "count": 2, "type": "VEC3"},
                 {"componentType": 5126, "count": 3, "type": "VEC3", "sparse": {
-                    "count": 1, "indices": {"bufferView": 1, "componentType": 5123}, "values": {"bufferView": 2}}}]}
+                    "count": 1, "indices": {"bufferView": 1, "componentType": 5123}, "values": {"bufferView": 2}}},
+                {"bufferView": 1, "componentType": 5123, "count": 1, "type": "SCALAR"}]}
         # Other data lies between the first accessor's rows. The second gives one row, and the rest are 0.
         self.assertEqual(file.numbers(0), array("f", [1, 0, -1, 0, 16384 / 32767, 1 / 32767]))
         self.assertEqual(file.numbers(1), array("f", [0, 0, 0, 4, 5, 6, 0, 0, 0]))
@@ -1097,6 +1102,9 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(list(file.corners({"mode": 5}, 5)), [0, 1, 2, 1, 3, 2, 2, 3, 4])  # a strip
         self.assertEqual(list(file.corners({"mode": 6}, 4)), [0, 1, 2, 0, 2, 3])  # a fan
         self.assertIsNone(file.corners({"mode": 1}, 4))
+        self.assertEqual(list(file.corners({"indices": 2}, 2)), [1])
+        with self.assertRaisesRegex(usd.Refused, "model: a part has 1 vertices and an index of 1"):
+            file.corners({"indices": 2}, 1)
 
     def test_files_and_data_a_model_names(self):
         with tempfile.TemporaryDirectory() as folder:

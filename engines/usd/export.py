@@ -944,6 +944,8 @@ class Model:
         if mode < 4:
             return None
         c = self.numbers(primitive["indices"]) if "indices" in primitive else array("i", range(count))
+        if max(c, default=-1) >= count:
+            raise Refused(f"{self.title}: a part has {count} vertices and an index of {max(c)}")
         if mode == 5:
             return array("i", (v for k in range(len(c) - 2) for v in (c[k], c[k + 1 + k % 2], c[k + 2 - k % 2])))
         if mode == 6:

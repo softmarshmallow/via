@@ -493,7 +493,7 @@ rest need Python alone and run on every system.
 | `test_files_of_steps_and_reports_come_along` | They are copied unchanged. |
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
 | `test_what_usd_cannot_hold_is_refused` | A zero byte in a model's names, an empty name, a whole number or a colour its type has no room for, and a path the library does not follow. One with `@@@` in it is written so that it does. |
-| `test_a_refusal_leaves_the_earlier_export` | A missing model, a part with another number of colours, normals or texture coordinates than vertices, a number no float holds, a missing folder, and a file another program holds open. |
+| `test_a_refusal_leaves_the_earlier_export` | A missing model, a part whose colours, normals, texture coordinates or triangles do not fit its vertices, a number no float holds, a missing folder, and a file another program holds open. |
 | `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named before anything is written, nothing changes, and once it is away the export goes on. So is a file that comes while the export runs. |
 | `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
 | `test_a_world_with_little_in_it` | USD. No field, fields without ground, ground alone, and materials bound to nothing. |
