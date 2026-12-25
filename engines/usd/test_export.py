@@ -42,7 +42,7 @@ usd = SimpleNamespace(**runpy.run_path(str(EXPORTER)))
 FORMS = ("usda", "usdc", "usdz")
 APPLE_CHECKER = Path("/usr/bin/usdchecker")  # a second reader, on a Mac with its developer tools
 BUILDS = []
-DIGEST = "1bcd709e325c2909bac88ba4bcda24c584842fd93f0c5265fa49dd2a8b966cb4"  # of the three forms in turn
+DIGEST = "ad7a2fd5dc4c85cf66ca9e3e0480e8ccd80396ba46bdc7bdaf1bfaa5732ca0ea"  # of the three forms in turn
 
 
 # ------------------------------------------------------------------------------ a small build
@@ -123,8 +123,8 @@ PICTURE = {"name": "cone", "pbrMetallicRoughness": {"baseColorTexture": {"index"
 
 def fir():
     """A model with what trees bring: a cut-out picture under vertex colours, bark with colours alone, parts of
-    several colours under one picture, nodes that turn, stretch and share a name, and things the export has to
-    say it leaves out."""
+    several colours under one picture and a white one, nodes that turn, stretch and share a name, and things the
+    export has to say it leaves out."""
     leaves = {
         "POSITION": ("VEC3", "f", QUAD),
         "TEXCOORD_0": ("VEC2", "B", [0, 0, 255, 0, 255, 255, 0, 255], {"normalized": True}),
@@ -145,7 +145,7 @@ def fir():
         [("leaves", [(leaves, [0, 1, 2, 0, 2, 3], {"material": 0})]),
          ("pole", [(pole, None, {"material": 1, "mode": 6, "targets": [{}]}),
                    ({"POSITION": pole["POSITION"]}, [0, 1], {"mode": 1})]),
-         ("cones", [patches(*CONES, material=2)])],
+         ("cones", [patches(*CONES, material=2), patches((255, 255, 255), material=2)])],
         asset={"version": "2.0", "copyright": NOTICE},
         materials=[
             {"name": "leaf", "alphaMode": "MASK", "alphaCutoff": 0.4, "doubleSided": True,
@@ -198,6 +198,7 @@ THINGS = {  # by name: asset, x and y in millimetres, z, bearing in thousandths 
     "town.houses#lot_x2_y3": ("fir", -3750, 2000, 0.1, 359999, 0.75, 0.5),
     "trees#s8000_0_n1": ("fir", 3999, 3999, 2, 45000, 1, 1),
     "trees#s8000_1_n1": ("hut", 2000, 500, 3, 180000, 1, 0.305),
+    "trees#s8000_2_n1": ("fir", 1000, 3000, 1, 0, 1, 2),
 }
 
 
@@ -567,10 +568,16 @@ class ExportTest(unittest.TestCase):
             self.assertEqual("via:tint" in thing, "tints" in model)
 
     def test_a_tint_restates_the_colours(self):
-        tint = self.text("hamlet", "tints", "fir", "t32")
-        self.holds(tint, "prepend inherits = </hamlet/assets/fir>", "float4 inputs:scale = (0.15, 0.3, 0.1, 1)",
-                   "color3f[] primvars:displayColor = [(0.2, 0.25, 0.125)]",  # the finest copy
-                   "color3f[] primvars:displayColor = [(0.25, 0.5, 0.125)]")  # and the coarser one
+        # A colour that is shown is 1 at most. What multiplies a picture may be more.
+        for shade, leaves, white, bark, coarse in (
+                ("t32", "0.15, 0.3, 0.1", "0.5, 0.5, 0.5", "0.2, 0.25, 0.125", "0.25, 0.5, 0.125"),
+                ("t128", "0.6, 1.2, 0.4", "2, 2, 2", "0.8, 1, 0.5", "1, 1, 0.5")):
+            tint = "hamlet", "tints", "fir", shade
+            self.holds(self.text(*tint), "prepend inherits = </hamlet/assets/fir>",
+                       f"color3f[] primvars:displayColor = [({bark})]",  # the finest copy
+                       f"color3f[] primvars:displayColor = [({coarse})]")  # and the coarser one
+            for look, scale in (("leaf", leaves), ("cone_3", white)):
+                self.holds(self.text(*tint, look), f"float4 inputs:scale = ({scale}, 1)")
         self.holds(self.text("hamlet", "tints", "hut", "t20"),  # 0.305 is nearest to 20/64
                    "color3f inputs:diffuseColor = (0.28125, 0.15625, 0.03125)")
         self.holds(self.text("hamlet", "tints", "shed", "t80"),
@@ -786,23 +793,27 @@ class ExportTest(unittest.TestCase):
 
     def test_faces_are_grouped_by_colour(self):
         for path, looks in ((("fir", "model", "lod0", "cones"), ("cone", "cone_2")),
-                            (("fir", "model", "lod1", "cones"), ("cone_3", "cone_4"))):
+                            (("fir", "model", "lod1", "cones"), ("cone_4", "cone_5"))):
             cones, *groups = self.text(*path, part="assets/fir.usda").split('def GeomSubset "')
             self.assertEqual([group.partition('"')[0] for group in groups], list(looks))
             self.holds(cones, f"rel material:binding = </fir/looks/{looks[0]}>",
                        'uniform token subsetFamily:materialBind:familyType = "partition"',  # each face in one of them
                        "color3f[] primvars:displayColor = [(0.2, 0.6, 0.2), (0.8, 0.2, 0.2), (0.2, 0.6, 0.23529412)] (")
-            for look, faces, colour, half in ((looks[0], [0, 2], "0.2, 0.6, 0.2", "0.1, 0.3, 0.1"),
-                                              (looks[1], [1], "0.8, 0.2, 0.2", "0.4, 0.1, 0.1")):
+            for look, faces, colour, dark, light in (
+                    (looks[0], [0, 2], "0.2, 0.6, 0.2", "0.1, 0.3, 0.1", "0.4, 1.2, 0.4"),
+                    (looks[1], [1], "0.8, 0.2, 0.2", "0.4, 0.1, 0.1", "1.6, 0.4, 0.4")):
                 self.holds(self.text(*path, look, part="assets/fir.usda"),
                            'prepend apiSchemas = ["MaterialBindingAPI"]', f"rel material:binding = </fir/looks/{look}>",
                            'uniform token elementType = "face"',
                            'uniform token familyName = "materialBind"', f"int[] indices = {faces}")
                 self.holds(self.text("fir", "looks", look, "base_colour", part="assets/fir.usda"),
                            f"float4 inputs:scale = ({colour}, 1)")
-                self.holds(self.text("hamlet", "tints", "fir", "t32", look), f"float4 inputs:scale = ({half}, 1)")
+                for shade, tinted in (("t32", dark), ("t128", light)):
+                    self.holds(self.text("hamlet", "tints", "fir", shade, look), f"float4 inputs:scale = ({tinted}, 1)")
         self.assertNotIn("GeomSubset",  # one part, whose colours shade
                          self.text("fir", "model", "lod0", "leaves", part="assets/fir.usda"))
+        self.assertNotIn("displayColor",  # one that is white, which changes nothing
+                         self.text("fir", "model", "lod0", "cones_2", part="assets/fir.usda"))
 
     def test_flat_colours_are_exact(self):
         """Parts of flat colours under a picture, and a mesh of one: nothing is lost."""
@@ -1077,6 +1088,9 @@ class ExportTest(unittest.TestCase):
         # Other data lies between the first accessor's rows. The second gives one row, and the rest are 0.
         self.assertEqual(file.numbers(0), array("f", [1, 0, -1, 0, 16384 / 32767, 1 / 32767]))
         self.assertEqual(file.numbers(1), array("f", [0, 0, 0, 4, 5, 6, 0, 0, 0]))
+        # As a colour, a number is 0 to 1, whatever is stored.
+        self.assertEqual(file.read_colours(0)[0][0], (1, 0, 0))
+        self.assertEqual(file.read_colours(1), ([(0, 0, 0), (1, 1, 1)], array("i", [0, 1, 0])))
         self.assertEqual(list(file.corners({"mode": 5}, 5)), [0, 1, 2, 1, 3, 2, 2, 3, 4])  # a strip
         self.assertEqual(list(file.corners({"mode": 6}, 4)), [0, 1, 2, 0, 2, 3])  # a fan
         self.assertIsNone(file.corners({"mode": 1}, 4))

@@ -24,7 +24,7 @@ from array import array
 from collections import Counter, defaultdict, namedtuple
 from contextlib import contextmanager
 from itertools import chain
-from math import fsum, sqrt  # not sum: its rounding changed in Python 3.12
+from math import fsum, inf, sqrt  # not sum: its rounding changed in Python 3.12
 from operator import gt, sub
 from types import SimpleNamespace
 
@@ -794,14 +794,15 @@ VERTEX_COLOUR = reader("vertex_colour", "float3", "displayColor")
 
 
 class Paint(namedtuple("Paint", "path kind name colour rows")):
-    """A colour of an asset that its tints restate: `colour` times each of `rows`, both 1 at most."""
+    """A colour of an asset that its tints restate: `colour` times each of `rows`. A colour that is shown is 1 at
+    most. What multiplies a picture (`float4`) may be more, since the picture is darker than white."""
 
     def put(self, stage, tint=1.0, **how):
         stage.attr(self.kind, self.name, self.at(tint), **how)
 
     def at(self, tint):
-        colour = [min(1.0, c * tint) for c in self.colour]
-        values = array("f", (min(1.0, v * colour[k % 3]) for k, v in enumerate(self.rows)))
+        colour, most = [c * tint for c in self.colour], inf if self.kind == "float4" else 1.0
+        values = array("f", (min(most, v * colour[k % 3]) for k, v in enumerate(self.rows)))
         return values + array("f", [1.0]) if self.kind == "float4" else values
 
 
@@ -863,7 +864,7 @@ def by_colour(colours, places, corners):
         parts[first(v)].append(colours[place])
     faces = [first(v) for v in corners[0::3]]  # each one's part
     mean = {v: tuple(fsum(c) / len(parts[v]) for c in zip(*parts[v])) for v in dict.fromkeys(faces)}
-    roots = {rgb: [sqrt(max(c, 0.0)) for c in rgb] for rgb in mean.values()}
+    roots = {rgb: [sqrt(c) for c in rgb] for rgb in mean.values()}
     for rgb in roots:
         if all(apart(roots[rgb], roots[group]) > 1 for group in groups):
             groups[rgb] = array("i")
@@ -1042,7 +1043,8 @@ class Model:
             self.lost.add("vertex colours' opacity")
         places = array("i", (known.setdefault(rgb, len(known)) for rgb in
                              zip(values[0::size], values[1::size], values[2::size])))
-        return None if list(known) == [(1, 1, 1)] else (list(known), places)
+        colours = [tuple(min(1.0, max(0.0, v)) for v in rgb) for rgb in known]  # glTF 2.0, 3.7.2.1
+        return None if all(min(rgb) == 1 for rgb in colours) else (colours, places)
 
     def factor(self, index):
         if index is None:

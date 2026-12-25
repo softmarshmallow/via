@@ -134,9 +134,10 @@ the nearest, by the larger of the two measures as a share of its limit.
 
 **Tint.** USD's standard surface cannot multiply a picture or a vertex colour by a number that
 belongs to one thing. So a tint in use is a class `/ford/tints/oak/t48` that inherits the asset and
-restates its colours, times 48/64 and 1 at most. A thing is drawn at the nearest 1/64, so off by at
-most 1/128 of the model's own colour; `via:tint` holds the tint exactly. A layer that changes the
-asset's colours changes them here too, or its tinted copies keep the old ones.
+restates its colours, times 48/64. A plain colour and a vertex's colour are 1 at most. What multiplies
+a picture may be more, so a tint above 1 makes a picture lighter too. A thing is drawn at the nearest
+1/64, so off by at most 1/128 of the model's own colour; `via:tint` holds the tint exactly. A layer
+that changes the asset's colours changes them here too, or its tinted copies keep the old ones.
 
 **Detail copies.** With more than one, `model` has the variant set `LOD` with `LOD0`, the finest and
 the default, `LOD1` and so on, the names [Unreal's importer looks
@@ -473,7 +474,7 @@ rest need Python alone and run on every system.
 | `test_two_names_on_one_path_are_refused` | Two names on one path, a thing that is also a group, and a chunk or a ground's material listed twice. |
 | `test_a_chunk_is_named_by_its_ground` | The world grows to the south-west: each chunk keeps its path and its file while `via:at` changes. A narrower chunk at the edge, the same one grown, and finer squares each have another path. |
 | `test_a_thing_is_a_copy_at_its_place` | What each thing inherits, and its place, turn, scale and name. |
-| `test_a_tint_restates_the_colours` | Tinted pictures, vertex colours and plain colours, in every detail copy, and 1 at most. |
+| `test_a_tint_restates_the_colours` | Tinted pictures, vertex colours and plain colours, in every detail copy. A tint above 1 takes a dark colour up, a light one to 1 and what multiplies a picture past it. |
 | `test_facts_keep_their_type` | Section 4's types, a value of each kind, and a model's copyright notice. |
 | `test_the_ground_holds_every_field` | Heights, a cut, mixed colours, fields, weights and a bounded field. |
 | `test_a_feature_is_a_guide` | A region's rings and a path, on the ground as drawn, a point and a footprint. |
@@ -496,7 +497,7 @@ rest need Python alone and run on every system.
 | `test_a_persons_work_is_not_replaced` | An edit saved into the stage or a part, a file put among the parts, and a stage or package of another program. Each is named before anything is written, nothing changes, and once it is away the export goes on. So is a file that comes while the export runs. |
 | `test_an_export_replaces_the_one_before` | Nothing of a larger world stays behind, nor what systems and programs leave in a folder. |
 | `test_a_world_with_little_in_it` | USD. No field, fields without ground, ground alone, and materials bound to nothing. |
-| `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and the scene is the one the glTF export draws. |
+| `test_a_made_up_build` | USD. All three forms are the same stage, every checker accepts them, every value is where this chapter puts it, and places and triangles are the glTF export's. |
 | `test_edits_outlive_a_rebuild` | USD. Section 7's layer as printed, and an edit of a chunk's ground, over a build and over a later one: the cottage moved, a tree gone, the land grown. Section 7's list names the edit of the tree. |
 | `test_an_edit_of_the_ground_fits_or_is_named` | USD. A person raises the points of the narrower chunk at a world's edge. When that edge has grown, section 7's list names the edit and no ground has it. |
 | `test_each_kind_of_edit` | USD. The other rows of section 7's table, and a material over a mesh with groups of its own. |
