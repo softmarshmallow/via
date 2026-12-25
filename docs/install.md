@@ -86,7 +86,7 @@ The ending of the output file decides its form.
 | Ending | Use |
 |---|---|
 | `.usdc` or `.usd` | Binary, the smallest and quickest to open. The ground, models and textures go to the folder `ford.usdc.parts` beside it, so move the two together. |
-| `.usdz` | One file with everything inside, for sending to someone. |
+| `.usdz` | One file that holds the whole scene, for sending to someone. |
 | `.usda` | Text, for reading or comparing a small world. Ford's is four times the size of the binary form. |
 
 In Blender, choose **File → Import → Universal Scene Description**. Each placed thing arrives as
@@ -97,8 +97,10 @@ import options to see them.
 Do not edit the exported files, because the next export replaces them. Put your edits in a
 [layer of their own](../spec/usd.md#7-layers-on-top). The same thing keeps its path from one build
 to the next, so an edit of the cottage still lands on the cottage after the ford moves. Such a layer
-can move or paint a thing, hide a group, or put your own model in place of one of Via's. You can
-also [load part of a world](../spec/usd.md#8-loading-a-part-of-a-world) or
+can move or paint a thing, hide a group, or put your own model in place of one of Via's. It is a
+short text file. Blender opens the result, but it cannot write the layer for you.
+
+You can also [load part of a world](../spec/usd.md#8-loading-a-part-of-a-world) or
 [join several](../spec/usd.md#9-joining-and-choosing).
 
 The [OpenUSD chapter](../spec/usd.md) lists what each part of a build becomes and what is left out.

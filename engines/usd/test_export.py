@@ -1153,6 +1153,13 @@ class OfficialReaderTest(unittest.TestCase):
         self.assertNotEqual(stage.GetAttributeAtPath(f"/island/harbour/instances/cottage/{colour}").Get(), (0, 0, 1))
         stage.Unload("/island/harbour")
         self.assertFalse(stage.GetPrimAtPath("/island/harbour/instances"))
+        stage.Load("/island/harbour", Usd.LoadWithoutDescendants)  # names, places and facts, and no model
+        tree = "/island/harbour/instances/trees/s8000_0_n1"
+        self.assertEqual(position(stage, tree), (3.999, -1996.001, 2))
+        self.assertEqual(stage.GetPrimAtPath(tree).GetAttribute("via:asset").Get(), "fir")
+        self.assertFalse(stage.GetPrimAtPath(f"{tree}/model/lod0"))
+        stage.Load("/island/harbour")
+        self.assertTrue(stage.GetPrimAtPath(f"{tree}/model/lod0"))
 
         self.rebuild(True, "hamlet_downstream.usdc")
         (self.work / "choice.usda").write_text(head.format("hamlet") + choice)

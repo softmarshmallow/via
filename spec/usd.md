@@ -217,8 +217,10 @@ average, and that is named too.
 
 ## 7. Layers on top
 
-A layer that says `subLayers = [@./ford.usdc@]` holds only its own edits. This one moves the
-cottage and paints it, and stays a separate file:
+A layer that says `subLayers = [@./ford.usdc@]` holds only its own edits and stays a separate file.
+Write one by hand, with the official library or in a program that edits stages. Blender does not:
+it reads a stage into a scene of its own and saves whole files. This one moves the cottage and
+paints it:
 
 ```
 #usda 1.0
@@ -271,8 +273,8 @@ over "ford"
 | Put your own model in place of one | `active = false` on the asset's `model`, and your file beside it, as below. |
 | Draw a coarser copy | `variants = { string LOD = "LOD1" }` on the asset's `model`, or on one thing's once it is not `instanceable`. |
 
-This one puts a finished house where Via drew a box. Every copy shows it, and the mounts and the
-collision stay:
+This one puts a finished house, made in Blender or elsewhere, where Via drew a box. Every copy
+shows it, and the mounts and the collision stay:
 
 ```
 over "ford"
@@ -359,6 +361,9 @@ def Xform "island" (
 }
 ```
 
+Such a world loads in two steps. `stage.Load("/island/north", Usd.LoadWithoutDescendants)` brings its
+names, places and facts, and `stage.Load("/island/north")` the ground and the models as well.
+
 **Named changes** (`documents.md` 6) are variants: one export for each, and a layer that chooses.
 Edits written outside the variants hold for all of them, because names do:
 
@@ -420,7 +425,7 @@ rest need Python alone and run on every system.
 | `test_each_kind_of_edit` | USD. The other rows of section 7's table. |
 | `test_a_model_of_ones_own` | USD. Section 7's second layer as printed, over a box, a model and a stand-in, in all three forms. |
 | `test_a_part_of_a_world` | USD. Section 8 as printed. |
-| `test_worlds_joined_and_chosen` | USD. Section 9 as printed. |
+| `test_worlds_joined_and_chosen` | USD. Section 9 as printed, a joined world's names without its models, and an edit of one world's model from the joining layer. |
 | `test_ford_rebuilt_under_edits` | USD, and the `via` program. Section 7's layer over `ford`, over its `downstream` and over `ford` grown by a chunk to the west and the south. |
 
 ## Open

@@ -4,7 +4,7 @@
 
 1. [Install or update Via](install.md). For a Windows source build or work on the compiler, use [development setup](install.md#7-development-and-windows).
 2. [Move a stream crossing](../examples/ford/README.md) and compare two builds. [Browse the gallery](../examples/README.md) for more worlds and their requirements.
-3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). [Hand it over as OpenUSD](install.md#export-an-openusd-stage) to open it in Blender and keep edits of your own on top of it. The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
+3. [Open the result in Godot](../engines/godot/README.md) or read the [build format](../spec/build.md). [Hand it over as OpenUSD](install.md#export-an-openusd-stage) to open it in Blender, or to put a layer of your own edits on top. The [glTF exporter](../engines/gltf/export.py) writes a static scene for inspection.
 4. [Walk Alder Crossing](../examples/engines/godot/README.md), move its bridge and reimport the world with local scene overrides.
 5. [Draw a plan and inspect a composed edge](../examples/exchange/README.md). Follow [a lease through a town](../examples/bellport/SAFFRON.md) and [compare the views](../examples/README.md#follow-one-question). Use `libvia==1.0.0a3` for the build comparisons.
 
