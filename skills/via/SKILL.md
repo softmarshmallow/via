@@ -72,7 +72,7 @@ Try a positive and negative case with the project's inputs and units.
 | Compile, check or explain | Use `from via import host`, then `host.build` and `host.check`, or the interpreter's Via CLI. Use `merge` for effective input and `explain` for a diagnostic or a build node. Follow the [Ford edit and restore](references/ford.md) for a runnable comparison. |
 | Ground contact, headroom, reservations, sightlines or competing finishes | Use the [assembled geometry guide](references/assembly.md) to select a public `via.library` operation, supply final transforms and test its limits. |
 | Draw a prop or paint its surface | In the wheel since 1.0.0a3. An older pin has neither, so check `find_spec("via.craft")` first. Copy `examples/craft` and `examples/appearance` from `root` and start with each `USAGE.md`. They run offline, never in a step, and end in an ordinary pack. |
-| Deliver a checked build | Find `engines/gltf/export.py` for static GLB or `integrations/godot/addons/via_loader/` for the Godot reader under `root`. Verify the resource exists. Test bindings and reloads in the consuming engine. |
+| Deliver a checked build | Find `engines/gltf/export.py` for static GLB, `engines/usd/export.py` for OpenUSD (after 1.0.0a3) or `integrations/godot/addons/via_loader/` for the Godot reader under `root`. Verify the resource exists. Test bindings and reloads in the consuming engine. |
 
 Keep the consumer's design decisions, stable IDs, art, exceptions, runtime
 policy and gameplay in its source. Give each join one named owner. Bind asset

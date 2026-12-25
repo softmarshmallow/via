@@ -153,6 +153,10 @@ The script prints a JSON summary. Add `--pack DIR` if the top-level model direct
 has moved. See the [installation guide](https://github.com/softmarshmallow/via/blob/main/docs/install.md#export-a-static-glb)
 for PowerShell and exit codes.
 
+Releases after 1.0.0a3 also hold `engines/usd/export.py`. It takes the same arguments and writes an
+[OpenUSD stage](https://github.com/softmarshmallow/via/blob/main/docs/install.md#export-an-openusd-stage),
+for example with `--out base.usdc`.
+
 ## Check the grade of a path
 
 Copy [Ford](https://github.com/softmarshmallow/via/tree/main/examples/ford) into a new

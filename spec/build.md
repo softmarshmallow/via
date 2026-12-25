@@ -3,8 +3,8 @@
 A build directory is what `via build` writes and the only thing an engine loader, a lint, an export
 step or another tool needs to read: fields, instances, features, meshes, chunks and metadata, and
 nothing an engine owns (principle 12). This chapter fixes its layout and encodings, the identity of
-a build, the command line that writes it, and how three readers map it: Godot 4, Unreal on paper,
-and a glTF export.
+a build, the command line that writes it, and how readers map it: Godot 4, Unreal on paper, a glTF
+export and an OpenUSD export.
 
 Words are from `vocabulary.md`. Units, axes, posts, windows and facings are `numbers.md`'s; fields
 and roles `fields.md`; assets, facts and materials `assets.md`; produced names and the change
@@ -1062,7 +1062,8 @@ owns what it does. A form that chapter has not settled is marked (open). Exit st
 | `via --version` | Prints the engine version and exits 0. | this chapter | M0 |
 | `via help` | Prints the commands and exits 0. | this chapter | M0 |
 
-The glTF reader is not a `via` command: it lives under `engines/gltf/` (15.3).
+The glTF and OpenUSD exports are not `via` commands: they live under `engines/gltf/` (15.3) and
+`engines/usd/` (15.4).
 
 `via merge` takes `--change`, `--diagnostics`, `--lib`, `--origins` and `--sdk`. The current
 CLI rejects `merge --lowered` and `via lock` with `cli.usage`. Section 4.4 of `identity.md`
@@ -1161,7 +1162,8 @@ hint (Diagnostics, below). It checks:
 
 ## 15. Readers
 
-Three readers keep the format honest. Each reads only the directory and the files the manifest names
+Three readers keep the format honest, and an export takes a build to programs that read OpenUSD
+(15.4). Each reads only the directory and the files the manifest names
 under `pack_root`; none reads world text. None is part of the core: the core knows no output name
 (principle 5), and the deny-list test (`vocabulary.md` 7) covers the core crates only.
 
@@ -1623,6 +1625,59 @@ accessors inside their views and aligned, `min` and `max` equal to the data, `PO
 unit normals and rotations, colours in `[0, 1]`, indices in range, one parent per node, no cycle),
 with the suite's rows below.
 
+### 15.4 OpenUSD export (`engines/usd/`)
+
+A script under `engines/usd/`, in Python with its standard library only, writes the whole build as
+one OpenUSD stage, for the programs that read USD. It reads what the glTF export reads, through
+that script's own reading functions, so it is not a further check of this chapter.
+
+```
+python3 engines/usd/export.py BUILD --out FILE [--pack DIR]
+```
+
+`FILE` ends in `.usdc` or `.usd` (binary), `.usda` (text) or `.usdz` (one package holding the
+textures too). Beside the other three, textures go to a folder `textures`, each named after its
+picture and a digest of its bytes. `--pack` and the exit statuses are 15.3's, and a refusal leaves
+no stage. Success prints a JSON summary: `bytes`, `instances`, `prototypes`, `textures`, and
+`not_carried`, which names everything in this build that the stage leaves out. The same build gives
+the same bytes on every system and Python version (R26).
+
+- **Written directly.** The official library, `usd-core`, has no Windows ARM64 build, and Via ships
+  there. So the script writes the files itself, and only its tests use that library. Binary is the
+  form to use: `breakwater`'s ground alone is 164 MB as text. It is crate version 0.8.0 of the [USD
+  Core Specification 1.0.1](https://github.com/aousd/specifications-public), 16.3. Its LZ4 blocks
+  hold plain literals, which the format allows, so they are wrapped but not compressed.
+- **One model, many places.** Each asset and tint in use is written once, under the class
+  `_prototypes`. An instance is a small prim that refers to it and is `instanceable`: a program
+  holds one copy of the model however often it is placed, and each placed thing still has a path
+  and a transform that a layer on top can change. USD's point instancer opens faster when there are
+  very many, but its copies are rows of an array and have no names (ours, to keep the names).
+- **Names.** A USD prim name holds letters, digits and `_`. Any other character, and a first digit,
+  becomes `_x`, its hexadecimal code and `_`, so `bays#r3` is `bays_x23_r3`. A `_` that would read
+  as the start of such a group is written the same way, so no two names meet and each can be read
+  back. The original stays on the prim as its `displayName`. Names inside a model's file can repeat
+  and nothing refers to them: they take a plain spelling, numbered where needed.
+
+| Build | Becomes in USD |
+|---|---|
+| The world | The default prim, named after `world`, with `via:id`, `via:format`, `via:frame`, `via:seed` and `via:not_carried`. The stage says that Z is up and a unit is a metre: Via's own axes, so no position is changed. |
+| The `surface` field | A mesh per chunk, `ground/c_<cx>_<cy>`, at the chunk's south-west post, its quads split and cut and its normals made as in 15.3. |
+| A `material` weights field | The ground's `primvars:displayColor`, mixed as in 15.3 and written as the chunk's distinct colours and which one each post has. The ground's material reads it. |
+| An asset | A prim under `_prototypes` named after its id, with `*` and the tint after it where that is not 1; `via:asset` and `via:tint`. A model is copied from the first of its `files`: its default scene's nodes, meshes, vertex colours and texture coordinates, in the file's own axes, under a prim `model` whose matrix is `to_asset`. Every other asset is the shape 15.3 draws. |
+| A model's material | A `UsdPreviewSurface`: base colour times `tint` (each channel at most 1), metal, roughness, normal, occlusion, emission and opacity, as numbers or textures, with cut-out and wrap modes. That surface cannot multiply a texture by a vertex colour, so under a texture the average of the mesh's vertex colours is used. A mesh with no material takes 15.3's. |
+| An instance | `instances/<name>`, referring to its asset's prim: `translate` in metres, a turn of `-b` about Z, a uniform `scale`; `via:instance` holds its name. No chunk is in the path, so it stays the same when the thing moves. |
+| A [linear placement](linear-spans.md) | `spans/<name>`: stock as an instance under its whole matrix, a cord as a curve 0.02 m wide (ours). |
+| A generated mesh | `meshes/<name>`, copied as a model is; `via:feature`, `surface`, `collides`, `material` and `triangles`. |
+| A feature or a footprint | Under `features` or `footprints`, with the purpose `guide`, which programs hide until asked: a path or a ring as a curve 0.1 m wide (ours), a point as an empty prim, heights as in 15.3; `via:kind`, `authority`, `layer` and `shape`, and `via:attrs` as JSON. A footprint's instance is in `via:footprint_of`. |
+| A feature named in `outputs` | Also an empty prim, `outputs/<output>/<name>`, placed as in 15.3. |
+| Any other field, a ground material's texture, collision, lower-detail copies, another step's output; a model's skins, animations, cameras, shape keys, points and lines, its other vertex data and extensions, a picture that is not PNG or JPEG | Not carried. Each one this build has is named in `via:not_carried`. |
+| `meets.json`, the reports, and an asset's `mounts`, `taxon`, `tags` and `params` | Not carried. |
+
+`engines/usd/test_export.py` pins the bytes of a small made-up build on every system. With
+`usd-core` it also runs every validator that library has, and compares names, transforms and
+triangles with the GLB of the same build. On a Mac it adds Apple's `usdchecker`. The stages have
+been opened in Blender 5.3 and drawn by Apple's `usdrecord`, and in no other program yet.
+
 ## Worked example
 
 ```toml
@@ -1896,6 +1951,7 @@ Stable names across a change are `identity.md`'s cases, not repeated here.
 | Deny-list | The core crates hold no string `bookmark` or `water` (`vocabulary.md` 7). |
 | Godot loader | `ford`, unattended, with `diagnostics` set: one `MultiMeshInstance3D` per chunk entry's asset, holding its `count`; the sheet tool with `--before` `ford`, `--after` `ford+downstream` and `ford`'s `--option` (15.1): four PNGs per side, 1280 by 720, none all one colour, and `sheet.png` 1280 by 1584; at `at_ford`, pixels of the water material in the frame; `load.fields_not_drawn` lists every field neither drawn nor kept; a bookmark whose `toward` is plain text gives `load.bad_target` and no camera. |
 | glTF reader | Khronos validator reports no error; instance nodes equal `instances.count`; a source check finds no import outside Python's standard library and nothing from `engines/godot/`. |
+| OpenUSD export | A made-up build gives the pinned bytes in every form; `usd-core`'s validators find nothing in it, in `ford` or in `basin`; names, transforms and triangles equal the glTF reader's; no two names share a prim name; what is left out is named; a refusal leaves no file. |
 
 ## Answers
 

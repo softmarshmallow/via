@@ -2272,6 +2272,22 @@ open, and its place here is its destination.
   (a white metal); the glTF reader replaces it (15.3), others may not.
       (From M6 slice 1, 2026-11-17.)
 
+### `engines/usd`
+
+- [ ] Open an export in Houdini, Omniverse, Unreal and Unity. Context: only Blender 5.3 and Apple's
+  tools have opened one. Lesson so far: two programs that both accept a file can still draw it
+  differently. Blender took a tinted leaf picture's colour for its opacity, so the exporter reads
+  the opacity from a texture node of its own.
+      (From the OpenUSD export, 2026-12-24.)
+- [ ] Decide how a world of a million placements leaves. Context: `usd-core` opened 300,000 in 3 s
+  and Blender in 53 s, one prim each. A point instancer of 100,000 opened in 0.05 s against 1 s, but
+  its copies have no names or paths. Points for scatter and prims for named things may be the split.
+      (From the OpenUSD export, 2026-12-24.)
+- [ ] Carry named changes as a variant set, lower-detail copies as another, and joined worlds as
+  references. Context: the export writes one flat stage of one build. Packs reading USD models is a
+  separate question (`spec/assets.md`, "Formats other than glTF").
+      (From the OpenUSD export, 2026-12-24.)
+
 ### `tools/map_render.py`
 
 - [ ] map_render's coast registration counts `beck` (water) as a way and skips the under-way

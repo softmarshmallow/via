@@ -71,6 +71,34 @@ build manifest. If you move the top-level pack, pass its new model directory wit
 summary with byte, instance, mesh and node counts. Exit codes are 0 for success,
 1 for an export error and 2 for invalid arguments.
 
+### Export an OpenUSD stage
+
+This exporter is newer than 1.0.0a3. Until the next release, run it from the root of a source
+checkout. Later wheels hold it at `engines/usd/export.py`, beside the glTF exporter,
+and it takes the same arguments.
+
+```sh
+python3 engines/usd/export.py build/ford --out build/ford.usdc
+```
+
+The ending of the output file decides its form.
+
+| Ending | Use |
+|---|---|
+| `.usdc` or `.usd` | Binary, the smallest and quickest to open. A model's textures go to a `textures` folder beside it, so move the two together. |
+| `.usdz` | One package with the textures inside, for sending to someone. |
+| `.usda` | Text, for reading or comparing a small world. Ford's is four times the size of the binary file. |
+
+In Blender, choose **File → Import → Universal Scene Description**. Each placed thing arrives as
+an instance of one shared model, with its Via name in the custom property `via:instance`. Paths,
+regions and named points are guides, which programs hide. Turn on **Guide** in the import options
+to see them.
+
+The summary the script prints names what the stage leaves out, such as collision shapes and
+lower-detail copies. The [build format](../spec/build.md#154-openusd-export-enginesusd) lists what
+each part of a build becomes. Stages have been opened in Blender 5.3 and drawn with Apple's USD
+tools. Houdini, Omniverse, Unreal and Unity have not been tried.
+
 ### Files in the wheel
 
 `via.runtime_path()` returns a `pathlib.Path` for the installed package's `via/_runtime`
@@ -84,6 +112,7 @@ directory. The console commands locate these files automatically.
 | Libraries and stock packs | `lib/` |
 | Ford example | `examples/ford/` |
 | [Static glTF exporter](#export-a-static-glb) (since 1.0.0a1) | `engines/gltf/export.py` |
+| [OpenUSD exporter](#export-an-openusd-stage) (after 1.0.0a3) | `engines/usd/export.py` |
 | [Godot reader](../engines/godot/README.md) | `integrations/godot/addons/via_loader/` |
 | [Craft drawings](../examples/craft/USAGE.md) (since 1.0.0a3) | `examples/craft/` |
 | Craft geometry program (since 1.0.0a3) | `bin/via-craft` (`bin/via-craft.exe` on Windows) |
@@ -269,6 +298,7 @@ restoring `previous` or retrying the installation.
 |---|---|
 | Godot | Load a build directory in full or stream chunks. In the editor, use **Project → Tools → Load via build…** to save a scene. |
 | Static glTF | From a source install, run `python3 -IB "$HOME/.via/engines/gltf/export.py" BUILD --out world.glb` (adjust the prefix if needed). See also [wheel instructions](#export-a-static-glb). The exported scene omits streaming, incremental reload and the player map. |
+| OpenUSD | Run `engines/usd/export.py` the same way with `--out world.usdc`. See [the forms it writes](#export-an-openusd-stage). |
 
 A game can bind selected asset IDs to its own PackedScene resources with the Godot
 project setting `via_loader/scene_bindings` or the loader's `scene_bindings` dictionary.
@@ -282,7 +312,7 @@ See [the Godot reader contract](../spec/build.md#151-godot-4-the-loader-enginesg
 |---|---|
 | `bin/via`, `bin/via-cavern` | Launchers for the compiler and the cavern authoring command |
 | `libexec/`, `tools/` | Compiled programs and supporting tools |
-| `engines/gltf/export.py` | Static GLB exporter |
+| `engines/gltf/export.py`, `engines/usd/export.py` | Static GLB and OpenUSD exporters |
 | `lib/` | Library steps, data and stock assets |
 | `python/` | Managed Python environment, if created |
 | `config/` | Program paths and trust settings. An explicit `VIA_CONFIG_DIR` overrides this at run time. |
