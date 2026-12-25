@@ -41,7 +41,7 @@ usd = SimpleNamespace(**runpy.run_path(str(EXPORTER)))
 FORMS = ("usda", "usdc", "usdz")
 APPLE_CHECKER = Path("/usr/bin/usdchecker")  # a second reader, on a Mac with its developer tools
 BUILDS = []
-DIGEST = "7159ceb3cb46684249885c7c7c1a641985067b3a92773cceb6edca53dad3d053"  # of the three forms in turn
+DIGEST = "d1a2e3b14dbe725f8af6f192dfa8ab776560a9e669c96d9e0fad4967afa216a0"  # of the three forms in turn
 
 
 # ------------------------------------------------------------------------------ a small build
@@ -207,7 +207,7 @@ def hamlet(root, extent=(-4, 0, 4, 4), things=THINGS):
         {"name": "post", "mesh": 0, "children": [1]},
         {"name": "back", "mesh": 0, "scale": [-1, 1, 1], "children": [2]},
         {"name": "top", "mesh": 0, "scale": [-1, 1, 1], "translation": [0, 0, -2]}],
-        [("post", [(face, [0, 1, 2], {})])], extras={}))
+        [("post", [(face, [0, 1, 2], {})])], extras={}, cameras=[{}]))
     post["meshes"][0]["primitives"].insert(0, {"attributes": {"NORMAL": 1}})  # which glTF allows, and has no shape
     (north / "post.gltf").write_text(json.dumps(post))
 
@@ -752,17 +752,20 @@ class ExportTest(unittest.TestCase):
         self.holds(self.text("hamlet", "outputs", "spawn_X20_point", "well"), 'def Xform "well"')
 
     def test_what_is_left_out_is_named(self):
-        lost = ["assets.<asset>.files[].season", "features[].mood", "features[].pieces[].storey", "meets.json: tides",
-                "model fir: a texture's nearest filter", "model fir: animations", "model fir: cameras",
-                "model fir: extension KHR_materials_sheen", "model fir: extras", "model fir: other scenes",
-                "model fir: points and lines", "model fir: shape keys", "model fir: skins",
-                "model fir: vertex colours over a texture, drawn as their average",
-                "model fir: vertex colours' opacity", "model fir: vertex data _SWAY",
-                "model north.post: a part without positions", "sounds/bell.wav", "weather"]
+        fir = ["a texture's nearest filter", "animations", "cameras", "extension KHR_materials_sheen", "extras",
+               "other scenes", "points and lines", "shape keys", "skins",
+               "vertex colours over a texture, drawn as their average", "vertex colours' opacity", "vertex data _SWAY"]
+        post = ["a part without positions", "cameras"]
+        lost = sorted(["assets.<asset>.files[].season", "features[].mood", "features[].pieces[].storey", "sounds/",
+                       "meets.json: tides", "weather", "a part without positions (models: 1, first north.post)",
+                       *(f"{what} (models: {1 + (what in post)}, first fir)" for what in fir)])
         packed = sorted([*lost, "the build's reports", "the files of export step maps.chart",
                          "the files of export step rails"])
         self.assertEqual([self.said[form]["not_carried"] for form in FORMS], [lost, lost, packed])
-        self.holds(self.text("hamlet"), "custom string[] via:not_carried = [" + ", ".join(f'"{k}"' for k in lost) + "]")
+        for path, named in (((), lost), (("assets", "fir"), fir), (("assets", "north", "post"), post)):
+            last = [line.strip() for line in self.text("hamlet", *path).splitlines() if "via:not_carried" in line][-1]
+            self.assertEqual(last, "custom string[] via:not_carried = [" + ", ".join(f'"{k}"' for k in named) + "]")
+        self.assertNotIn("via:not_carried", self.text("hamlet", "assets", "hut"))
 
     def test_a_picture_is_png_or_jpeg(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -773,12 +776,13 @@ class ExportTest(unittest.TestCase):
             build = hamlet(Path(folder))
             (Path(folder) / "pack/clay.png").write_bytes(b"GIF89a")
             said = usd.export(str(build), str(self.work / "gif.usda"))
-        self.assertIn("material clay: a picture that is not PNG or JPEG", said["not_carried"])
+        self.assertIn("a picture that is not PNG or JPEG (materials: 1, first clay)", said["not_carried"])
         self.holds(self.text("hamlet", "materials", "clay", file="gif.usda"),
-                   "color3f inputs:diffuseColor = (0.5, 0.3, 0.2)")
+                   "color3f inputs:diffuseColor = (0.5, 0.3, 0.2)",
+                   'custom string[] via:not_carried = ["a picture that is not PNG or JPEG"]')
 
     def test_what_models_share_is_read_once(self):
-        """And so is what one of them holds."""
+        """And so is what one of them holds. The summary has no more to say of three than of one."""
         pictures, numbers = [], []
 
         def add(images, name, data, of=usd.Images.add):
@@ -801,8 +805,7 @@ class ExportTest(unittest.TestCase):
                                      "files": [{"digest": "", "path": file} for file in files]}
             (build / "manifest.json").write_text(json.dumps(m))
             with patch.object(usd.Images, "add", add), patch.object(usd.Model, "numbers", read):
-                usd.export(str(build), str(Path(folder) / "x.usda"))
-            parts = Path(folder) / "x.usda.parts"
+                said, parts = usd.export(str(build), str(Path(folder) / "x.usda")), Path(folder) / "x.usda.parts"
             shown = {name: {(parts / file).read_bytes() for file in re.findall(
                 r"@\.\./(textures/[^@]+)@", (parts / f"assets/{name}.usda").read_text(encoding="utf-8"))}
                 for name in ("fir", "pine", "yew")}
@@ -810,6 +813,9 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(sorted(pictures), ["clay", "fir", "leaf-spray", "leaf-spray", "yew"])
         pine = [index for name, index in numbers if name == "pine.gltf"]
         self.assertEqual(sorted(pine), sorted(set(pine)))
+        self.assertEqual(*([re.sub(r"models: \d", "", what) for what in one["not_carried"]]
+                           for one in (said, self.said["usda"])))
+        self.assertIn("skins (models: 3, first fir)", said["not_carried"])
 
     def test_the_command_line(self):
         with tempfile.TemporaryDirectory() as folder:

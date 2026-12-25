@@ -21,7 +21,7 @@ import sys
 import tempfile
 import zipfile
 from array import array
-from collections import Counter, namedtuple
+from collections import Counter, defaultdict, namedtuple
 from contextlib import contextmanager
 from itertools import chain
 from math import fsum, sqrt  # not sum: its rounding changed in Python 3.12
@@ -835,21 +835,17 @@ class Model:
     WRAPS = {10497: "repeat", 33071: "clamp", 33648: "mirror"}
     READ = {"KHR_materials_emissive_strength", "KHR_mesh_quantization"}
 
-    def __init__(self, path, title, images, lost):
+    def __init__(self, path, title, images):
         self.doc, self.buffers = gltf.read_gltf(path)
         self.path, self.title, self.images = path, title, images
         self.colours = {None: None}  # an accessor -> what vertex_colours made of it
-        self.lost = lambda what: lost.add(f"{title}: {what}")
-        for what in ("animations", "cameras", "skins"):
-            if self.doc.get(what):
-                self.lost(what)
-        for name in self.doc.get("extensionsUsed", []):  # glTF has a file list every one it uses
-            if name not in self.READ:
-                self.lost(f"extension {name}")
+        self.lost = {what for what in ("animations", "cameras", "skins") if self.doc.get(what)}
+        # glTF has a file list every extension it uses.
+        self.lost.update(f"extension {name}" for name in self.doc.get("extensionsUsed", []) if name not in self.READ)
         if holds(self.doc, "extras"):
-            self.lost("extras")
+            self.lost.add("extras")
         if len(self.doc.get("scenes", ())) > 1:
-            self.lost("other scenes")
+            self.lost.add("other scenes")
 
     # Reading.
 
@@ -915,7 +911,7 @@ class Model:
         every = self.doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else []
         shaped = [p for p in every if "POSITION" in p["attributes"]]
         if shaped != every:
-            self.lost("a part without positions")
+            self.lost.add("a part without positions")
         return shaped
 
     def solid(self, matrix):
@@ -973,7 +969,7 @@ class Model:
         index, colours = primitive.get("material"), self.vertex_colours(primitive)
         if colours is None or not self.base_picture(index):
             return index, None if colours is None else "each"
-        self.lost("vertex colours over a texture, drawn as their average")
+        self.lost.add("vertex colours over a texture, drawn as their average")
         return index, tuple(fsum(colours[k::3]) / (len(colours) // 3) for k in range(3))
 
     def vertex_colours(self, primitive):
@@ -987,7 +983,7 @@ class Model:
         values = self.numbers(index)
         if self.doc["accessors"][index]["type"] == "VEC4":
             if min(values[3::4]) < 1:
-                self.lost("vertex colours' opacity")
+                self.lost.add("vertex colours' opacity")
             rgb = array("f", bytes(len(values) // 4 * 12))
             for k in range(3):
                 rgb[k::3] = values[k::4]
@@ -1079,7 +1075,7 @@ class Model:
         sampler = self.doc["samplers"][t["sampler"]] if "sampler" in t else {}
         wraps = [self.WRAPS[sampler.get(k, 10497)] for k in ("wrapS", "wrapT")]
         if sampler.get("magFilter") == 9728:
-            self.lost("a texture's nearest filter")
+            self.lost.add("a texture's nearest filter")
         if "source" in t:
             image = self.doc["images"][t["source"]]
             uri = image.get("uri", "data:")  # without one its bytes are in the model, as those of such a URI are
@@ -1088,7 +1084,7 @@ class Model:
                 self.images.known[key] = self.images.add(image.get("name") or self.title.split()[-1], self.data(image))
             if self.images.known[key]:
                 return self.images.known[key], wraps
-        self.lost("a texture that is not PNG or JPEG")
+        self.lost.add("a texture that is not PNG or JPEG")
         return None, None
 
     def data(self, image):
@@ -1118,12 +1114,12 @@ class Model:
         points = self.numbers(attributes["POSITION"])
         corners = self.corners(p, len(points) // 3)
         if corners is None:
-            return self.lost("points and lines")
+            return self.lost.add("points and lines")
         if p.get("targets"):
-            self.lost("shape keys")
+            self.lost.add("shape keys")
         for name in attributes:
             if name not in ("POSITION", "NORMAL", "COLOR_0") and not name.startswith("TEXCOORD_"):
-                self.lost(f"vertex data {name}")
+                self.lost.add(f"vertex data {name}")
         name, label = part(title, names)
         key, colours, shades = self.look_of(p), self.vertex_colours(p), None
         if colours is not None:  # each different one once, so a tint restates few
@@ -1474,7 +1470,9 @@ class World:
         self.build, self.m, self.stage, self.folder, self.package = build, m, stage, folder, package
         root = m.get("locations", {}).get("pack_root")
         self.pack = pack if pack is not None or root is None else os.path.join(build, root)
-        self.root, self.lost, self.images = "/" + prim_name(m["world"]), set(), Images(folder)
+        self.root, self.images = "/" + prim_name(m["world"]), Images(folder)
+        self.lost = set()  # what has no place in this stage
+        self.lacks = defaultdict(list)  # what a model or a material lost -> which of them did
         self.names, self.columns, self.asset_of = instances(build, m)
         self.spans, taken = {}, list(self.names)
         for step, entry in sorted(m.get("exports", {}).items()):  # these may add assets of their own
@@ -1488,7 +1486,7 @@ class World:
         self.near = {tuple(chunk["at"]): self.chunk_name(chunk) for chunk in m.get("chunks", [])}
         self.features = {f["name"]: f for f in self.listed("features", "features")}
         self.footprints = {f["instance"]: f for f in self.listed("features", "footprints")}
-        self.lost.update(name for name in m.get("files", {}) if not FILES.fullmatch(name))
+        self.lost.update(re.match("[^/]*/?", name)[0] for name in m.get("files", {}) if not FILES.fullmatch(name))
 
     def listed(self, file, table):
         """The records of one table of features.json or meets.json. A table neither should have is not carried."""
@@ -1511,9 +1509,11 @@ class World:
                       self.write_instances, self.write_fields, self.write_meshes, self.write_features,
                       self.write_outputs, self.write_meets, self.write_exports, self.write_reports):
             table()
-        stage.attr("string[]", "via:not_carried", sorted(self.lost), custom=True)
+        lost = sorted([*self.lost, *(f"{what} ({table}: {len(names)}, first {min(names)})"
+                                     for (what, table), names in self.lacks.items())])
+        self.fact("string[]", "not_carried", lost)
         stage.close()
-        return {"assets": len(m.get("assets", {})), "instances": len(self.names), "not_carried": sorted(self.lost),
+        return {"assets": len(m.get("assets", {})), "instances": len(self.names), "not_carried": lost,
                 "textures": len(self.images.names)}
 
     # What every table uses.
@@ -1535,6 +1535,13 @@ class World:
                 keep(self.stage, f"via:{under}{key}", value or None)
             elif kind and value is not None:
                 self.fact(kind, under + key, flat(kind, value) if kind.endswith("[]") else value)
+
+    def lack(self, table, name, lost):
+        """What a model or a material lost, on its own prim, which is open. The world's says each kind once."""
+        if lost:
+            self.fact("string[]", "not_carried", sorted(lost))
+        for what in lost:
+            self.lacks[what, table].append(name)
 
     def payload(self, name, prim):
         """What brings a prim of a part, or None in a package, which has no parts."""
@@ -1637,6 +1644,7 @@ class World:
         if model:
             with self.part(name, prim) as layer, self.loaded(layer, prim):
                 self.paints[aid] = write_model(layer, copies, a["to_asset"], kind)
+            self.lack("models", aid, set().union(*(copy.lost for copy in copies)))
         else:
             self.paints[aid] = write_shape(stage, a, kind)
         stage.close()
@@ -1649,7 +1657,7 @@ class World:
             root = os.path.join(self.build, root) if root is not None else None
         if root is None:
             raise Refused(f"asset `{aid}` is a model and its pack's root is not known (--pack)")
-        return [Model(os.path.join(root, file["path"]), f"model {aid}", self.images, self.lost) for file in a["files"]]
+        return [Model(os.path.join(root, file["path"]), f"model {aid}", self.images) for file in a["files"]]
 
     def model(self, aid, tint):
         """The class a thing inherits: its asset, or the asset in a tint."""
@@ -1679,7 +1687,7 @@ class World:
             return
         stage.open("materials", "Scope")
         for name, entry in sorted(materials.items()):
-            nodes = []
+            nodes, lost = [], []
             inputs = plain(entry.get("colour") or DEFAULT_COLOUR, 0.85)  # as build.md 10 has a mesh's
             if entry.get("file"):
                 if self.pack is None:
@@ -1687,7 +1695,7 @@ class World:
                 with open(os.path.join(self.pack, entry["file"]), "rb") as f:
                     path = self.images.add(name, f.read())
                 if path is None:
-                    self.lost.add(f"material {name}: a picture that is not PNG or JPEG")
+                    lost.append("a picture that is not PNG or JPEG")
                 else:
                     tile = 1 / entry["repeat"]
                     nodes = [reader("st", "float2", "st"),
@@ -1699,9 +1707,10 @@ class World:
                                  ("token", "wrapT", "repeat")], ("float3", "rgb"))]
                     inputs[0] = ("color3f", "diffuseColor", Link("picture", "rgb"))
 
-            def about(name=name, entry=entry):
+            def about(name=name, entry=entry, lost=lost):
                 self.fact("string", "name", name)
                 self.facts("materials.<material>", entry)
+                self.lack("materials", name, lost)
 
             look(stage, prim_name(name), inputs, nodes, about, shown(name))
         stage.close()
@@ -1805,7 +1814,7 @@ class World:
             name, bound, body = file_name("meshes", entry["name"]), entry.get("material"), entry.get("collides")
             # One node, one primitive, in glTF's axes (build.md 10): turned to Via's, (x, -z, y). Nothing in it is
             # lost: beside those it says only what the entry does.
-            file = Model(os.path.join(self.build, entry["file"]), f"mesh {entry['name']}", self.images, set())
+            file = Model(os.path.join(self.build, entry["file"]), f"mesh {entry['name']}", self.images)
             node = file.doc["nodes"][file.roots()[0]]
             source = file.doc["meshes"][node["mesh"]]["primitives"][0]
             points, normals = (turned(file.numbers(source["attributes"][key])) for key in ("POSITION", "NORMAL"))

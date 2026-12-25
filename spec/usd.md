@@ -16,7 +16,8 @@ python3 engines/usd/export.py BUILD --out FILE [--pack DIR]
    on top (section 7), which the next export does not touch.
 2. **Everything has a place.** Each key and file of a build has a row in section 5 or, with its
    reason, in section 6. The conformance runner fails when the compiler writes one that has neither
-   (`conformance.md` 5, U8). What one stage lacks is also named in the stage, in `via:not_carried`.
+   (`conformance.md` 5, U8). What one stage lacks is also named in it, in `via:not_carried` (section 6):
+   on a model what that model lost, and on the world each kind of loss once.
 3. **The same thing keeps the same path** from one build to the next (section 3).
 4. **Same build, same bytes**, on every system and Python version (R26).
 5. **Standard USD.** Only schemas that come with OpenUSD are used. What Via knows beyond them is a
@@ -65,7 +66,8 @@ ford.usdc.parts/
   an export step wrote. It takes no control character and no `:SDF_FORMAT_ARGS:`, and a backslash
   only on Windows.
 - `--pack` and the exit statuses are `build.md` 15.3's. A refusal leaves the earlier export as it
-  was. Success prints a JSON summary: `bytes`, `instances`, `assets`, `textures`, `not_carried`.
+  was. Success prints a JSON summary: `bytes`, `instances`, `assets`, `textures` and `not_carried`,
+  which is what the world's `via:not_carried` says, as short for thousands of models as for ten.
 
 ## 3. Paths that stay
 
@@ -237,9 +239,14 @@ A model's file can hold what a build has no word for. Its copyright notice is ke
 `via:copyright` on the asset. These are not: skins, animations, cameras, shape keys, points and lines,
 parts without positions, vertex data beyond positions, normals, colours and texture coordinates,
 `extras`, extensions, scenes other than the one it opens with, and pictures that are not PNG or JPEG.
-They, and a key this exporter does not know, are named in `via:not_carried` when a world has them. So
-is what USD's standard surface cannot say: a texture's nearest filter, and a mesh's vertex colours
+Nor is what USD's standard surface cannot say: a texture's nearest filter, and a mesh's vertex colours
 under a texture, which are drawn as their average.
+
+`via:not_carried` names what a stage lacks. On an asset it lists what that model lost, and on a ground
+material a picture that is not PNG or JPEG. Where nothing is lost there is none. The world's names each
+kind of loss once, with how many models or materials have it and the first of them by name, such as
+`skins (models: 12, first fox)`. It also has each key this exporter does not know, and the folder of each
+file it does not know.
 
 ## 7. Layers on top
 
@@ -446,10 +453,10 @@ rest need Python alone and run on every system.
 | `test_what_things_bump_into` | A box off the middle, a hull and the triangles themselves, of a model with a mirrored part and of a drawn shape, a mesh, the ground and nothing. |
 | `test_a_model_carries_what_usd_can_say` | A model's materials and pictures, its nodes, its detail copies, its mounts and a stand-in. |
 | `test_a_picture_is_png_or_jpeg` | Both kinds, a long name cut short, and a ground picture of another kind: it is named, and the material shows its colour. |
-| `test_what_models_share_is_read_once` | Three models that name one picture. One in another folder has its own picture by the same name. |
+| `test_what_models_share_is_read_once` | Three models that name one picture. One in another folder has its own picture by the same name. The summary is as long as with one model. |
 | `test_a_material_is_tiled_across_the_plan` | A ground picture and a generated mesh under it. |
 | `test_a_bookmark_is_a_camera` | Where it stands and looks, and that another output is no camera. |
-| `test_what_is_left_out_is_named` | A key, a table and a file without a row, what a model loses, and what a package leaves out. |
+| `test_what_is_left_out_is_named` | A key, a table and a file without a row, what a model loses, on its asset and once on the world, and what a package leaves out. |
 | `test_the_command_line` | A file in the folder one is in, `--pack` for a pack that has moved, the summary, and a build of another format. |
 | `test_files_of_steps_and_reports_come_along` | They are copied unchanged. |
 | `test_a_package_is_one_file` | What it holds, and where each file starts. |
